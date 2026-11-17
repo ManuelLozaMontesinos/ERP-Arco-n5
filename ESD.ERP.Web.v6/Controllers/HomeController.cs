@@ -2650,11 +2650,13 @@ namespace ESD.ERP.Web.Controllers
                {
                   cmd.CommandText = @"
                      SELECT DISTINCT LOWER(LTRIM(RTRIM(ISNULL(m.url, '')))) AS url
-                     FROM esderp_v6.dbo.rol_usuario ru
-                     INNER JOIN esderp_v6.dbo.rol_menu rm ON ru.rol_id = rm.rol_id
-                     INNER JOIN esderp_v6.dbo.menu m ON rm.menu_id = m.menu_id
+                     FROM dbo.rol_usuario ru
+                     INNER JOIN dbo.rol r ON ru.rol_id = r.rol_id
+                     INNER JOIN dbo.rol_menu rm ON ru.rol_id = rm.rol_id
+                     INNER JOIN dbo.menu m ON rm.menu_id = m.menu_id
                      WHERE ru.usuario_id = @usuarioId
                        AND ru.estado = 'A'
+                       AND r.estado = 'A'
                        AND rm.estado = 'A'
                        AND rm.lectura = 'S'
                        AND m.estado = 'A'
