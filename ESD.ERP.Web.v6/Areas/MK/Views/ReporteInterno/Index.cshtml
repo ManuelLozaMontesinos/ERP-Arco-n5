@@ -1,0 +1,218 @@
+@using ESD.Core;
+@using ESD.Core.Web;
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Common;
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.MK.Models.ReporteInternoViewModel
+<esd-menubar id="menuBar" Title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
+<section id="app-content" class="content">
+   @if (!Model.TieneAlmacenesAutorizados)
+   {
+      <div class="alert alert-warning mb-2" style="font-size: 13px;">
+         <strong>Sin almacén interno asignado:</strong> Su usuario aún no tiene asignado ningún almacén de tipo <b>Interno (I)</b>.
+      </div>
+   }
+   <div id="app-search-card" class="card mb-2">
+      <div class="card-body py-2">
+         <div class="row">
+            <div id="app-search-input-group" class="col-11">
+               <div class="form-group row">
+                  <esd-datetimepicker for="@Model.FechaDesde" col-position="col-lg-2" label="Desde" col-label-position="col-lg-2"></esd-datetimepicker>
+                  <div class="col-lg-2"></div>
+                  <esd-datetimepicker for="@Model.FechaHasta" col-position="col-lg-2" label="Hasta" col-label-position="col-lg-2"></esd-datetimepicker>
+                  <div class="col-lg-2 d-flex align-items-center">
+                     <div class="custom-control custom-checkbox mb-0" style="white-space: nowrap;">
+                        <input type="checkbox" class="custom-control-input" id="SoloSedeActual" checked="checked" />
+                        <label class="custom-control-label" for="SoloSedeActual" style="font-size: 12px;">Solo sede actual</label>
+                     </div>
+                  </div>
+               </div>
+               <div class="form-group row">
+                  <esd-dropdownlist id="AlmacenId" for="@Model.AlmacenList" col-position="col-lg-4" label="Almacén Interno" col-label-position="col-lg-2"></esd-dropdownlist>
+                  <esd-dropdownlist id="TipoFiltro" for="@Model.TipoFiltroList" col-position="col-lg-4" label="Tipo Operación" col-label-position="col-lg-2"></esd-dropdownlist>
+               </div>
+               <div class="form-group row">
+                  <esd-dropdownlist id="ClaseProductoId" for="@Model.ClaseProductoList" col-position="col-lg-4" label="Categoría" col-label-position="col-lg-2"></esd-dropdownlist>
+                  <esd-dropdownlist id="CentroCostoId" for="@Model.CentroCostoList" col-position="col-lg-4" label="Área / C. Costo" col-label-position="col-lg-2"></esd-dropdownlist>
+               </div>
+               <div class="form-group row mb-0">
+                  <esd-textbox id="PersonalTexto" col-position="col-lg-4" label="Receptor / DNI" col-label-position="col-lg-2" max-length="120"></esd-textbox>
+                  <esd-textbox id="ProductoTexto" col-position="col-lg-4" label="Artículo / Código" col-label-position="col-lg-2" max-length="120"></esd-textbox>
+               </div>
+            </div>
+            <div class="col-1">
+               <div class="form-group row">
+                  <esd-button id="clearButton" content="Limpiar" button-style="Primary" size="Small" block="true" onclick="clearButtonOnClick()"></esd-button>
+               </div>
+            </div>
+         </div>
+      </div>
+   </div>
+
+   <div class="row mb-2" style="font-size: 12.5px;">
+      <div class="col-md-4 mb-1">
+         <div class="card m-0"><div class="card-body py-2 px-3 d-flex justify-content-between">
+            <span>Movimientos detallados:</span><strong id="kpiRegistros">0</strong>
+         </div></div>
+      </div>
+      <div class="col-md-4 mb-1">
+         <div class="card m-0"><div class="card-body py-2 px-3 d-flex justify-content-between">
+            <span>Total Salidas / Entregas:</span><strong id="kpiSalidas" class="text-warning">0.00</strong>
+         </div></div>
+      </div>
+      <div class="col-md-4 mb-1">
+         <div class="card m-0"><div class="card-body py-2 px-3 d-flex justify-content-between">
+            <span>Total Ingresos:</span><strong id="kpiIngresos" class="text-success">0.00</strong>
+         </div></div>
+      </div>
+   </div>
+
+   <div id="bandejaContainer">
+      <table id="bandejaGrid"></table>
+      <div id="bandejaPager"></div>
+   </div>
+</section>
+
+<script type="text/javascript">
+   $(document).ready(function () {
+      $("#bandejaGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         url: "@Url.Action("ListarBandeja", "ReporteInterno", new { Area = "MK" })",
+         postData: {
+            jsonModel: function () {
+               return JSON.stringify(modelToObject([
+                  { name: "FechaDesde", value: $('#FechaDesde').val(), type: 'date' },
+                  { name: "FechaHasta", value: $('#FechaHasta').val(), type: 'date' },
+                  { name: "AlmacenId", value: $('#AlmacenId').val() || 0, type: 'int' },
+                  { name: "TipoFiltro", value: $('#TipoFiltro').val() },
+                  { name: "ClaseProductoId", value: $('#ClaseProductoId').val() || 0, type: 'int' },
+                  { name: "CentroCostoId", value: $('#CentroCostoId').val() || 0, type: 'int' },
+                  { name: "PersonalTexto", value: $('#PersonalTexto').val() },
+                  { name: "ProductoTexto", value: $('#ProductoTexto').val() },
+                  { name: "SoloSedeActual", value: $('#SoloSedeActual').is(':checked') ? 'S' : 'N' }
+               ]));
+            }
+         },
+         colNames: ['', '#Oper.', 'Fecha', 'Tipo', 'Sede', 'Almacén', 'Operación', 'Código', 'Artículo', 'Categoría', 'U.M.', 'Cantidad', 'Receptor / Destino', 'Área / C. Costo', 'Observación', 'Usuario'],
+         colModel: [
+            { name: 'MovimientoAlmacenId', hidden: true },
+            { name: 'CodigoMovimiento', width: 90 },
+            { name: 'Fecha', width: 85, align: 'center' },
+            {
+               name: 'TipoCodigo', width: 80, align: 'center',
+               formatter: function (v) {
+                  if (v === 'I') return '<span class="badge badge-success" style="font-size:11px;padding:3px 7px;">INGRESO</span>';
+                  if (v === 'T') return '<span class="badge badge-info" style="font-size:11px;padding:3px 7px;">TRANSF.</span>';
+                  return '<span class="badge badge-warning" style="font-size:11px;padding:3px 7px;">SALIDA</span>';
+               }
+            },
+            { name: 'SedeNombre', width: 105 },
+            { name: 'AlmacenNombre', width: 155 },
+            { name: 'TransaccionNombre', width: 185 },
+            { name: 'ProductoCodigo', width: 85 },
+            { name: 'ProductoDescripcion', width: 240 },
+            { name: 'ClaseNombre', width: 105 },
+            { name: 'UnidadMedida', width: 60, align: 'center' },
+            { name: 'Cantidad', width: 85, align: 'right', formatter: 'number' },
+            { name: 'Receptor', width: 190 },
+            { name: 'CentroCostoNombre', width: 135 },
+            { name: 'Observacion', width: 190 },
+            { name: 'UsuarioRegistro', width: 95 }
+         ],
+         pager: "#bandejaPager",
+         gridComplete: function () {
+            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+            var data = $("#bandejaGrid").jqGrid('getRowData');
+            var sal = 0, ing = 0;
+            for (var i = 0; i < data.length; i++) {
+               var q = parseFloatEx(data[i].Cantidad);
+               var t = (data[i].TipoCodigo || '');
+               if (t.indexOf('INGRESO') >= 0) ing += q;
+               else if (t.indexOf('SALIDA') >= 0) sal += q;
+            }
+            $('#kpiRegistros').text(data.length);
+            $('#kpiSalidas').text(sal.toFixed(2));
+            $('#kpiIngresos').text(ing.toFixed(2));
+         },
+         height: calculateGridHeight('bandejaContainer')
+      });
+
+      $("#AlmacenId, #TipoFiltro, #ClaseProductoId, #CentroCostoId, #PersonalTexto, #ProductoTexto, #SoloSedeActual").change(function () {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      });
+      $("#FechaDesde-ddiv, #FechaHasta-ddiv").on('change.datetimepicker', function () {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      });
+      $("#FechaDesde, #FechaHasta, #PersonalTexto, #ProductoTexto").keydown(function (e) {
+         if (e.which == 13) { e.preventDefault(); $('#bandejaGrid').appGrid('reloadJSON'); }
+      });
+   });
+
+   function clearButtonOnClick() {
+      $('#AlmacenId').val('');
+      $('#TipoFiltro').val('');
+      $('#ClaseProductoId').val('');
+      $('#CentroCostoId').val('');
+      $('#PersonalTexto').val('');
+      $('#ProductoTexto').val('');
+      $('#SoloSedeActual').prop('checked', true);
+      $('#bandejaGrid').appGrid('reloadJSON');
+   }
+
+   function construirQueryReporte() {
+      return 'fechaDesde=' + encodeURIComponent(convFechaIso($('#FechaDesde').val())) +
+             '&fechaHasta=' + encodeURIComponent(convFechaIso($('#FechaHasta').val())) +
+             '&almacenId=' + encodeURIComponent($('#AlmacenId').val() || '0') +
+             '&tipoFiltro=' + encodeURIComponent($('#TipoFiltro').val() || '') +
+             '&claseProductoId=' + encodeURIComponent($('#ClaseProductoId').val() || '0') +
+             '&centroCostoId=' + encodeURIComponent($('#CentroCostoId').val() || '0') +
+             '&personalTexto=' + encodeURIComponent($('#PersonalTexto').val() || '') +
+             '&productoTexto=' + encodeURIComponent($('#ProductoTexto').val() || '') +
+             '&soloSedeActual=' + ($('#SoloSedeActual').is(':checked') ? 'S' : 'N');
+   }
+
+   function convFechaIso(ddmmyyyy) {
+      if (!ddmmyyyy) return '';
+      var parts = ddmmyyyy.split('/');
+      if (parts.length === 3) return parts[2] + '-' + parts[1] + '-' + parts[0];
+      return ddmmyyyy;
+   }
+
+   function menuBarOnClick(key) {
+      if (key === '@MenuItemKey.EXPORT_XLS') {
+         $(this).getReport({
+            menuBarId: 'menuBar',
+            buttonId: key,
+            urlAction: '@Url.Action("ExportarExcel", "ReporteInterno", new { Area = "MK" })',
+            parameters: construirQueryReporte(),
+            format: 'EXCEL',
+            onFailMessage: 'No se pudo exportar el reporte a Excel.'
+         });
+      } else if (key === '@MenuItemKey.PREVIEW') {
+         $(this).getReport({
+            menuBarId: 'menuBar',
+            buttonId: key,
+            urlAction: '@Url.Action("ExportarPdf", "ReporteInterno", new { Area = "MK" })',
+            parameters: construirQueryReporte(),
+            format: 'PDF',
+            onFailMessage: 'No se pudo exportar el reporte a PDF.'
+         });
+      } else if (key === 'cargo_pdf') {
+         var row = $('#bandejaGrid').appGrid('getSelectedRow');
+         if ($.isEmpty(row)) {
+            msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("GEN_registro_seleccionado_requerido")');
+            return false;
+         }
+         $(this).getReport({
+            menuBarId: 'menuBar',
+            buttonId: key,
+            urlAction: '@Url.Action("ImprimirCargoPdf", "AlmacenInterno", new { Area = "MK" })',
+            parameters: 'id=' + row.MovimientoAlmacenId,
+            format: 'PDF',
+            onFailMessage: 'No se pudo generar el Cargo PDF.'
+         });
+      }
+      return true;
+   }
+</script>
+

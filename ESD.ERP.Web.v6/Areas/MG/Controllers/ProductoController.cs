@@ -1,4 +1,4 @@
-﻿using ESD.Core;
+using ESD.Core;
 using ESD.Core.Logging;
 using ESD.Core.Service.DTO;
 using ESD.Core.Web;
@@ -793,6 +793,57 @@ namespace ESD.ERP.Web.Areas.MG.Controllers
                     EsCombo = SiNoConstante.N
                 };
 
+                model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO = grupoProductoDTO;
+            }
+
+            int tipoProductoId = 0;
+
+            if (model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO == null)
+                model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO = new TipoProductoDTO();
+            else
+            {
+                TipoProductoDTO tipoProductoDTO = model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO;
+                if (!string.IsNullOrEmpty(tipoProductoDTO.Codigo))
+                {
+                    tipoProductoDTO = tipoProductoProxy.SingleSearch(new TipoProductoDTO()
+                    {
+                        EmpresaId = ObtenerEmpresaId(),
+                        Codigo = tipoProductoDTO.Codigo
+                    });
+                    model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO = tipoProductoDTO;
+                    model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoId = tipoProductoDTO.Id;
+                    tipoProductoId = tipoProductoDTO.Id;
+                }
+            }
+
+            cargarListasCompartidas(model);
+
+            WebHelper.SelectedListItemSetValue(model.TipoProductoList, tipoProductoId);
+
+            ViewBag.ModalEditId = GetModalEditPanelId();
+            return PartialView(model);
+        }
+        [Route("MultiListPopup")]
+        public IActionResult MultiListPopup([FromBody] ProductoViewModel model)
+        {
+            if (model == null)
+                model = new ProductoViewModel();
+
+            if (model.ProductoDTO == null)
+                model.ProductoDTO = new ProductoDTO();
+
+            if (model.ProductoDTO.FamiliaProductoDTO == null)
+                model.ProductoDTO.FamiliaProductoDTO = new FamiliaProductoDTO();
+
+            if (model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO == null)
+                model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO = new ClaseProductoDTO();
+
+            if (model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO == null)
+            {
+                GrupoProductoDTO grupoProductoDTO = new()
+                {
+                    EsCombo = SiNoConstante.N
+                };
                 model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO = grupoProductoDTO;
             }
 

@@ -1,0 +1,621 @@
+@using ESD.Core;
+@using ESD.Core.Web;
+@using ESD.ERP.Common;
+@using ESD.Core.Service.DTO;
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.MK.Models.AlmacenInternoViewModel
+<esd-menubar id="menuBar" title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
+<section id="app-content" class="content">
+   @if (!Model.TieneAlmacenesAutorizados)
+   {
+      <div class="alert alert-warning mb-2" style="font-size: 13px;">
+         <strong>Sin autorización:</strong> Su usuario no tiene asignado ningún almacén interno en esta sede.
+      </div>
+   }
+   <div class="card mb-2">
+      <div class="card-body">
+         <div class="row">
+            <div class="col-12">
+               <div class="form-group row">
+                  <esd-textbox for="@Model.MovimientoAlmacenDTO.Codigo" col-position="col-lg-2" label="#Operación" col-label-position="col-lg-2"
+                               enable="false"></esd-textbox>
+                  <esd-datetimepicker for="@Model.MovimientoAlmacenDTO.Fecha" col-position="col-lg-2" label="Fecha" col-label-position="col-lg-2"
+                                      enable="@Model.IsNew"></esd-datetimepicker>
+                  <esd-textbox for="@Model.MovimientoAlmacenDTO.UsuarioDTO.UsuarioLogon" col-position="col-lg-2" label="Responsable" col-label-position="col-lg-2"
+                               enable="false"></esd-textbox>
+               </div>
+               <div class="form-group row">
+                  <esd-dropdownlist id="AlmacenId" for="@Model.AlmacenList" col-position="col-lg-4" label="Almacén Interno" col-label-position="col-lg-2"
+                                    enable="@Model.IsNew"></esd-dropdownlist>
+                  <esd-dropdownlist id="TransaccionAlmacenId" for="@Model.TransaccionOperacionList" col-position="col-lg-4" label="Operación" col-label-position="col-lg-2"
+                                    enable="@Model.IsNew" onchange="onOperacionChange();"></esd-dropdownlist>
+               </div>
+
+               <!-- Bloque Transferencia entre Sedes / Almacenes (S11) -->
+               <div id="bloqueTransferencia" class="form-group row" style="display:none;">
+                  <esd-dropdownlist id="AlmacenDestinoId" for="@Model.AlmacenDestinoList" col-position="col-lg-4" label="Almacén Destino" col-label-position="col-lg-2"
+                                    enable="@Model.IsNew"></esd-dropdownlist>
+                  <esd-textbox id="GuiaTransferencia" value="@Model.MovimientoAlmacenDTO?.NumeroGuiaRemision" col-position="col-lg-4" label="#G/R" col-label-position="col-lg-2" max-length="20"></esd-textbox>
+               </div>
+
+               <!-- Bloque Salida / Entrega Interna (S09 / S04) -->
+               <div id="bloqueSalida">
+                  <div class="form-group row">
+                     <esd-buttontextbox id="Personal" button-style="List" value="@Model.PersonalNombre" col-position="col-lg-4"
+                                        label="Trabajador / Receptor" col-label-position="col-lg-2" onclick="personalOnClick" enable="true"></esd-buttontextbox>
+                     <esd-dropdownlist id="CentroCostoId" for="@Model.CentroCostoList" col-position="col-lg-4" label="Área / C. Costo" col-label-position="col-lg-2"></esd-dropdownlist>
+                  </div>
+               </div>
+
+               <!-- Bloque Ingreso Interno (S13 / S01 / 004 / S03) y Proveedor opcional -->
+               <div id="bloqueIngreso" style="display:none;">
+                  <div class="form-group row">
+                     <esd-textbox for="@Model.MovimientoAlmacenDTO.NumeroOrdenCompra" col-position="col-lg-4" label="#O/C" col-label-position="col-lg-2" max-length="15"></esd-textbox>
+                     <esd-textbox for="@Model.MovimientoAlmacenDTO.NumeroGuiaRemision" col-position="col-lg-4" label="#G/R" col-label-position="col-lg-2" max-length="20"></esd-textbox>
+                  </div>
+                  <div class="form-group row">
+                     <esd-dropdownlist id="TipoDocumentoComercialId" for="@Model.TipoDocumentoComercialList" col-position="col-lg-4" label="Doc. Ref." col-label-position="col-lg-2"></esd-dropdownlist>
+                     <esd-textbox for="@Model.MovimientoAlmacenDTO.SerieDocumento" col-position="col-lg-1" label="Serie - Nro." col-label-position="col-lg-2" max-length="4"></esd-textbox>
+                     <esd-textbox for="@Model.MovimientoAlmacenDTO.NumeroDocumento" col-position="col-lg-3" max-length="50"></esd-textbox>
+                  </div>
+               </div>
+
+               <!-- Cliente / Proveedor opcional (Ingreso compra o entrega a cliente/externo) -->
+               <div id="bloqueProveedor" class="form-group row">
+                  <esd-buttontextbox id="Proveedor" button-style="List" value="@Model.MovimientoAlmacenDTO?.ProveedorDTO?.RazonSocial" col-position="col-lg-4"
+                                     label="Proveedor / Cliente" col-label-position="col-lg-2" onclick="proveedorOnClick" enable="true"></esd-buttontextbox>
+                  <esd-textbox id="NumeroDocumentoIdentidad" value="@Model.MovimientoAlmacenDTO?.ProveedorDTO?.NumeroDocumentoIdentidad" col-position="col-lg-4"
+                               label="RUC / DNI" col-label-position="col-lg-2" enable="false"></esd-textbox>
+               </div>
+
+               <div class="form-group row mb-0">
+                  <esd-textarea for="@Model.MovimientoAlmacenDTO.Observacion" col-position="col-lg-10" label="Observación / Uso" col-label-position="col-lg-2"
+                                max-length="400" rows="2"></esd-textarea>
+               </div>
+            </div>
+         </div>
+      </div>
+      <esd-viewmodelstate for="@Model.ViewModelState.Value"></esd-viewmodelstate>
+      <esd-hidden for="@Model.MovimientoAlmacenDTO.MovimientoAlmacenId"></esd-hidden>
+      <esd-hidden for="@Model.MovimientoAlmacenDTO.MesContableId"></esd-hidden>
+      <esd-hidden for="@Model.MovimientoAlmacenDTO.PersonalId"></esd-hidden>
+      <esd-hidden for="@Model.MovimientoAlmacenDTO.ProveedorId"></esd-hidden>
+      <esd-hidden id="TipoOperacionGrupo" value="@Model.TipoOperacionGrupo"></esd-hidden>
+      <esd-hidden for="@Model.RegRestringido"></esd-hidden>
+   </div>
+
+   <div>
+      <ul class="nav nav-tabs" role="tablist" id="detailTab">
+         <li class="nav-item">
+            <a class="nav-link active" href="#productoTab" role="tab" data-toggle="tab">Artículos del Movimiento</a>
+         </li>
+      </ul>
+      <div class="tab-content">
+         <div class="tab-pane active" id="productoTab" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+               <esd-menubar id="productoMenuBar" size="Small" menu-style="CRUDAndSaveCancel" onclick="productoMenuBarOnClick"></esd-menubar>
+               <small class="text-muted pr-2" id="hintOperacionArticulos">
+                  Guarde la cabecera para agregar artículos. En Salidas/Transferencias se selecciona desde el saldo disponible.
+               </small>
+            </div>
+            <div id="productoContainer">
+               <table id="productoGrid"></table>
+               <div id="productoPager"></div>
+            </div>
+         </div>
+      </div>
+   </div>
+</section>
+
+<esd-dialog id="personalListPopup" title="Trabajador / Receptor" onclick="personalListPopupOnClick" size="Large">
+   <div id="personalListPopupContent"></div>
+</esd-dialog>
+<esd-dialog id="proveedorListPopup" title="Proveedor / Cliente" onclick="proveedorListPopupOnClick" size="Large">
+   <div id="proveedorListPopupContent"></div>
+</esd-dialog>
+<esd-dialog id="productoListPopup" title="Catálogo de Artículos" onclick="productoListPopupOnClick" size="Large">
+   <div id="productoListPopupContent"></div>
+</esd-dialog>
+<esd-dialog id="saldoListPopup" title="Artículos con Stock Disponible" onclick="saldoListPopupOnClick" size="Large">
+   <div id="saldoListPopupContent"></div>
+</esd-dialog>
+
+<script type="text/javascript">
+   function obtenerGrupoPorTransaccionId(transId) {
+      var id = parseInt(transId || '0', 10);
+      if (id === 16 || id === 1 || id === 18 || id === 3) return 'I';
+      if (id === 11) return 'T';
+      return 'S';
+   }
+
+   function onOperacionChange() {
+      var grupo = obtenerGrupoPorTransaccionId($('#TransaccionAlmacenId').val());
+      $('#TipoOperacionGrupo').val(grupo);
+      var esNuevo = @((Model.IsNew) ? "true" : "false");
+
+      if (grupo === 'I') {
+         $('#bloqueIngreso').show();
+         $('#bloqueSalida').hide();
+         $('#bloqueTransferencia').hide();
+         if (esNuevo) {
+            $('#PersonalId').val('');
+            $('#Personal').val('');
+            $('#CentroCostoId').val('');
+            $('#AlmacenDestinoId').val('');
+         }
+         $('#hintOperacionArticulos').text('Ingreso directo: agregue artículos desde el catálogo maestro.');
+      } else if (grupo === 'T') {
+         $('#bloqueIngreso').hide();
+         $('#bloqueSalida').hide();
+         $('#bloqueTransferencia').show();
+         if (esNuevo) {
+            $('#PersonalId').val('');
+            $('#Personal').val('');
+            $('#CentroCostoId').val('');
+         }
+         $('#hintOperacionArticulos').text('Transferencia: seleccione artículos con saldo disponible para enviar al almacén destino.');
+      } else {
+         $('#bloqueIngreso').hide();
+         $('#bloqueSalida').show();
+         $('#bloqueTransferencia').hide();
+         if (esNuevo) {
+            $('#AlmacenDestinoId').val('');
+         }
+         $('#hintOperacionArticulos').text('Salida / Entrega: seleccione artículos con saldo disponible para entregar.');
+      }
+   }
+
+   $(document).ready(function () {
+      onOperacionChange();
+
+      $("#productoGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         url: "@Url.Action("ListarMovimientoAlmacenProducto", "AlmacenInterno", new { Area = "MK" })",
+         postData: {
+            jsonModel: function () {
+               return JSON.stringify(modelToObject([
+                  { name: "MovimientoAlmacenProductoDTO.MovimientoAlmacenId", value: $('#MovimientoAlmacenId').val() || '0', type: 'int' }
+               ]));
+            }
+         },
+         colNames: ['', '', '', 'Código', 'Artículo', '', 'Detalle / Uso', '', '', '', 'U.M.', 'Cantidad', 'Costo Unit.', 'Total', '', 'Estado', ''],
+         colModel: [
+            { name: 'MovimientoAlmacenProductoId', hidden: true },
+            { name: 'MovimientoAlmacenId', hidden: true },
+            { name: 'ProductoId', hidden: true },
+            { name: 'Codigo', width: 95, editable: false },
+            { name: 'ProductoNombre', width: 320, editable: false },
+            {
+               name: '_selP', width: 36, align: 'center', formatter: function (cellvalue, options, rowObject) {
+                  var disabled = (!$.isNullOrEmpty(rowObject.MovimientoAlmacenProductoId) && rowObject.MovimientoAlmacenProductoId !== 0) ? ' disabled' : '';
+                  return '<button class="btn btn-xs btn-outline-secondary" title="Seleccionar artículo" name="productoButton"' + disabled + ' onclick="mostrarProducto(' + options.rowId + ');"><span class="fas fa-list"></span></button>';
+               }
+            },
+            { name: 'Descripcion', width: 190, editable: true, edittype: 'text', editoptions: { class: 'form-control-sm', maxlength: 150 } },
+            { name: 'CantidadDocumento', hidden: true },
+            { name: 'PesoNetoDocumento', hidden: true },
+            { name: 'PesoBrutoDocumento', hidden: true },
+            { name: 'UnidadMedidaNombre', width: 70, align: 'center', editable: false },
+            {
+               name: "Cantidad", width: 95, align: 'right', formatter: 'number', editable: true, sortable: false,
+               editoptions: {
+                  maxlength: 19,
+                  class: 'form-control-sm',
+                  dataInit: function (elem) {
+                     $(elem).inputmask('decimal', { digits: 4, allowMinus: false });
+                     $(elem).keydown(function (e) {
+                        if (e.keyCode == 13) { e.preventDefault(); calcularTotal(); }
+                     });
+                     $(elem).blur(calcularTotal);
+                  }
+               }
+            },
+            {
+               name: "ValorUnitario", width: 95, align: 'right', formatter: 'number', editable: true, sortable: false,
+               formatoptions: { decimalPlaces: 4 },
+               editoptions: {
+                  maxlength: 19,
+                  class: 'form-control-sm',
+                  dataInit: function (elem) {
+                     $(elem).inputmask('decimal', { digits: 4, allowMinus: false });
+                     $(elem).keydown(function (e) {
+                        if (e.keyCode == 13) { e.preventDefault(); calcularTotal(); }
+                     });
+                     $(elem).blur(calcularTotal);
+                  }
+               }
+            },
+            {
+               name: "Total", width: 95, align: 'right', formatter: 'number', editable: true, sortable: false,
+               formatoptions: { decimalPlaces: 4 },
+               editoptions: {
+                  maxlength: 19,
+                  class: 'form-control-sm',
+                  dataInit: function (elem) { $(elem).prop('readonly', true); }
+               }
+            },
+            { name: 'RegistroReferencialId', hidden: true },
+            { name: 'Estado', hidden: true },
+            { name: '@AppConstante.DTO_STATE', hidden: true }
+         ],
+         pager: "#productoPager",
+         onSelectRow: function (rowid) {
+            if (rowid == null || rowid == 0) return;
+            if ($('#RegRestringido').val() === '@SiNoConstante.S') {
+               $('#productoMenuBar').appMenu('disabled');
+               return;
+            }
+            var editableRows = $('#productoGrid').appGrid('editableRowsCount');
+            if (editableRows == 0) {
+               editCustomGridMenuBar('productoMenuBar', 'productoGrid');
+            } else {
+               $("#productoMenuBar").appMenu('saveMenu');
+            }
+         },
+         gridComplete: function () {
+            editCustomGridMenuBar('productoMenuBar', 'productoGrid');
+            $("#productoGrid").appGrid('resizeGrid', 'productoContainer');
+            if ($('#RegRestringido').val() === '@SiNoConstante.S') {
+               $("#menuBar").appMenu('disabledButton', { buttonId: '@MenuItemKey.SAVE', disabled: true });
+               $('#productoMenuBar').appMenu('disabled');
+            }
+         },
+         @GridHelper.RowDeletedStyle("Estado", EstadoConstante.INACTIVO)
+         height: calculateGridHeight('productoContainer')
+      });
+
+      $('#personalListPopup').setDialog({
+         onShow: function () {
+            $(this).getView({
+               urlAction: '@Url.Action("ListPopup", "Personal", new { Area = "RH" })',
+               container: 'personalListPopupContent',
+               viewModel: [{ name: "PersonalDTO.NullFechaCese", value: '@EstadoConstante.ACTIVO' }],
+               showLoading: false, hideLoading: false
+            });
+         },
+         onShown: function () { $("#bandejaPopupGrid").appGrid('resizeGrid', 'bandejaPopupContainer'); }
+      });
+
+      $('#proveedorListPopup').setDialog({
+         onShow: function () {
+            $(this).getView({
+               urlAction: '@Url.Action("ListPopup", "Proveedor", new { Area = "MG" })',
+               container: 'proveedorListPopupContent',
+               showLoading: false, hideLoading: false
+            });
+         },
+         onShown: function () { $("#bandejaPopupGrid").appGrid('resizeGrid', 'bandejaPopupContainer'); }
+      });
+
+      $('#productoListPopup').setDialog({
+         onShow: function () {
+            $(this).getView({
+               urlAction: '@Url.Action("ListPopup", "Producto", new { Area = "MG" })',
+               viewModel: [{ name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO.Codigo", value: '@TipoProductoConstante.PRODUCTO' }],
+               container: 'productoListPopupContent',
+               showLoading: false, hideLoading: false
+            });
+         },
+         onShown: function () { $("#bandejaPopupGrid").appGrid('resizeGrid', 'bandejaPopupContainer'); }
+      });
+
+      $('#saldoListPopup').setDialog({
+         onShow: function () {
+            $(this).getView({
+               urlAction: '@Url.Action("ListPopup", "MovAlmacenSaldo", new { Area = "IV" })',
+               viewModel: [
+                  { name: "MovimientoAlmacenSaldoDTO.AlmacenId", value: $('#AlmacenId').val(), type: 'int' },
+                  { name: "MovimientoAlmacenSaldoDTO.MesContableId", value: $('#MesContableId').val(), type: 'int' }
+               ],
+               container: 'saldoListPopupContent',
+               showLoading: false, hideLoading: false
+            });
+         },
+         onShown: function () { $("#bandejaPopupGrid").appGrid('resizeGrid', 'bandejaPopupContainer'); }
+      });
+   });
+
+   function personalOnClick() { $('#personalListPopup').showDialog(); }
+   function personalListPopupOnClick() {
+      var row = $('#bandejaPopupGrid').appGrid('getSelectedRow');
+      personalSelectedPopup('', row);
+   }
+   function personalSelectedPopup(sourceId, row) {
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("RH_personal_seleccion_requerida")');
+         return false;
+      }
+      $('#PersonalId').val(row.PersonalId);
+      $('#Personal').val(row.RazonSocial);
+      $('#personalListPopup').hideDialog();
+   }
+
+   function proveedorOnClick() { $('#proveedorListPopup').showDialog(); }
+   function proveedorListPopupOnClick() {
+      var row = $('#bandejaPopupGrid').appGrid('getSelectedRow');
+      proveedorSelectedPopup('', row);
+   }
+   function proveedorSelectedPopup(sourceId, row) {
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("MG_proveedor_seleccion_requerida")');
+         return false;
+      }
+      $('#ProveedorId').val(row.ProveedorId);
+      $('#Proveedor').val(row.RazonSocial);
+      $('#NumeroDocumentoIdentidad').val(row.NumeroDocumentoIdentidad || '');
+      $('#proveedorListPopup').hideDialog();
+   }
+
+   function menuBarOnClick(key) {
+      switch (key) {
+         case '@MenuItemKey.SAVE':
+            grabarDatos();
+            break;
+
+         case 'cargo_pdf':
+            var movId = parseInt($('#MovimientoAlmacenId').val() || '0', 10);
+            if (!movId || movId <= 0) {
+               msgAlert(msgAlertTypeConstant.INFORMATION, 'Guarde primero el movimiento antes de generar el Cargo PDF.');
+               return;
+            }
+            $(this).getReport({
+               menuBarId: 'menuBar',
+               buttonId: 'cargo_pdf',
+               urlAction: '@Url.Action("ImprimirCargoPdf", "AlmacenInterno", new { Area = "MK" })',
+               parameters: 'id=' + movId,
+               format: 'PDF',
+               onFailMessage: 'No se pudo generar el Cargo PDF.'
+            });
+            break;
+
+         case '@MenuItemKey.EXIT':
+            $(this).getView({ urlAction: '@Url.Action("Index", "AlmacenInterno", new { Area = "MK" })' });
+            break;
+      }
+   }
+
+   function validarDatos() {
+      if (!$('#Fecha').validateString('@SR.GetString("GEN_fecha_requerida")')) return false;
+      if (!$('#AlmacenId').validateNumeric('Seleccione un Almacén Interno autorizado.')) return false;
+      if (!$('#TransaccionAlmacenId').validateNumeric('Seleccione la Operación a registrar.')) return false;
+
+      var transId = parseInt($('#TransaccionAlmacenId').val() || '0', 10);
+      var grupo = obtenerGrupoPorTransaccionId(transId);
+
+      if (grupo === 'T') {
+         if (!$('#AlmacenDestinoId').validateNumeric('Seleccione el Almacén Interno Destino para la transferencia.')) return false;
+         if ($('#AlmacenDestinoId').val() === $('#AlmacenId').val()) {
+            msgAlert(msgAlertTypeConstant.INFORMATION, 'El almacén origen y destino no pueden ser iguales.');
+            return false;
+         }
+      }
+      if (transId === 9) {
+         var perId = parseInt($('#PersonalId').val() || '0', 10);
+         var prvId = parseInt($('#ProveedorId').val() || '0', 10);
+         if (perId <= 0 && prvId <= 0) {
+            msgAlert(msgAlertTypeConstant.INFORMATION, 'Indique el Trabajador receptor (o Proveedor/Cliente externo) para emitir el Cargo de Entrega.');
+            return false;
+         }
+      }
+      return true;
+   }
+
+   function grabarDatos() {
+      if (!validarDatos()) return false;
+
+      var grupo = obtenerGrupoPorTransaccionId($('#TransaccionAlmacenId').val());
+      var guiaVal = grupo === 'T' ? $('#GuiaTransferencia').val() : $('#NumeroGuiaRemision').val();
+
+      $(this).saveView({
+         viewModel: [
+            { name: "MovimientoAlmacenDTO.MovimientoAlmacenId", value: $('#MovimientoAlmacenId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.AlmacenId", value: $('#AlmacenId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.TransaccionAlmacenId", value: $('#TransaccionAlmacenId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.AlmacenDestinoId", value: $('#AlmacenDestinoId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.Fecha", value: $('#Fecha').val(), type: 'date' },
+            { name: "MovimientoAlmacenDTO.PersonalId", value: $('#PersonalId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.CentroCostoId", value: $('#CentroCostoId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.ProveedorId", value: $('#ProveedorId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.NumeroOrdenCompra", value: $('#NumeroOrdenCompra').val() },
+            { name: "MovimientoAlmacenDTO.NumeroGuiaRemision", value: guiaVal },
+            { name: "MovimientoAlmacenDTO.TipoDocumentoComercialId", value: $('#TipoDocumentoComercialId').val(), type: 'int' },
+            { name: "MovimientoAlmacenDTO.SerieDocumento", value: $('#SerieDocumento').val() },
+            { name: "MovimientoAlmacenDTO.NumeroDocumento", value: $('#NumeroDocumento').val() },
+            { name: "MovimientoAlmacenDTO.Observacion", value: $('#Observacion').val() }
+         ],
+         buttonId: '@MenuItemKey.SAVE',
+         urlAction: '@Url.Action("Grabar", "AlmacenInterno", new { Area = "MK" })',
+         onSuccess: function (response) {
+            if (response.success) {
+               msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+               $("#MovimientoAlmacenId").val(response.data.Id);
+               $("#Codigo").val(response.data.Codigo);
+               $("#MesContableId").val(response.data.MesContableId);
+               $("#TipoOperacionGrupo").val(response.data.TipoOperacionGrupo);
+
+               $('#AlmacenId').prop('disabled', true);
+               $('#TransaccionAlmacenId').prop('disabled', true);
+               $('#AlmacenDestinoId').prop('disabled', true);
+               $('#Fecha').prop('readonly', true);
+
+               $("#menuBar").appMenu('disabledButton', { buttonId: 'cargo_pdf', disabled: false });
+               $('#productoGrid').appGrid('reloadJSON');
+               ViewModelState.setValue('EditAction', @((int)ViewModelEditAction.Edit));
+            } else {
+               msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+            }
+            $("#menuBar").appMenu('disabledButton', { buttonId: '@MenuItemKey.SAVE', disabled: false });
+         }
+      });
+   }
+
+   function calcularTotal() {
+      var rowId = $('#productoGrid').appGrid('getSelectedRowId');
+      var cantidad = parseFloatEx($("#" + rowId + "_Cantidad").val());
+      var vu = parseFloatEx($("#" + rowId + "_ValorUnitario").val());
+      $("#" + rowId + "_Total").val((cantidad * vu).toFixed(4));
+   }
+
+   function productoMenuBarOnClick(key) {
+      var row = $('#productoGrid').appGrid('getSelectedRow');
+      if (key !== '@MenuItemKey.NEW' && $.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("GEN_registro_seleccionado_requerido")');
+         return;
+      }
+
+      switch (key) {
+         case '@MenuItemKey.NEW':
+            mostrarProducto();
+            break;
+
+         case '@MenuItemKey.EDIT':
+            editarProductoInGrid();
+            break;
+
+         case '@MenuItemKey.CANCEL':
+            $("#productoGrid").appGrid('reloadJSON');
+            break;
+
+         case '@MenuItemKey.SAVE':
+            var rowId = $("#productoGrid").appGrid("getSelectedRowId");
+            if (!$('#' + rowId + '_Cantidad').validateNumeric('@SR.GetString("GEN_cantidad_requerida")')) return false;
+
+            $("#productoGrid").jqGrid('saveRow', rowId, {
+               url: 'clientArray',
+               aftersavefunc: function () {
+                  row = $("#productoGrid").appGrid('getSelectedRow');
+                  setModifiedDTO(row);
+                  $(this).saveView({
+                     urlAction: '@Url.Action("GrabarMovimientoAlmacenProducto", "AlmacenInterno", new { Area = "MK" })',
+                     viewModel: [
+                        { name: "MovimientoAlmacenProductoDTO.MovimientoAlmacenProductoId", value: row.MovimientoAlmacenProductoId, type: 'int' },
+                        { name: "MovimientoAlmacenProductoDTO.MovimientoAlmacenId", value: row.MovimientoAlmacenId, type: 'int' },
+                        { name: "MovimientoAlmacenProductoDTO.ProductoId", value: row.ProductoId, type: 'int' },
+                        { name: "MovimientoAlmacenProductoDTO.Descripcion", value: row.Descripcion },
+                        { name: "MovimientoAlmacenProductoDTO.CantidadDocumento", value: row.CantidadDocumento, type: 'decimal' },
+                        { name: "MovimientoAlmacenProductoDTO.PesoNetoDocumento", value: row.PesoNetoDocumento, type: 'decimal' },
+                        { name: "MovimientoAlmacenProductoDTO.PesoBrutoDocumento", value: row.PesoBrutoDocumento, type: 'decimal' },
+                        { name: "MovimientoAlmacenProductoDTO.Cantidad", value: row.Cantidad, type: 'decimal' },
+                        { name: "MovimientoAlmacenProductoDTO.ValorUnitario", value: row.ValorUnitario || 0, type: 'decimal' },
+                        { name: "MovimientoAlmacenProductoDTO.RegistroReferencialId", value: row.RegistroReferencialId, type: 'int' },
+                        { name: "MovimientoAlmacenProductoDTO.DTOState", value: row.DTOState, type: 'int' }
+                     ],
+                     onSuccess: function (response) {
+                        if (response.success) {
+                           $('#productoGrid').appGrid('reloadJSON');
+                           msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+                        } else {
+                           msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                           $("#productoMenuBar").appMenu('saveMenu');
+                           $('#productoGrid').jqGrid('editRow', rowId);
+                        }
+                     }
+                  });
+               }
+            });
+            break;
+
+         case '@MenuItemKey.DELETE':
+            $(this).confirm({
+               title: '@SR.GetString("APPMP_anular_titulo")',
+               message: '@SR.GetString("GEN_registro_seleccionado_anular_pregunta")',
+               onConfirm: function () {
+                  $(this).saveView({
+                     urlAction: '@Url.Action("EliminarMovimientoAlmacenProducto", "AlmacenInterno", new { Area = "MK" })',
+                     viewModel: [
+                        { name: "MovimientoAlmacenProductoDTO.MovimientoAlmacenProductoId", value: row.MovimientoAlmacenProductoId, type: 'int' },
+                        { name: "MovimientoAlmacenProductoDTO.MovimientoAlmacenId", value: row.MovimientoAlmacenId, type: 'int' }
+                     ],
+                     onSuccess: function (response) {
+                        if (response.success) {
+                           $('#productoGrid').appGrid('reloadJSON');
+                           msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+                        } else {
+                           msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                        }
+                     }
+                  });
+               }
+            });
+            break;
+      }
+      return true;
+   }
+
+   function mostrarProducto() {
+      var grupo = $('#TipoOperacionGrupo').val() || obtenerGrupoPorTransaccionId($('#TransaccionAlmacenId').val());
+      if (grupo === 'I') {
+         $('#productoListPopup').showDialog();
+      } else {
+         $('#saldoListPopup').showDialog();
+      }
+   }
+
+   function agregarFilaProducto(row) {
+      var editableRows = $('#productoGrid').appGrid('editableRowsCount');
+      if (editableRows == 0) {
+         var initdata = {
+            MovimientoAlmacenProductoId: 0,
+            MovimientoAlmacenId: $('#MovimientoAlmacenId').val(),
+            ProductoId: row.ProductoId,
+            Codigo: row.Codigo,
+            ProductoNombre: row.Descripcion,
+            UnidadMedidaNombre: row.UnidadMedidaNombre,
+            CantidadDocumento: 0,
+            PesoNetoDocumento: 0,
+            PesoBrutoDocumento: 0,
+            Cantidad: 1,
+            ValorUnitario: 0,
+            Total: 0,
+            '@AppConstante.DTO_STATE': '@(((int)DTOState.Added).ToString())',
+            Estado: '@EstadoConstante.ACTIVO'
+         };
+         $("#productoGrid").appGrid('addRow', initdata);
+         $("#productoMenuBar").appMenu('saveMenu');
+      } else {
+         var rowId = $('#productoGrid').appGrid('getSelectedRowId');
+         $('#productoGrid').jqGrid('setCell', rowId, 'ProductoId', row.ProductoId);
+         $('#productoGrid').jqGrid('setCell', rowId, 'Codigo', row.Codigo);
+         $('#productoGrid').jqGrid('setCell', rowId, 'ProductoNombre', row.Descripcion);
+         $('#productoGrid').jqGrid('setCell', rowId, 'UnidadMedidaNombre', row.UnidadMedidaNombre);
+      }
+   }
+
+   function productoListPopupOnClick() {
+      productoSelectedPopup('', $('#bandejaPopupGrid').appGrid('getSelectedRow'));
+   }
+   function productoSelectedPopup(sourceId, row) {
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("MG_producto_seleccion_requerida")');
+         return false;
+      }
+      agregarFilaProducto(row);
+      $('#productoListPopup').hideDialog();
+   }
+
+   function saldoListPopupOnClick() {
+      saldoSelectedPopup('', $('#bandejaPopupGrid').appGrid('getSelectedRow'));
+   }
+   function saldoSelectedPopup(sourceId, row) {
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("MG_producto_seleccion_requerida")');
+         return false;
+      }
+      agregarFilaProducto(row);
+      $('#saldoListPopup').hideDialog();
+   }
+
+   function editarProductoInGrid() {
+      var rowId = $("#productoGrid").appGrid("getSelectedRowId");
+      $('#productoGrid').jqGrid('editRow', rowId);
+      $("#productoMenuBar").appMenu('saveMenu');
+   }
+
+   function editCustomGridMenuBar(key, gridName) {
+      if (!$("#MovimientoAlmacenId").validateNumeric())
+         $('#' + key).appMenu('disabled');
+      else
+         $('#' + key).appMenu('editMenu', { gridName: gridName, isEditableGrid: true });
+   }
+</script>

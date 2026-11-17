@@ -1,4 +1,4 @@
-﻿html,
+html,
 body {
    /*height: 100%;
    margin: 0;
@@ -180,17 +180,18 @@ tr.jqgrid-deletedrow td,
    display: flex !important;
    align-items: center !important;
    justify-content: center !important;
-   padding: 0.35rem 0.85rem !important;
+   padding: 0.2rem 0.5rem !important;
    height: calc(3.5rem + 1px) !important;
    max-height: calc(3.5rem + 1px) !important;
-   background: #181d24 !important;
-   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+   background: #343a40 !important;
+   border-bottom: 1px solid #4b545c !important;
+   border-right: none !important;
    text-decoration: none !important;
    transition: background-color 0.2s ease, opacity 0.2s ease;
    overflow: hidden;
 }
 .brand-link-arco:hover {
-   background: #222832 !important;
+   background: #3f474e !important;
 }
 .brand-link-arco .brand-logo-collapsed {
    display: none !important;
@@ -198,13 +199,67 @@ tr.jqgrid-deletedrow td,
 .brand-link-arco .brand-logo-expanded {
    display: flex !important;
    align-items: center !important;
-   justify-content: space-between !important;
+   justify-content: center !important;
    width: 100% !important;
+   height: 100% !important;
 }
+
+/* Logo de color blanco sobre el fondo gris de la barra lateral (#343a40) en ambos temas */
+.brand-link-arco .brand-logo-dark {
+   display: none !important;
+}
+.brand-link-arco .brand-logo-light {
+   display: block !important;
+   height: 48px !important;
+   max-height: 48px !important;
+   width: auto !important;
+   max-width: 195px !important;
+   object-fit: contain !important;
+   filter: none !important;
+}
+
+/* Tema Oscuro */
+body.dark-mode .brand-link-arco,
+html.dark-mode .brand-link-arco {
+   background: #343a40 !important;
+   border-bottom: 1px solid #4b545c !important;
+   border-right: none !important;
+}
+body.dark-mode .brand-link-arco:hover,
+html.dark-mode .brand-link-arco:hover {
+   background: #3f474e !important;
+}
+body.dark-mode .brand-link-arco .brand-logo-dark,
+html.dark-mode .brand-link-arco .brand-logo-dark {
+   display: none !important;
+}
+body.dark-mode .brand-link-arco .brand-logo-light,
+html.dark-mode .brand-link-arco .brand-logo-light {
+   display: block !important;
+   filter: none !important;
+}
+
+/* Sidebar colapsado */
 .sidebar-collapse .brand-link-arco {
    padding: 0.35rem !important;
    justify-content: center !important;
    height: calc(3.5rem + 1px) !important;
+   background: #343a40 !important;
+   border-bottom: 1px solid #4b545c !important;
+   border-right: none !important;
+}
+.sidebar-collapse .brand-link-arco:hover {
+   background: #3f474e !important;
+}
+body.dark-mode .sidebar-collapse .brand-link-arco,
+html.dark-mode .sidebar-collapse .brand-link-arco {
+   background: #343a40 !important;
+   border-bottom: 1px solid #4b545c !important;
+   border-right: none !important;
+}
+body.dark-mode .sidebar-collapse .brand-link-arco:hover,
+html.dark-mode .sidebar-collapse .brand-link-arco:hover {
+   background: #3f474e !important;
 }
 .sidebar-collapse .brand-link-arco .brand-logo-expanded {
    display: none !important;
@@ -216,11 +271,29 @@ tr.jqgrid-deletedrow td,
    height: 38px !important;
 }
 
-/* User panel breathing room below brand header */
+/* Expansión del sidebar colapsado al hacer hover */
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .brand-link-arco .brand-logo-expanded {
+   display: flex !important;
+}
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .brand-link-arco .brand-logo-collapsed {
+   display: none !important;
+}
+
+/* User panel compact & aligned with dashboard sticky header */
 .main-sidebar .sidebar .user-panel {
-   margin-top: 1.5rem !important;
-   margin-bottom: 1rem !important;
-   padding-top: 0.25rem !important;
+   margin-top: 0 !important;
+   margin-bottom: 0.5rem !important;
+   padding-top: 0 !important;
+   padding-bottom: 0 !important;
+   height: 50px !important;
+   display: flex !important;
+   align-items: center !important;
+}
+.main-sidebar .sidebar .user-panel .info {
+   padding-top: 0 !important;
+   padding-bottom: 0 !important;
+   display: flex !important;
+   align-items: center !important;
 }
 
 /*
@@ -1597,8 +1670,9 @@ body.dark-mode #app-navbar-breadcrumb .breadcrumb-item + .breadcrumb-item::befor
 .dashboard-sede-chip {
     background: #ffffff;
     border: 1.5px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 3px 10px 3px 12px;
+    border-radius: 6px;
+    padding: 0 8px 0 10px;
+    height: 32px;
     transition: all 0.2s ease;
 }
 
@@ -1609,21 +1683,23 @@ body.dark-mode #app-navbar-breadcrumb .breadcrumb-item + .breadcrumb-item::befor
 
 .label-sede-dash {
     color: #475569;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     letter-spacing: 0.04em;
     cursor: pointer;
 }
 
 .select-sede-dash {
     width: auto;
-    min-width: 160px;
-    height: 32px;
-    font-size: 0.875rem;
+    min-width: 155px;
+    height: 28px;
+    font-size: 0.84rem;
     color: #0f172a;
     background: transparent;
     border: none !important;
     cursor: pointer;
     box-shadow: none !important;
+    padding-top: 0;
+    padding-bottom: 0;
     padding-right: 22px;
 }
 

@@ -1,392 +1,650 @@
-﻿using ESD.Core;
+﻿using System.IO;
+using ESD.Core;
 using ESD.Core.Logging;
 using ESD.Core.Service.DTO;
 using ESD.Core.Web;
 using ESD.ERP.Common;
 using ESD.ERP.DTO;
-using ESD.ERP.Web.Areas.IV.Models;
-using ESD.ERP.Web.Areas.VT.Models;
+using ESD.ERP.Web.Areas.MK.Models;
 using ESD.ERP.Web.Infrastructure;
-using ESD.ERP.WebApiProxy;
-using ESD.ERP.WebApiProxy.Impl;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.Host;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 
-namespace ESD.ERP.Web.Areas.VT.Controllers
+namespace ESD.ERP.Web.Areas.MK.Controllers
 {
-    [Area("VT")]
-    [Route("[controller]")]
-    public class EntregaCatalogoController : AuthorizedController
-    {
-        private readonly IEstadoCotizacionProxy estadoCotizacionProxy;
-        private readonly ICotizacionProxy cotizacionProxy;
-        private readonly ICotizacionProductoProxy cotizacionProductoProxy;
-        private readonly IMonedaProxy monedaProxy;
-        private readonly IListaPrecioProxy listaPrecioProxy;
-        private readonly IVendedorProxy vendedorProxy;
-        private readonly IImpuestoTasaProxy impuestoTasaProxy;
-        private readonly ITipoAfectacionIgvProxy tipoAfectacionIgvProxy;
-        private readonly IParametroSistemaProxy parametroSistemaProxy;
-        private readonly ITipoCondicionPagoProxy tipoCondicionPagoProxy;
-        private readonly ITipoAutorizacionModuloProxy tipoAutorizacionModuloProxy;
-        private readonly ICotizacionAutorizacionProxy cotizacionAutorizacionProxy;
-        private readonly IAnticipoClienteProxy anticipoClienteProxy;
-        private readonly IMesContableProxy mesContableProxy;
-        private readonly IMovimientoAlmacenSaldoProxy movimientoAlmacenSaldoProxy;
-        private readonly IListaPrecioProveedorProxy listaPrecioProveedorProxy;
-        private readonly IGrupoProveedorItemProxy grupoProveedorItemProxy;
-        private readonly IComboProductoProxy comboProductoProxy;
-        private readonly IOrdenProduccionProxy ordenProduccionProxy;
-        private readonly IOrdenProduccionSubProcesoProxy ordenProduccionSubProcesoProxy;
-        private readonly ITipoDescuentoProxy tipoDescuentoProxy;
-        private readonly IProductoDetalleProxy productoDetalleProxy;
-        private readonly AppHelper appHelper;
+   [Area("MK")]
+   [Route("[controller]")]
+   [CheckAndHandleFileResult]
+   public class EntregaCatalogoController : AuthorizedController
+   {
+      private readonly IConfiguration configuration;
+      private readonly IWebHostEnvironment webHostEnvironment;
 
-        public EntregaCatalogoController(
-           IEstadoCotizacionProxy estadoCotizacionProxy,
-           ICotizacionProxy cotizacionProxy,
-           ICotizacionProductoProxy cotizacionProductoProxy,
-           IMonedaProxy monedaProxy,
-           IListaPrecioProxy listaPrecioProxy,
-           IVendedorProxy vendedorProxy,
-           IImpuestoTasaProxy impuestoTasaProxy,
-           ITipoAfectacionIgvProxy tipoAfectacionIgvProxy,
-           IParametroSistemaProxy parametroSistemaProxy,
-           ITipoCondicionPagoProxy tipoCondicionPagoProxy,
-           ITipoAutorizacionModuloProxy tipoAutorizacionModuloProxy,
-           ICotizacionAutorizacionProxy cotizacionAutorizacionProxy,
-           IAnticipoClienteProxy anticipoClienteProxy,
-           IMesContableProxy mesContableProxy,
-           IMovimientoAlmacenSaldoProxy movimientoAlmacenSaldoProxy,
-           IListaPrecioProveedorProxy listaPrecioProveedorProxy,
-           IGrupoProveedorItemProxy grupoProveedorItemProxy,
-           IComboProductoProxy comboProductoProxy,
-           IOrdenProduccionProxy ordenProduccionProxy,
-           IOrdenProduccionSubProcesoProxy ordenProduccionSubProcesoProxy,
-           ITipoDescuentoProxy tipoDescuentoProxy,
-           IProductoDetalleProxy productoDetalleProxy,
-           AppHelper appHelper
-           )
-        {
-            this.estadoCotizacionProxy = estadoCotizacionProxy;
-            this.cotizacionProxy = cotizacionProxy;
-            this.cotizacionProductoProxy = cotizacionProductoProxy;
-            this.monedaProxy = monedaProxy;
-            this.listaPrecioProxy = listaPrecioProxy;
-            this.vendedorProxy = vendedorProxy;
-            this.impuestoTasaProxy = impuestoTasaProxy;
-            this.tipoAfectacionIgvProxy = tipoAfectacionIgvProxy;
-            this.parametroSistemaProxy = parametroSistemaProxy;
-            this.tipoCondicionPagoProxy = tipoCondicionPagoProxy;
-            this.tipoAutorizacionModuloProxy = tipoAutorizacionModuloProxy;
-            this.cotizacionAutorizacionProxy = cotizacionAutorizacionProxy;
-            this.anticipoClienteProxy = anticipoClienteProxy;
-            this.mesContableProxy = mesContableProxy;
-            this.movimientoAlmacenSaldoProxy = movimientoAlmacenSaldoProxy;
-            this.listaPrecioProveedorProxy = listaPrecioProveedorProxy;
-            this.grupoProveedorItemProxy = grupoProveedorItemProxy;
-            this.comboProductoProxy = comboProductoProxy;
-            this.ordenProduccionProxy = ordenProduccionProxy;
-            this.ordenProduccionSubProcesoProxy = ordenProduccionSubProcesoProxy;
-            this.tipoDescuentoProxy = tipoDescuentoProxy;
-            this.productoDetalleProxy = productoDetalleProxy;
-            this.appHelper = appHelper;
-        }
+      public EntregaCatalogoController(
+         IConfiguration configuration,
+         IWebHostEnvironment webHostEnvironment
+      )
+      {
+         this.configuration = configuration;
+         this.webHostEnvironment = webHostEnvironment;
+      }
 
-       /*[Route("[action]")]
-        public IActionResult Index()
-        {
-            EntregaCatalogoViewModel entregaCatalogoViewModel = new();
+      private string ConnStr => DatabaseConnectionHelper.GetConnectionString(configuration);
 
-            cargarListas(entregaCatalogoViewModel);
+      [Route("[action]")]
+      public IActionResult Index()
+      {
+         var model = new EntregaCatalogoViewModel();
+         var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+         int sedeId = periodoSede.EmpresaSedeId;
+         int usuarioId = ObtenerUsuarioId();
+         bool esAdmin = EsAdministrador();
 
-            return PartialView(entregaCatalogoViewModel);
-        }
-        [HttpPost("ListarBandeja")]
-        public ActionResult ListarBandeja(string jsonModel)
-        {
+         cargarListas(model, sedeId, usuarioId, esAdmin, esFiltro: true);
+         model.ReglasFidelizacionList = EntregaCatalogoHelper.ListarReglasFidelizacion(ConnStr);
+         model.Dashboard = EntregaCatalogoHelper.ObtenerDashboardGerencial(ConnStr, DateTime.Today.Year, sedeId);
+         model.ClientesEnEsperaList = EntregaCatalogoHelper.ListarClientesEnEspera(ConnStr, sedeId);
+         model.UniformesList = EntregaCatalogoHelper.ListarEntregasUniformes(ConnStr, sedeId, null);
 
-            Logger.InfoStart();
+         // Métricas iniciales
+         var result = EntregaCatalogoHelper.ObtenerBandeja(
+            ConnStr, sedeId, model.FechaDesde, model.FechaHasta, null, null, null, 1, 1);
+         model.TotalEntregadosMes = result.TotalEntregadosMes;
+         model.TotalPendientes = result.TotalPendientes;
+         model.TotalVentas = result.TotalVentas;
+         model.TotalObsequios = result.TotalObsequios;
 
-            EntregaCatalogoViewModel model = JsonSerializer.Deserialize<EntregaCatalogoViewModel>(jsonModel);
+         return PartialView(model);
+      }
 
-            model.EntregaCatalogoDTO.PageSize = ObtenerMaximoRegistrosBusqueda();
-            model.EntregaCatalogoDTO.OrderBy = "mr.fecha desc,mr.mov_reclasi";
-
-            model.EntregaCatalogoDTO.PeriodoEmpresaSedeId = ObtenerPeriodoEmpresaSedeId(model.ViewModelState.CID);
-
-            try
-            {
-                List<EntregaCatalogoDTO> entregaCatalogoDTOList = movimientoMarketingProxy.Search(model.EntregaCatalogoDTO);
-
-                int index = 1;
-                var jsonData = new
-                {
-                    total = 1,
-                    page = 1,
-                    records = entregaCatalogoDTOList.Count,
-                    rows = from f in entregaCatalogoDTOList.AsEnumerable()
-                           select new
-                           {
-                               id = index++,
-                               cell = new
-                               {
-                                   f.MovimientoReclasificacionId,
-                                   f.Codigo,
-                                   Fecha = f.Fecha.ToShortDateString(),
-                                   f.MovimientoAlmacenId,
-                                   MovimientoAlmacen = f.MovimientoAlmacenDTO.Codigo,
-                                   TransaccionAlmacenNombre = f.MovimientoAlmacenDTO.TransaccionAlmacenDTO.Nombre,
-                                   TipoMovimientoAlmacen = f.MovimientoAlmacenDTO.TipoMovimientoAlmacenDTO.Codigo,
-                                   AlmacenNombre = f.MovimientoAlmacenDTO.AlmacenDTO.Nombre,
-                                   f.MovimientoAlmacenDTO.DocumentoSerieNumeroReferencial,
-                                   f.MovimientoAlmacenDTO.ProveedorDTO?.RazonSocial,
-                                   EstadoMovimientoReclasificacion = f.EstadoMovimientoReclasificacionDTO.Codigo,
-                                   EstadoMovimientoReclasificacionNombre = f.EstadoMovimientoReclasificacionDTO.Nombre,
-                                   f.Estado,
-                                   UsuarioAutoriza = f.UsuarioAutorizaDTO?.NombreCompleto
-                               }
-                           }
-                };
-
-                Logger.InfoFinish();
-                return Json(jsonData, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
-            }
-            catch (Exception e)
-            {
-                Logger.Error(e);
-                throw;
-            }
-        }
-        [HttpPost("Crear")]
-        public ActionResult Crear([FromBody] EntregaCatalogoViewModel model)
-        {
-            Logger.InfoStart();
-
-            EntregaCatalogoViewModel entregaCatalogoViewModel = new()
-            {
-                EditAction = ViewModelEditAction.New,
-                IsNew = true,
-            };
-
-            try
-            {
-                cargarDataParaEditar(entregaCatalogoViewModel, 0);
-            }
-            catch (Exception e)
-            {
-                Logger.Error(e);
-                throw;
-            }
-
-            Logger.InfoFinish();
-
-            return PartialView(PartialViewNameConstant.CRUD, entregaCatalogoViewModel);
-        }
-        [HttpPost("Editar")]
-        public ActionResult Editar([FromBody] EntregaCatalogoViewModel model)
-        {
-
-            Logger.InfoStart();
-
-            EntregaCatalogoViewModel entregaCatalogoViewModel = new()
-            {
-                EditAction = ViewModelEditAction.Edit
-            };
-
-            try
-            {
-                cargarDataParaEditar(entregaCatalogoViewModel, model.EntregaCatalogoDTO.Id);
-            }
-            catch (Exception e)
-            {
-                Logger.Error(e);
-                throw;
-            }
-
-            Logger.InfoFinish();
-
-            return PartialView(PartialViewNameConstant.CRUD, entregaCatalogoViewModel);
-        }
-        private void cargarDataParaEditar(EntregaCatalogoViewModel model, int id)
-        {
-
-            EntregaCatalogoDTO entregaCatalogoDTO;
-            if (model.EditAction == ViewModelEditAction.New)
-            {
-                entregaCatalogoDTO = new entregaCatalogoDTO()
-                {
-                    Fecha = DateTime.Today,
-                    MovimientoAlmacenDTO = new MovimientoAlmacenDTO(),
-                    EstadoMovimientoReclasificacionDTO = new EstadoMovimientoReclasificacionDTO()
-                };
-            }
-            else
-            {
-                movimientoReclasificacionDTO = movimientoReclasificacionProxy.GetById(new MovimientoReclasificacionDTO() { MovimientoReclasificacionId = id });
-            }
-
-            model.EntregaCatalogoDTO = entregaCatalogoDTO;
-
-            cargarListas(model);
-
-            WebHelper.SelectedListItemSetValue(model.AlmacenList, movimientoReclasificacionDTO.MovimientoAlmacenDTO.AlmacenId);
-
-            model.MenuItemList = new List<MenuItem>
+      [HttpPost("ListarBandeja")]
+      public ActionResult ListarBandeja(string jsonModel)
+      {
+         Logger.InfoStart();
+         try
          {
-            new MenuItem() { MenuItemType = MenuItemType.Save },
-            new MenuItem() { Key = "Solicitar", Content = "Solicitar Aprobacion" },
-            new MenuItem() { MenuItemType = MenuItemType.Exit }
+            var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+            int sedeId = periodoSede.EmpresaSedeId;
+
+            DateTime desde = DateTime.Today.AddDays(-30);
+            DateTime hasta = DateTime.Today;
+            string filtro = "";
+            int? tipoId = null;
+            int? estadoId = null;
+            int page = 1;
+            int pageSize = ObtenerMaximoRegistrosBusqueda();
+
+            if (!string.IsNullOrWhiteSpace(jsonModel))
+            {
+               try
+               {
+                  using var doc = JsonDocument.Parse(jsonModel);
+                  var root = doc.RootElement;
+                  if (root.TryGetProperty("FechaDesde", out var pDesde) && pDesde.ValueKind == JsonValueKind.String)
+                  {
+                     if (DateTime.TryParse(pDesde.GetString(), out var d)) desde = d;
+                  }
+                  if (root.TryGetProperty("FechaHasta", out var pHasta) && pHasta.ValueKind == JsonValueKind.String)
+                  {
+                     if (DateTime.TryParse(pHasta.GetString(), out var h)) hasta = h;
+                  }
+                  if (root.TryGetProperty("FiltroTexto", out var pFiltro) && pFiltro.ValueKind == JsonValueKind.String)
+                  {
+                     filtro = pFiltro.GetString();
+                  }
+                  if (root.TryGetProperty("FiltroTipoEntregaId", out var pTipo) && pTipo.TryGetInt32(out var tVal) && tVal > 0)
+                  {
+                     tipoId = tVal;
+                  }
+                  if (root.TryGetProperty("FiltroEstadoEntregaId", out var pEst) && pEst.TryGetInt32(out var eVal) && eVal > 0)
+                  {
+                     estadoId = eVal;
+                  }
+                  if (root.TryGetProperty("page", out var pPage) && pPage.TryGetInt32(out var pg))
+                  {
+                     page = pg > 0 ? pg : 1;
+                  }
+                  if (root.TryGetProperty("rows", out var pRows) && pRows.TryGetInt32(out var rw))
+                  {
+                     pageSize = rw > 0 ? rw : pageSize;
+                  }
+               }
+               catch { }
+            }
+
+            var (items, totalRecords, entMes, pend, vtas, obseq) = 
+               EntregaCatalogoHelper.ObtenerBandeja(ConnStr, sedeId, desde, hasta, filtro, tipoId, estadoId, page, pageSize);
+
+            int totalPages = totalRecords > 0 ? (int)Math.Ceiling((double)totalRecords / pageSize) : 1;
+
+            var rows = items.Select((it, i) => new
+            {
+               id = it.EntregaCatalogoId,
+               it.EntregaCatalogoId,
+               it.Codigo,
+               it.Fecha,
+               it.SedeNombre,
+               it.AlmacenNombre,
+               it.TipoEntregaId,
+               it.TipoEntregaNombre,
+               it.EstadoEntregaId,
+               it.EstadoEntregaNombre,
+               it.EstadoBadge,
+               it.ClienteNombre,
+               it.ClienteRucDni,
+               it.VendedoraNombre,
+               it.Comprobante,
+               it.TotalUnidades,
+               it.ResumenCatalogos,
+               it.Observaciones,
+               it.UsuarioRegistro,
+               it.TierCliente,
+               it.TierBadgeColor,
+               it.CumpleReglaFidelizacion,
+               it.MontoCompraAnual,
+               it.MesesRecurrencia,
+               cell = new
+               {
+                  it.EntregaCatalogoId,
+                  it.Codigo,
+                  it.Fecha,
+                  it.SedeNombre,
+                  it.AlmacenNombre,
+                  it.TipoEntregaId,
+                  it.TipoEntregaNombre,
+                  it.EstadoEntregaId,
+                  it.EstadoEntregaNombre,
+                  it.EstadoBadge,
+                  it.ClienteNombre,
+                  it.ClienteRucDni,
+                  it.VendedoraNombre,
+                  it.Comprobante,
+                  it.TotalUnidades,
+                  it.ResumenCatalogos,
+                  it.Observaciones,
+                  it.UsuarioRegistro,
+                  it.TierCliente,
+                  it.TierBadgeColor,
+                  it.CumpleReglaFidelizacion,
+                  it.MontoCompraAnual,
+                  it.MesesRecurrencia
+               }
+            }).ToList();
+
+            var jsonData = new
+            {
+               total = totalPages,
+               page,
+               records = totalRecords,
+               rows,
+               metrics = new
+               {
+                  entregadosMes = entMes,
+                  pendientes = pend,
+                  ventasMes = vtas,
+                  obsequiosMes = obseq
+               }
+            };
+
+            Logger.InfoFinish();
+            return Json(jsonData, new JsonSerializerOptions() { PropertyNamingPolicy = null });
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            throw;
+         }
+      }
+
+      [HttpPost("Crear")]
+      public ActionResult Crear([FromBody] EntregaCatalogoViewModel model)
+      {
+         Logger.InfoStart();
+         var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+         int sedeId = periodoSede.EmpresaSedeId;
+         int usuarioId = ObtenerUsuarioId();
+         bool esAdmin = EsAdministrador();
+
+         var viewModel = new EntregaCatalogoViewModel
+         {
+            EditAction = ViewModelEditAction.New,
+            IsNew = true,
+            EmpresaSedeId = sedeId,
+            FechaEntrega = DateTime.Now,
+            TipoEntregaId = 1,
+            EstadoEntregaId = 1
          };
 
-        }
-        private void cargarListas(EntregaCatalogoViewModel model)
-        {
-            PeriodoEmpresaSedeDTO periodoEmpresaSedeDTO = ObtenerPeriodoEmpresaSedeDTO(model.ViewModelState.CID);
-
-            List<AlmacenDTO> almacenDTOList = almacenProxy.Search(new AlmacenDTO()
+         // Preasignar nombre de la vendedora si el usuario está asociado a vendedor
+         using (var conn = new SqlConnection(ConnStr))
+         {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+               SELECT TOP 1 v.vendedor_id, p.razon_social
+               FROM dbo.vendedor v
+               INNER JOIN dbo.proveedor p ON v.proveedor_id = p.proveedor_id
+               INNER JOIN dbo.usuario u ON u.usuario_id = @uId
+               WHERE v.estado = 'A' AND (p.razon_social LIKE '%' + u.usuario_logon + '%' OR u.nombre_completo LIKE '%' + p.razon_social + '%')";
+            cmd.Parameters.AddWithValue("@uId", usuarioId);
+            using var r = cmd.ExecuteReader();
+            if (r.Read())
             {
-                EmpresaSedeDTO = new EmpresaSedeDTO() { EmpresaId = periodoEmpresaSedeDTO.EmpresaSedeDTO.EmpresaId },
-                EmpresaSedeId = periodoEmpresaSedeDTO.EmpresaSedeId,
-                Estado = EstadoConstante.ACTIVO
-            });
-            model.AlmacenList = WebHelper.ToSelectListItem(almacenDTOList, x => x.Id.ToString(), x => x.Nombre,
-               SelectListFirstOptionType.Select);
-
-        }
-        [HttpPost("Grabar")]
-        public ActionResult Grabar([FromBody] EntregaCatalogoViewModel model)
-        {
-            Logger.InfoStart();
-
-            ResultResponse resultResponse = new();
-
-            try
-            {
-                MovimientoReclasificacionDTO movimientoReclasificacionDTO = cargarMovimientoReclasificacionDTO(model);
-
-                int newId = model.EntregaCatalogoDTO.Id;
-                string messageResourceKey = string.Empty;
-                switch (model.EditAction)
-                {
-                    case ViewModelEditAction.New:
-                        newId = movimientoReclasificacionProxy.Insert(movimientoReclasificacionDTO);
-                        messageResourceKey = "IV_movimiento_reclasificacion_agregado";
-                        break;
-
-                    case ViewModelEditAction.Edit:
-                        movimientoReclasificacionProxy.Update(movimientoReclasificacionDTO);
-                        messageResourceKey = "IV_movimiento_reclasificacion_actualizado";
-                        break;
-                }
-
-                movimientoReclasificacionDTO = movimientoReclasificacionProxy.GetById(new MovimientoReclasificacionDTO() { MovimientoReclasificacionId = newId });
-
-                resultResponse.Message = SR.GetString(messageResourceKey, movimientoReclasificacionDTO.Codigo);
-                resultResponse.Data = new
-                {
-                    movimientoReclasificacionDTO.Id,
-                    movimientoReclasificacionDTO.Codigo,
-                    movimientoReclasificacionDTO.MesContableId
-                };
+               viewModel.VendedorId = Convert.ToInt32(r["vendedor_id"]);
+               viewModel.VendedoraNombre = r["razon_social"].ToString().Trim();
             }
-            catch (Exception e)
+         }
+
+         cargarListas(viewModel, sedeId, usuarioId, esAdmin);
+
+         Logger.InfoFinish();
+         return PartialView(PartialViewNameConstant.CRUD, viewModel);
+      }
+
+      [HttpPost("Editar")]
+      public ActionResult Editar([FromBody] EntregaCatalogoViewModel model)
+      {
+         Logger.InfoStart();
+         if (model == null || model.EntregaCatalogoId <= 0)
+            return BadRequest("ID no válido");
+
+         var viewModel = EntregaCatalogoHelper.ObtenerPorId(ConnStr, model.EntregaCatalogoId);
+         if (viewModel == null)
+            return NotFound("Registro no encontrado");
+
+         viewModel.EditAction = ViewModelEditAction.Edit;
+         viewModel.IsNew = false;
+
+         var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+         cargarListas(viewModel, viewModel.EmpresaSedeId, ObtenerUsuarioId(), EsAdministrador());
+
+         Logger.InfoFinish();
+         return PartialView(PartialViewNameConstant.CRUD, viewModel);
+      }
+
+      [HttpPost("Grabar")]
+      public ActionResult Grabar([FromBody] EntregaCatalogoViewModel model)
+      {
+         Logger.InfoStart();
+         ResultResponse resultResponse = new();
+
+         try
+         {
+            if (model.EmpresaSedeId <= 0)
             {
-                Logger.Error(e);
-                resultResponse.Message = e.Message;
-                resultResponse.Success = false;
-            }
-
-            Logger.InfoFinish();
-
-            return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
-        }
-
-        private MovimientoReclasificacionDTO cargarMovimientoReclasificacionDTO(EntregaCatalogoViewModel model)
-        {
-
-            MovimientoReclasificacionDTO movimientoReclasificacionDTO;
-            try
-            {
-
-                movimientoReclasificacionDTO = model.MovimientoReclasificacionDTO;
-
-                if (model.EditAction == ViewModelEditAction.New)
-                {
-                    PeriodoEmpresaSedeDTO periodoEmpresaSedeDTO = ObtenerPeriodoEmpresaSedeDTO(model.ViewModelState.CID);
-
-                    movimientoReclasificacionDTO.PeriodoEmpresaSedeDTO = periodoEmpresaSedeDTO;
-                    movimientoReclasificacionDTO.PeriodoEmpresaSedeId = periodoEmpresaSedeDTO.PeriodoEmpresaSedeId;
-
-                    string mesContable = string.Format(StringFormatConstant.DATE_MONTH, movimientoReclasificacionDTO.Fecha);
-
-                    MesContableDTO mesContableDTO = mesContableProxy.ObtenerPorCodigo(new MesContableDTO() { Codigo = mesContable });
-                    movimientoReclasificacionDTO.MesContableId = mesContableDTO.Id;
-
-                    EstadoMovimientoReclasificacionDTO estadoMovimientoReclasificacionDTO = estadoMovimientoReclasificacionProxy.ObtenerPorCodigo(new EstadoMovimientoReclasificacionDTO() { Codigo = EstadoMovimientoReclasificacionConstante.MOVIMIENTO });
-                    movimientoReclasificacionDTO.EstadoMovimientoReclasificacionId = estadoMovimientoReclasificacionDTO.Id;
-
-                }
-                else
-                {
-                    movimientoReclasificacionDTO = movimientoReclasificacionProxy.GetById(new MovimientoReclasificacionDTO()
-                    {
-                        MovimientoReclasificacionId
-                       = movimientoReclasificacionDTO.Id
-                    });
-
-                    model.MovimientoReclasificacionDTO.PeriodoEmpresaSedeId = movimientoReclasificacionDTO.PeriodoEmpresaSedeId;
-                    movimientoReclasificacionDTO = model.MovimientoReclasificacionDTO;
-                }
-
-                if (string.IsNullOrEmpty(movimientoReclasificacionDTO.Observacion))
-                    movimientoReclasificacionDTO.Observacion = string.Empty;
-
-                movimientoReclasificacionDTO.Estado = EstadoConstante.ACTIVO;
-                AuditDTO(movimientoReclasificacionDTO);
-
-            }
-            catch (Exception)
-            {
-                throw;
+               var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+               model.EmpresaSedeId = periodoSede.EmpresaSedeId;
             }
 
-            return movimientoReclasificacionDTO;
-        }
-        [HttpPost("Eliminar")]
-        public ActionResult Eliminar([FromBody] EntregaCatalogoViewModel model)
-        {
-            Logger.InfoStart();
+            var (success, msg, id, codigo) = EntregaCatalogoHelper.Guardar(ConnStr, model, ObtenerUsuarioId());
+            resultResponse.Success = success;
+            resultResponse.Message = msg;
+            resultResponse.Data = new { id, codigo };
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            resultResponse.Success = false;
+            resultResponse.Message = e.Message;
+         }
 
-            ResultResponse resultResponse = new();
+         Logger.InfoFinish();
+         return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+      }
 
-            try
+      [HttpPost("CambiarEstado")]
+      public ActionResult CambiarEstado([FromBody] EntregaCatalogoViewModel model)
+      {
+         Logger.InfoStart();
+         ResultResponse resultResponse = new();
+
+         try
+         {
+            var (success, msg) = EntregaCatalogoHelper.CambiarEstado(ConnStr, model.EntregaCatalogoId, model.EstadoEntregaId, ObtenerUsuarioId());
+            resultResponse.Success = success;
+            resultResponse.Message = msg;
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            resultResponse.Success = false;
+            resultResponse.Message = e.Message;
+         }
+
+         Logger.InfoFinish();
+         return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+      }
+
+      [HttpGet("DescargarCargoPdf")]
+      public IActionResult DescargarCargoPdf(int id)
+      {
+         if (id <= 0) return BadRequest("ID no válido");
+
+         try
+         {
+            byte[] pdfBytes = EntregaCatalogoHelper.GenerarCargoPdf(ConnStr, id, webHostEnvironment.WebRootPath);
+            return File(pdfBytes, "application/pdf", $"Cargo_Entrega_{id}.pdf");
+         }
+         catch (Exception ex)
+         {
+            return Content("Error al generar PDF: " + ex.Message);
+         }
+      }
+
+      [HttpGet("ObtenerPerfilCliente")]
+      public ActionResult ObtenerPerfilCliente(int clienteId)
+      {
+         try
+         {
+            var perfil = EntregaCatalogoHelper.ObtenerPerfilFidelizacionCliente(ConnStr, clienteId);
+            return Json(perfil, new JsonSerializerOptions() { PropertyNamingPolicy = null });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return StatusCode(500, ex.Message);
+         }
+      }
+
+      [HttpGet("ListarReglas")]
+      public ActionResult ListarReglas()
+      {
+         try
+         {
+            var reglas = EntregaCatalogoHelper.ListarReglasFidelizacion(ConnStr);
+            return Json(reglas, new JsonSerializerOptions() { PropertyNamingPolicy = null });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return StatusCode(500, ex.Message);
+         }
+      }
+
+      [HttpGet("BuscarClientes")]
+      public JsonResult BuscarClientes(string term)
+      {
+         if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
+            return Json(new List<object>());
+
+         var list = EntregaCatalogoHelper.BuscarClientes(ConnStr, term);
+         return Json(list);
+      }
+
+      [HttpGet("ObtenerCatalogosDisponibles")]
+      public JsonResult ObtenerCatalogosDisponibles(int almacenId)
+      {
+         var list = EntregaCatalogoHelper.ObtenerCatalogosDisponibles(ConnStr, almacenId);
+         return Json(list);
+      }
+
+            // =========================================================================
+      // FASE 3: DASHBOARD GERENCIAL (BI) Y CLIENTES EN ESPERA (BACKORDER)
+      // =========================================================================
+
+      [HttpGet("ObtenerDashboard")]
+      public IActionResult ObtenerDashboard(int? anio, int? sedeId)
+      {
+         try
+         {
+            int anioActual = anio.HasValue && anio.Value > 2000 ? anio.Value : DateTime.Today.Year;
+            int sedeFiltro = sedeId.HasValue ? sedeId.Value : ObtenerPeriodoEmpresaSedeDTO().EmpresaSedeId;
+
+            var data = EntregaCatalogoHelper.ObtenerDashboardGerencial(ConnStr, anioActual, sedeFiltro);
+            return Json(new { success = true, data });
+         }
+         catch (Exception ex)
+         {
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpGet("ListarClientesEspera")]
+      public IActionResult ListarClientesEspera(int? sedeId)
+      {
+         try
+         {
+            int? sedeFiltro = sedeId.HasValue && sedeId.Value > 0 ? sedeId.Value : (int?)null;
+            var list = EntregaCatalogoHelper.ListarClientesEnEspera(ConnStr, sedeFiltro);
+            return Json(new { success = true, data = list });
+         }
+         catch (Exception ex)
+         {
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpPost("AtenderClienteEspera")]
+      public IActionResult AtenderClienteEspera([FromBody] JsonElement body)
+      {
+         try
+         {
+            int entregaId = 0;
+            if (body.TryGetProperty("id", out var pId) && pId.TryGetInt32(out var idVal))
             {
-                model.MovimientoReclasificacionDTO.DTOState = DTOState.Modified;
-
-                AuditDTO(model.MovimientoReclasificacionDTO);
-
-                movimientoReclasificacionProxy.Delete(model.MovimientoReclasificacionDTO);
-
-                resultResponse.Message = SR.GetString("IV_movimiento_reclasificacion_anulado", model.MovimientoReclasificacionDTO.Codigo);
+               entregaId = idVal;
             }
-            catch (Exception e)
+            if (entregaId <= 0) return Json(new { success = false, message = "ID de entrega inválido." });
+
+            var res = EntregaCatalogoHelper.AtenderClienteEnEspera(ConnStr, entregaId, ObtenerUsuarioId());
+            return Json(new { success = res.Success, message = res.Message });
+         }
+         catch (Exception ex)
+         {
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      // =========================================================================
+      // FASE 4: EXPORTACIÓN A EXCEL NATIVO PROFESIONAL (EPPlus)
+      // =========================================================================
+
+      [HttpGet("ExportarExcel")]
+      public IActionResult ExportarExcel(string fechaDesde, string fechaHasta, string filtroTexto, int? tipoId, int? estadoId)
+      {
+         try
+         {
+            var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+            int sedeId = periodoSede.EmpresaSedeId;
+
+            DateTime desde = DateTime.Today.AddDays(-30);
+            DateTime hasta = DateTime.Today;
+
+            if (!string.IsNullOrWhiteSpace(fechaDesde) && DateTime.TryParse(fechaDesde, out var d)) desde = d;
+            if (!string.IsNullOrWhiteSpace(fechaHasta) && DateTime.TryParse(fechaHasta, out var h)) hasta = h;
+
+            byte[] bytes = EntregaCatalogoHelper.GenerarExcelBandeja(
+               ConnStr, sedeId, desde, hasta, filtroTexto, tipoId, estadoId);
+
+            string fileName = $"Reporte_Entregas_Catalogos_Arco_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return BadRequest("Error al generar archivo Excel: " + ex.Message);
+         }
+      }
+
+      // =========================================================================
+      // FASE 4: CONTROL MATRICIAL DE UNIFORMES Y EPPS
+      // =========================================================================
+
+      [HttpGet("ListarUniformes")]
+      public IActionResult ListarUniformes(string filtro, int? sedeId)
+      {
+         try
+         {
+            int? sedeFiltro = sedeId.HasValue && sedeId.Value > 0 ? sedeId.Value : (int?)null;
+            var list = EntregaCatalogoHelper.ListarEntregasUniformes(ConnStr, sedeFiltro, filtro);
+            return Json(new { success = true, data = list });
+         }
+         catch (Exception ex)
+         {
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpPost("GuardarUniforme")]
+      public IActionResult GuardarUniforme([FromBody] EntregaUniformeItem item)
+      {
+         try
+         {
+            if (item == null) return Json(new { success = false, message = "Datos del formulario incompletos." });
+            if (string.IsNullOrWhiteSpace(item.ColaboradorNombre)) return Json(new { success = false, message = "Debe indicar el nombre del colaborador." });
+            if (string.IsNullOrWhiteSpace(item.DescripcionArticulo)) return Json(new { success = false, message = "Debe indicar la descripción del uniforme o EPP." });
+
+            var res = EntregaCatalogoHelper.GuardarEntregaUniforme(ConnStr, item, ObtenerUsuarioId());
+            return Json(new { success = res.Success, message = res.Message, codigo = res.Codigo });
+         }
+         catch (Exception ex)
+         {
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpGet("BuscarColaboradores")]
+      public IActionResult BuscarColaboradores(string term)
+      {
+         try
+         {
+            if (string.IsNullOrWhiteSpace(term) || term.Length < 2) return Json(new List<object>());
+            var list = EntregaCatalogoHelper.BuscarColaboradores(ConnStr, term);
+            return Json(list);
+         }
+         catch (Exception ex)
+         {
+            return Json(new { error = ex.Message });
+         }
+      }
+
+      
+      [HttpGet("DescargarInformeEjecutivoPdf")]
+      public IActionResult DescargarInformeEjecutivoPdf()
+      {
+         try
+         {
+            byte[] bytes = EntregaCatalogoHelper.GenerarInformeEjecutivoPdf();
+            string fileName = $"Informe_Ejecutivo_Modulo_Catalogos_Marketing_ERP_Arco_{DateTime.Now:yyyyMMdd}.pdf";
+            return File(bytes, "application/pdf", fileName);
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return BadRequest("Error al generar PDF ejecutivo: " + ex.Message);
+         }
+      }
+      private void cargarListas(EntregaCatalogoViewModel model, int sedeId, int usuarioId, bool esAdmin, bool esFiltro = false)
+      {
+         var periodoSede = ObtenerPeriodoEmpresaSedeDTO();
+         int empresaId = periodoSede.EmpresaSedeDTO.EmpresaId;
+
+         using var conn = new SqlConnection(ConnStr);
+         conn.Open();
+
+         // 1. Almacenes Internos autorizados para esta sede
+         var autorizados = AlmacenInternoHelper.ObtenerAlmacenesInternosAutorizados(ConnStr, empresaId, sedeId, usuarioId, esAdmin);
+         model.AlmacenesList = autorizados.Select(a => new SelectListItem
+         {
+            Value = a.AlmacenId.ToString(),
+            Text = $"{a.SedeNombre} - {a.Nombre}",
+            Selected = model.AlmacenId == a.AlmacenId
+         }).ToList();
+
+         if (model.AlmacenId <= 0 && model.AlmacenesList.Count > 0)
+         {
+            model.AlmacenId = Convert.ToInt32(model.AlmacenesList[0].Value);
+            model.AlmacenesList[0].Selected = true;
+         }
+
+         // 2. Tipos de Entrega
+         model.TiposEntregaList = new List<SelectListItem>();
+         if (esFiltro)
+         {
+            model.TiposEntregaList.Add(new SelectListItem { Value = "", Text = "-- Todas las Modalidades --", Selected = true });
+         }
+         using (var cmdTipo = conn.CreateCommand())
+         {
+            cmdTipo.CommandText = "SELECT tipo_entrega_id, nombre FROM dbo.entrega_catalogo_tipo WHERE estado = 'A' ORDER BY tipo_entrega_id ASC";
+            using var rTipo = cmdTipo.ExecuteReader();
+            while (rTipo.Read())
             {
-                Logger.Error(e);
-                resultResponse.Message = e.Message;
-                resultResponse.Success = false;
+               int tId = Convert.ToInt32(rTipo["tipo_entrega_id"]);
+               model.TiposEntregaList.Add(new SelectListItem
+               {
+                  Value = tId.ToString(),
+                  Text = rTipo["nombre"].ToString(),
+                  Selected = !esFiltro && model.TipoEntregaId == tId
+               });
             }
+         }
 
-            Logger.InfoFinish();
+         // 3. Estados de Entrega
+         model.EstadosEntregaList = new List<SelectListItem>();
+         if (esFiltro)
+         {
+            model.EstadosEntregaList.Add(new SelectListItem { Value = "", Text = "-- Todos los Estados --", Selected = true });
+         }
+         using (var cmdEst = conn.CreateCommand())
+         {
+            cmdEst.CommandText = "SELECT estado_entrega_id, nombre FROM dbo.entrega_catalogo_estado WHERE estado = 'A' ORDER BY estado_entrega_id ASC";
+            using var rEst = cmdEst.ExecuteReader();
+            while (rEst.Read())
+            {
+               int eId = Convert.ToInt32(rEst["estado_entrega_id"]);
+               model.EstadosEntregaList.Add(new SelectListItem
+               {
+                  Value = eId.ToString(),
+                  Text = rEst["nombre"].ToString(),
+                  Selected = !esFiltro && model.EstadoEntregaId == eId
+               });
+            }
+         }
 
-            return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
-        }*/
+         // 4. Vendedores
+         model.VendedoresList = new List<SelectListItem>
+         {
+            new SelectListItem { Value = "", Text = "-- Seleccionar Vendedora --" }
+         };
+         using (var cmdVend = conn.CreateCommand())
+         {
+            cmdVend.CommandText = @"
+               SELECT v.vendedor_id, p.razon_social
+               FROM dbo.vendedor v
+               INNER JOIN dbo.proveedor p ON v.proveedor_id = p.proveedor_id
+               WHERE v.estado = 'A'
+               ORDER BY p.razon_social ASC";
+            using var rVend = cmdVend.ExecuteReader();
+            while (rVend.Read())
+            {
+               int vId = Convert.ToInt32(rVend["vendedor_id"]);
+               model.VendedoresList.Add(new SelectListItem
+               {
+                  Value = vId.ToString(),
+                  Text = rVend["razon_social"].ToString().Trim(),
+                  Selected = model.VendedorId == vId
+               });
+            }
+         }
 
-    }
-
+         // 5. Catálogos disponibles
+         var cats = EntregaCatalogoHelper.ObtenerCatalogosDisponibles(ConnStr, model.AlmacenId);
+         model.CatalogosList = cats.Select(c =>
+         {
+            dynamic d = c;
+            return new SelectListItem
+            {
+               Value = d.productoId.ToString(),
+               Text = $"{d.codigo} - {d.descripcion} (Stock: {d.stockDisponible})"
+            };
+         }).ToList();
+      }
+   }
 }

@@ -1,0 +1,358 @@
+@using ESD.Core;
+@using ESD.Core.Web;
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Common;
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.MK.Models.AlmacenInternoViewModel
+<esd-menubar id="menuBar" Title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
+<section id="app-content" class="content">
+   @if (!Model.TieneAlmacenesAutorizados)
+   {
+      <div class="alert alert-warning mb-2" style="font-size: 13px;">
+         <strong>Sin almacén interno asignado:</strong> Su usuario aún no tiene asignado ningún almacén de tipo <b>Interno (I)</b>. Solicite al administrador asignarle acceso en <i>Inventarios &rarr; Maestros &rarr; Almacenes &rarr; Usuarios Autorizados</i>.
+      </div>
+   }
+
+   <ul class="nav nav-tabs mb-2" role="tablist" id="almacenInternoTabs">
+      <li class="nav-item">
+         <a class="nav-link active" href="#movimientosTab" role="tab" data-toggle="tab">
+            <i class="fas fa-exchange-alt mr-1"></i> Movimientos Internos
+         </a>
+      </li>
+      <li class="nav-item">
+         <a class="nav-link" href="#recepcionTab" role="tab" data-toggle="tab">
+            <i class="fas fa-truck-loading mr-1"></i> Transferencias por Recibir
+            @if (Model.CantidadTransferenciasPendientes > 0)
+            {
+               <span class="badge badge-danger ml-1" id="badgePendientes">@Model.CantidadTransferenciasPendientes</span>
+            }
+            else
+            {
+               <span class="badge badge-secondary ml-1" id="badgePendientes">0</span>
+            }
+         </a>
+      </li>
+   </ul>
+
+   <div class="tab-content">
+      <div class="tab-pane active" id="movimientosTab" role="tabpanel">
+         <div id="app-search-card" class="card mb-2">
+            <div class="card-body py-2">
+               <div class="row">
+                  <div id="app-search-input-group" class="col-11">
+                     <div class="form-group row">
+                        <esd-dropdownlist id="FiltroAlmacenId" for="@Model.AlmacenTodosList" col-position="col-lg-4" label="Almacén Interno" col-label-position="col-lg-2"></esd-dropdownlist>
+                        <esd-dropdownlist id="FiltroTransaccionId" for="@Model.TransaccionOperacionList" col-position="col-lg-4" label="Operación" col-label-position="col-lg-2"></esd-dropdownlist>
+                     </div>
+                     <div class="form-group row">
+                        <esd-textbox id="FiltroCodigo" col-position="col-lg-2" label="#Operación" col-label-position="col-lg-2" max-length="50"></esd-textbox>
+                        <div class="col-lg-2"></div>
+                        <esd-textbox id="FiltroReceptor" col-position="col-lg-4" label="Receptor / DNI" col-label-position="col-lg-2" max-length="120"></esd-textbox>
+                     </div>
+                     <div class="form-group row mb-0">
+                        <esd-datetimepicker for="@Model.MovimientoAlmacenDTO.FechaDesde" col-position="col-lg-2" label="Desde" col-label-position="col-lg-2"></esd-datetimepicker>
+                        <div class="col-lg-2"></div>
+                        <esd-datetimepicker for="@Model.MovimientoAlmacenDTO.FechaHasta" col-position="col-lg-2" label="Hasta" col-label-position="col-lg-2"></esd-datetimepicker>
+                        <div class="col-lg-2 d-flex align-items-center">
+                           <div class="custom-control custom-checkbox mb-0" style="white-space: nowrap;">
+                              <input type="checkbox" class="custom-control-input" id="FiltroSoloSedeActual" checked="checked" />
+                              <label class="custom-control-label" for="FiltroSoloSedeActual" style="font-size: 12px;">Solo sede actual</label>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+                  <div class="col-1">
+                     <div class="form-group row">
+                        <esd-button id="clearButton" content="Limpiar" button-style="Primary" size="Small" block="true" onclick="clearButtonOnClick()"></esd-button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+         <div id="bandejaContainer">
+            <table id="bandejaGrid"></table>
+            <div id="bandejaPager"></div>
+         </div>
+      </div>
+
+      <div class="tab-pane" id="recepcionTab" role="tabpanel">
+         <div class="card mb-2">
+            <div class="card-body py-2 d-flex flex-wrap align-items-center justify-content-between">
+               <div style="font-size: 12.5px;">
+                  <i class="fas fa-info-circle text-info mr-1"></i>
+                  Aquí aparecen los envíos <b>en tránsito</b> dirigidos hacia sus almacenes internos autorizados en la <b>sede actual</b> (p. ej. envíos Sede Central &harr; Sede Ilo).
+               </div>
+               <div class="d-flex align-items-center mt-1 mt-md-0">
+                  <button type="button" class="btn btn-success btn-sm mr-2" onclick="recepcionarSeleccionada()">
+                     <i class="fas fa-check-circle mr-1"></i> Recibir Transferencia Seleccionada
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm mr-2" onclick="imprimirCargoRecepcion()">
+                     <i class="fas fa-file-pdf mr-1"></i> Ver Guía PDF
+                  </button>
+                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="$('#recepcionGrid').appGrid('reloadJSON');">
+                     <i class="fas fa-sync-alt"></i> Actualizar
+                  </button>
+               </div>
+            </div>
+         </div>
+         <div id="recepcionContainer">
+            <table id="recepcionGrid"></table>
+            <div id="recepcionPager"></div>
+         </div>
+      </div>
+   </div>
+</section>
+
+<script type="text/javascript">
+   $(document).ready(function () {
+      $("#bandejaGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         sortname: 'Fecha',
+         sortorder: 'desc',
+         url: "@Url.Action("ListarBandeja", "AlmacenInterno", new { Area = "MK" })",
+         postData: {
+            jsonModel: function () {
+               return JSON.stringify(modelToObject([
+                  { name: "MovimientoAlmacenDTO.AlmacenId", value: $('#FiltroAlmacenId').val() || 0, type: 'int' },
+                  { name: "MovimientoAlmacenDTO.TransaccionAlmacenId", value: $('#FiltroTransaccionId').val() || 0, type: 'int' },
+                  { name: "MovimientoAlmacenDTO.Codigo", value: $('#FiltroCodigo').val() },
+                  { name: "PersonalNombre", value: $('#FiltroReceptor').val() },
+                  { name: "SoloSedeActual", value: $('#FiltroSoloSedeActual').is(':checked') ? 'S' : 'N' },
+                  { name: "MovimientoAlmacenDTO.FechaDesde", value: $('#FechaDesde').val(), type: 'date' },
+                  { name: "MovimientoAlmacenDTO.FechaHasta", value: $('#FechaHasta').val(), type: 'date' }
+               ]));
+            }
+         },
+         colNames: ['', '#Oper.', 'Fecha', 'Tipo', 'Sede', 'Almacén', 'Operación', 'Destino / Receptor', 'Área / C. Costo', 'Ítems', 'Observación', 'Estado', 'Usuario', ''],
+         colModel: [
+            { name: 'MovimientoAlmacenId', hidden: true },
+            { name: "Codigo", width: 95 },
+            { name: "Fecha", width: 85, align: 'center' },
+            {
+               name: "TipoCodigo", width: 80, align: 'center',
+               formatter: function (v) {
+                  if (v === 'I') return '<span class="badge badge-success" style="font-size:11px;padding:3px 8px;">INGRESO</span>';
+                  if (v === 'T') return '<span class="badge badge-info" style="font-size:11px;padding:3px 8px;">TRANSF.</span>';
+                  return '<span class="badge badge-warning" style="font-size:11px;padding:3px 8px;">SALIDA</span>';
+               }
+            },
+            { name: "SedeNombre", width: 110 },
+            { name: "AlmacenNombre", width: 170 },
+            { name: "TransaccionAlmacenNombre", width: 200 },
+            {
+               name: "Receptor", width: 210,
+               formatter: function (v, opt, row) {
+                  if (row.TipoCodigo === 'T' && row.AlmacenDestinoNombre) return '-> ' + escapeHtmlInt(row.AlmacenDestinoNombre);
+                  return escapeHtmlInt(v || '');
+               }
+            },
+            { name: "CentroCostoNombre", width: 140 },
+            { name: "TotalItems", width: 55, align: 'right' },
+            { name: "Observacion", width: 200 },
+            { name: "EstadoMovimientoAlmacenNombre", width: 110 },
+            { name: "Usuario", width: 100 },
+            { name: 'Estado', hidden: true }
+         ],
+         pager: "#bandejaPager",
+         onSelectRow: function (rowid) {
+            if (rowid == null || rowid == 0) return;
+            $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
+         },
+         gridComplete: function () {
+            $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
+            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+         },
+         @GridHelper.RowDeletedStyle("Estado", EstadoConstante.INACTIVO)
+         height: calculateGridHeight('bandejaContainer')
+      });
+
+      $("#recepcionGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         sortname: 'Fecha',
+         sortorder: 'desc',
+         url: "@Url.Action("ListarTransferenciasPendientes", "AlmacenInterno", new { Area = "MK" })",
+         postData: {
+            jsonModel: function () { return JSON.stringify(modelToObject([])); }
+         },
+         colNames: ['', '#Transferencia', 'Fecha Envío', 'Sede Origen', 'Almacén Origen', '', 'Almacén Destino', '#G/R', 'Ítems', 'Observación', 'Enviado Por'],
+         colModel: [
+            { name: 'MovimientoAlmacenId', hidden: true },
+            { name: 'Codigo', width: 110 },
+            { name: 'Fecha', width: 95, align: 'center' },
+            { name: 'SedeOrigen', width: 120 },
+            { name: 'AlmacenOrigen', width: 200 },
+            { name: 'AlmacenDestinoId', hidden: true },
+            { name: 'AlmacenDestino', width: 200 },
+            { name: 'NumeroGuiaRemision', width: 100 },
+            { name: 'TotalItems', width: 60, align: 'right' },
+            { name: 'Observacion', width: 240 },
+            { name: 'Usuario', width: 110 }
+         ],
+         pager: "#recepcionPager",
+         gridComplete: function () {
+            var count = $("#recepcionGrid").getGridParam("reccount") || 0;
+            var badge = $("#badgePendientes");
+            badge.text(count);
+            badge.removeClass('badge-danger badge-secondary').addClass(count > 0 ? 'badge-danger' : 'badge-secondary');
+            $("#recepcionGrid").appGrid('resizeGrid', 'recepcionContainer');
+         },
+         height: calculateGridHeight('recepcionContainer')
+      });
+
+      $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+         if (e.target.hash === '#recepcionTab') {
+            $("#recepcionGrid").appGrid('resizeGrid', 'recepcionContainer');
+            $("#recepcionGrid").jqGrid('setGridHeight', calculateGridHeight('recepcionContainer'));
+            $("#recepcionGrid").jqGrid('setGridWidth', $('#recepcionContainer').width());
+         } else {
+            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+            $("#bandejaGrid").jqGrid('setGridHeight', calculateGridHeight('bandejaContainer'));
+            $("#bandejaGrid").jqGrid('setGridWidth', $('#bandejaContainer').width());
+         }
+      });
+
+      $("#FiltroAlmacenId, #FiltroTransaccionId, #FiltroCodigo, #FiltroReceptor, #FiltroSoloSedeActual").change(function () {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      });
+      $("#FechaDesde-ddiv, #FechaHasta-ddiv").on('change.datetimepicker', function () {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      });
+      $("#FechaDesde, #FechaHasta, #FiltroCodigo, #FiltroReceptor").keydown(function (e) {
+         if (e.which == 13) {
+            e.preventDefault();
+            $('#bandejaGrid').appGrid('reloadJSON');
+         }
+      });
+   });
+
+   function clearButtonOnClick() {
+      $('#FiltroAlmacenId').val('');
+      $('#FiltroTransaccionId').val('');
+      $('#FiltroCodigo').val('');
+      $('#FiltroReceptor').val('');
+      $('#FiltroSoloSedeActual').prop('checked', true);
+      $('#bandejaGrid').appGrid('reloadJSON');
+   }
+
+   function menuBarOnClick(key) {
+      var row = $('#bandejaGrid').appGrid('getSelectedRow');
+      var excludeKeys = ['@MenuItemKey.NEW', '@MenuItemKey.EXIT'];
+      if (excludeKeys.indexOf(key) == -1) {
+         if ($.isEmpty(row)) {
+            msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("GEN_registro_seleccionado_requerido")');
+            return;
+         }
+      }
+
+      switch (key) {
+         case '@MenuItemKey.NEW':
+            $(this).getView({
+               editAction: '@ViewModelEditAction.New',
+               buttonId: key,
+               viewModel: [
+                  { name: "MovimientoAlmacenDTO.MovimientoAlmacenId", value: 0, type: 'int' }
+               ],
+               urlAction: '@Url.Action("Crear", "AlmacenInterno", new { Area = "MK" })'
+            });
+            break;
+
+         case '@MenuItemKey.EDIT':
+            $(this).getView({
+               editAction: '@ViewModelEditAction.Edit',
+               buttonId: key,
+               viewModel: [
+                  { name: "MovimientoAlmacenDTO.MovimientoAlmacenId", value: row.MovimientoAlmacenId, type: 'int' }
+               ],
+               urlAction: '@Url.Action("Editar", "AlmacenInterno", new { Area = "MK" })'
+            });
+            break;
+
+         case '@MenuItemKey.DELETE':
+            $('#menuBar').appMenu('disabledButton', { buttonId: key, disabled: true });
+            $(this).confirm({
+               title: '@SR.GetString("APPMP_anular_titulo")',
+               message: '@SR.GetString("GEN_registro_seleccionado_anular_pregunta")',
+               onConfirm: function () {
+                  $(this).saveView({
+                     urlAction: '@Url.Action("Eliminar", "AlmacenInterno", new { Area = "MK" })',
+                     viewModel: [
+                        { name: "MovimientoAlmacenDTO.MovimientoAlmacenId", value: row.MovimientoAlmacenId, type: 'int' }
+                     ],
+                     onSuccess: function (response) {
+                        if (response.success) {
+                           $('#bandejaGrid').appGrid('reloadJSON');
+                           msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+                        } else {
+                           msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                        }
+                     }
+                  });
+               }
+            });
+            break;
+
+         case 'cargo_pdf':
+            $(this).getReport({
+               menuBarId: 'menuBar',
+               buttonId: 'cargo_pdf',
+               urlAction: '@Url.Action("ImprimirCargoPdf", "AlmacenInterno", new { Area = "MK" })',
+               parameters: 'id=' + row.MovimientoAlmacenId,
+               format: 'PDF',
+               onFailMessage: 'No se pudo generar el Cargo PDF.'
+            });
+            break;
+      }
+      return true;
+   }
+
+   function recepcionarSeleccionada() {
+      var row = $('#recepcionGrid').appGrid('getSelectedRow');
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, 'Seleccione una transferencia pendiente de la lista.');
+         return;
+      }
+      $(this).confirm({
+         title: 'Recepcionar Transferencia',
+         message: '¿Confirma el ingreso de la transferencia ' + row.Codigo + ' hacia ' + row.AlmacenDestino + '?',
+         onConfirm: function () {
+            $(this).saveView({
+               urlAction: '@Url.Action("RecepcionarTransferencia", "AlmacenInterno", new { Area = "MK" })',
+               viewModel: [
+                  { name: "MovimientoAlmacenDTO.MovimientoAlmacenId", value: row.MovimientoAlmacenId, type: 'int' }
+               ],
+               onSuccess: function (response) {
+                  if (response.success) {
+                     msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+                     $('#recepcionGrid').appGrid('reloadJSON');
+                     $('#bandejaGrid').appGrid('reloadJSON');
+                  } else {
+                     msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                  }
+               }
+            });
+         }
+      });
+   }
+
+   function imprimirCargoRecepcion() {
+      var row = $('#recepcionGrid').appGrid('getSelectedRow');
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, 'Seleccione una transferencia pendiente para ver su guía PDF.');
+         return;
+      }
+      $(this).getReport({
+         menuBarId: '',
+         buttonId: '',
+         urlAction: '@Url.Action("ImprimirCargoPdf", "AlmacenInterno", new { Area = "MK" })',
+         parameters: 'id=' + row.MovimientoAlmacenId,
+         format: 'PDF',
+         onFailMessage: 'No se pudo generar el documento PDF.'
+      });
+   }
+
+   function escapeHtmlInt(str) {
+      if (!str) return '';
+      return $('<div/>').text(str).html();
+   }
+</script>
+

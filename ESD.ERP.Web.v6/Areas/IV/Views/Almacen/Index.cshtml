@@ -1,4 +1,4 @@
-﻿@using ESD.Core.Web;
+@using ESD.Core.Web;
 @using ESD.Core.Web.JS;
 @using ESD.ERP.Common;
 @using ESD.ERP.Web.Infrastructure;
@@ -11,6 +11,7 @@
             <div id="app-search-input-group" class="col-11">
                <div class="form-group row">
                   <esd-dropdownlist id="EmpresaSedeId" for="@Model.EmpresaSedeList" col-position="col-lg-2" label="Sede" col-label-position="col-lg-2"></esd-dropdownlist>
+                  <esd-dropdownlist id="EsVenta" for="@Model.EsVentaList" col-position="col-lg-3" label="Es Venta" col-label-position="col-lg-2"></esd-dropdownlist>
                </div>
                <div class="form-group row">
                   <esd-textbox id="Nombre" col-position="col-lg-8" label="Nombre" col-label-position="col-lg-2" max-length="100"></esd-textbox>
@@ -40,6 +41,7 @@
                return JSON.stringify(modelToObject(
                   [
                      { name: "AlmacenDTO.EmpresaSedeId", value: $('#EmpresaSedeId').val() || 0, type: 'int' },
+                     { name: "AlmacenDTO.EsVenta", value: $('#EsVenta').val() },
                      { name: "AlmacenDTO.Nombre", value: $('#Nombre').val() },
                   ]
                ));
@@ -51,7 +53,7 @@
             { name: "EmpresaSedeNombre", width: 180 },
             { name: "Nombre", width: 300 },
             { name: "Direccion", width: 300 },
-            { name: "EsVenta", width: 100 },
+            { name: "EsVenta", width: 150, align: 'center', formatter: esVentaFormatter, unformat: esVentaUnformat },
             { name: 'Estado', hidden: true },
          ],
          pager: "#bandejaPager",
@@ -69,13 +71,31 @@
          height: calculateGridHeight('bandejaContainer')
       });
    });
+   function esVentaFormatter(cellvalue) {
+      var style = 'font-size: 13px; padding: 5px 12px; min-width: 115px; display: inline-block; font-weight: 600; line-height: 1.25; border-radius: 6px; letter-spacing: 0.2px;';
+      switch ((cellvalue || '').trim()) {
+         case '@AlmacenEsVentaConstante.SI':
+            return '<span class="badge badge-success" style="' + style + '">S - Venta</span>';
+         case '@AlmacenEsVentaConstante.INTERNO':
+            return '<span class="badge badge-info" style="' + style + '">I - Interno</span>';
+         case '@AlmacenEsVentaConstante.NO':
+            return '<span class="badge badge-secondary" style="' + style + '">N - No Venta</span>';
+         default:
+            return cellvalue || '';
+      }
+   }
+   function esVentaUnformat(cellvalue) {
+      var txt = $.trim(cellvalue || '');
+      return txt.length > 0 ? txt.charAt(0) : '';
+   }
    function clearButtonOnClick() {
       $('#app-search-input-group').find('input:text').val('');
       $('#EmpresaSedeId').val('');
+      $('#EsVenta').val('');
       $('#bandejaGrid').appGrid('reloadJSON');
    }
    $(function () {
-      $("#Nombre, #EmpresaSedeId").change(function () {
+      $("#Nombre, #EmpresaSedeId, #EsVenta").change(function () {
          $('#bandejaGrid').appGrid('reloadJSON');
       });
    });

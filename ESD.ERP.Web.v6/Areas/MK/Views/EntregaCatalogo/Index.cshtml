@@ -3,252 +3,2459 @@
 @using ESD.Core.Web.JS;
 @using ESD.ERP.Common;
 @using ESD.ERP.Web.Infrastructure;
-@model ESD.ERP.Web.Areas.VT.Models.EntregaCatalogoViewModel
-<esd-menubar id="menuBar" Title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
+@model ESD.ERP.Web.Areas.MK.Models.EntregaCatalogoViewModel
+
+<script src="/plugins/chart.js/chart.min.js"></script>
+
+<style type="text/css">
+   .metric-card-kpi {
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: #fff;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      transition: transform 0.15s ease;
+   }
+   .metric-card-kpi:hover {
+      transform: translateY(-2px);
+   }
+   .metric-card-kpi .kpi-num {
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1;
+   }
+   .metric-card-kpi .kpi-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.9;
+   }
+   .metric-card-kpi i {
+      font-size: 2.2rem;
+      opacity: 0.8;
+   }
+   .kpi-blue { background: linear-gradient(135deg, #0d6efd, #0b5ed7); }
+   .kpi-warning { background: linear-gradient(135deg, #fd7e14, #d63384); }
+   .kpi-green { background: linear-gradient(135deg, #198754, #146c43); }
+   .kpi-purple { background: linear-gradient(135deg, #6f42c1, #491299); }
+   .kpi-teal { background: linear-gradient(135deg, #20c997, #0f795c); }
+   .badge-purple { background-color: #6f42c1; color: #fff; }
+   .text-purple { color: #6f42c1; }
+   .nav-pills .nav-link.active {
+      background-color: #0d6efd;
+      color: #fff;
+   }
+   .nav-pills .nav-link {
+      color: #495057;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+   }
+   .card-chart-box {
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      background-color: #fff;
+      padding: 16px;
+      margin-bottom: 20px;
+      height: 100%;
+   }
+   .semaforo-badge-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+   }
+   .pulse-stock {
+      animation: pulseAnimation 1.5s infinite;
+   }
+   @@keyframes pulseAnimation {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.85; }
+      100% { transform: scale(1); opacity: 1; }
+   }
+
+   /* ======================================================== */
+   /* ESTILOS: DRAG & DROP Y CONTROLES DE WIDGETS MARKETING    */
+   /* ======================================================== */
+   .dashboard-draggable-card {
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+      position: relative;
+      border-radius: 8px;
+   }
+   .dashboard-widget-col.is-dragging .dashboard-draggable-card {
+      opacity: 0.45 !important;
+      transform: scale(0.99) !important;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
+   }
+   .widget-drag-handle {
+      cursor: grab;
+      user-select: none;
+      color: #94a3b8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+   }
+   .widget-drag-handle:hover {
+      color: #0d6efd;
+      background-color: rgba(13, 110, 253, 0.1);
+   }
+   .widget-drag-handle:active {
+      cursor: grabbing;
+   }
+   .dashboard-dropzone {
+      min-height: 250px;
+      transition: background-color 0.2s ease, outline 0.2s ease;
+   }
+   .dashboard-dropzone.drag-active {
+      background-color: rgba(13, 110, 253, 0.03);
+      outline: 2px dashed rgba(13, 110, 253, 0.35);
+      border-radius: 8px;
+   }
+   .dashboard-drop-placeholder {
+      border: 2px dashed #0d6efd !important;
+      background: rgba(13, 110, 253, 0.05) !important;
+      border-radius: 8px !important;
+      margin-bottom: 1.5rem !important;
+      min-height: 120px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      animation: placeholderPulse 1.2s infinite alternate ease-in-out;
+      width: 100%;
+      pointer-events: none;
+   }
+   .dashboard-drop-placeholder .placeholder-inner {
+      color: #0d6efd;
+      font-weight: 600;
+      font-size: 0.9rem;
+      pointer-events: none;
+      letter-spacing: 0.02em;
+   }
+   @@keyframes placeholderPulse {
+      from { background: rgba(13, 110, 253, 0.04); border-color: #0d6efd; }
+      to { background: rgba(13, 110, 253, 0.12); border-color: #0b5ed7; }
+   }
+   .dashboard-card-resize-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 9px;
+      cursor: ns-resize;
+      user-select: none;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      transition: background 0.2s ease;
+   }
+   .dashboard-card-resize-bar:hover,
+   .dashboard-card-resize-bar.is-resizing {
+      background: rgba(13, 110, 253, 0.15);
+   }
+   .dashboard-card-resize-bar .resize-grip {
+      width: 32px;
+      height: 3px;
+      border-radius: 2px;
+      background-color: #cbd5e1;
+      transition: background-color 0.2s ease, width 0.2s ease;
+   }
+   .dashboard-card-resize-bar:hover .resize-grip,
+   .dashboard-card-resize-bar.is-resizing .resize-grip {
+      background-color: #0d6efd;
+      width: 48px;
+   }
+   .kpi-draggable-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      cursor: grab;
+      user-select: none;
+   }
+   .kpi-draggable-card:hover .card {
+      box-shadow: 0 6px 16px rgba(0,0,0,0.14) !important;
+   }
+   .kpi-draggable-card:active {
+      cursor: grabbing;
+   }
+   .kpi-draggable-card.is-dragging {
+      opacity: 0.3 !important;
+      transform: scale(0.96) !important;
+   }
+   .kpi-drop-placeholder {
+      pointer-events: none;
+      min-height: 100px;
+   }
+   .kpi-placeholder-inner {
+      height: 100%;
+      min-height: 90px;
+      border: 2px dashed #0d6efd;
+      border-radius: 8px;
+      background: rgba(13, 110, 253, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #0d6efd;
+      font-weight: 700;
+      font-size: 0.88rem;
+   }
+
+   /* ======================================================== */
+   /* TEMA OSCURO (DARK MODE) COMPATIBILIDAD INTEGRAL          */
+   /* ======================================================== */
+   body.dark-mode #pillsTabCatalogos {
+      background-color: #343a40 !important;
+      border-color: #454d55 !important;
+   }
+   body.dark-mode #pillsTabCatalogos .nav-link {
+      color: #c2c7d0 !important;
+   }
+   body.dark-mode #pillsTabCatalogos .nav-link:hover {
+      color: #fff !important;
+      background-color: rgba(255, 255, 255, 0.08) !important;
+   }
+   body.dark-mode #pillsTabCatalogos .nav-link.active {
+      background-color: #0d6efd !important;
+      color: #fff !important;
+   }
+   body.dark-mode .dashboard-draggable-card,
+   body.dark-mode .card-chart-box {
+      background-color: #343a40 !important;
+      border-color: #454d55 !important;
+      color: #f8f9fa !important;
+   }
+   body.dark-mode .dashboard-draggable-card .card-header {
+      background-color: #3a4149 !important;
+      border-color: #4b545c !important;
+      color: #f8f9fa !important;
+   }
+   body.dark-mode .dashboard-draggable-card .card-body {
+      background-color: #343a40 !important;
+      color: #f8f9fa !important;
+   }
+   body.dark-mode .card-title,
+   body.dark-mode .mk-dash-title,
+   body.dark-mode .text-dark {
+      color: #f8f9fa !important;
+   }
+   body.dark-mode .text-muted,
+   body.dark-mode .mk-dash-subtitle {
+      color: #94a3b8 !important;
+   }
+   body.dark-mode .text-purple {
+      color: #c084fc !important;
+   }
+   body.dark-mode .badge-purple {
+      background-color: #7c3aed !important;
+      color: #fff !important;
+   }
+   body.dark-mode .badge-light {
+      background-color: #475569 !important;
+      color: #f1f5f9 !important;
+      border-color: #64748b !important;
+   }
+   body.dark-mode .btn-tool {
+      color: #adb5bd !important;
+   }
+   body.dark-mode .btn-tool:hover {
+      color: #fff !important;
+   }
+   body.dark-mode .dropdown-menu {
+      background-color: #343a40 !important;
+      border-color: #454d55 !important;
+   }
+   body.dark-mode .dropdown-item {
+      color: #cbd5e1 !important;
+   }
+   body.dark-mode .dropdown-item:hover {
+      background-color: #454d55 !important;
+      color: #fff !important;
+   }
+   body.dark-mode .dropdown-divider {
+      border-color: #4b545c !important;
+   }
+   body.dark-mode .dropdown-header {
+      color: #94a3b8 !important;
+   }
+   body.dark-mode .widget-drag-handle {
+      color: #64748b;
+   }
+   body.dark-mode .widget-drag-handle:hover {
+      color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.12);
+   }
+   body.dark-mode .dashboard-drop-placeholder {
+      border-color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.06) !important;
+   }
+   body.dark-mode .dashboard-drop-placeholder .placeholder-inner {
+      color: #38bdf8 !important;
+   }
+   body.dark-mode .kpi-placeholder-inner {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      color: #38bdf8;
+   }
+   body.dark-mode .dashboard-card-resize-bar .resize-grip {
+      background-color: #475569;
+   }
+   body.dark-mode .dashboard-card-resize-bar:hover .resize-grip,
+   body.dark-mode .dashboard-card-resize-bar.is-resizing .resize-grip {
+      background-color: #38bdf8;
+   }
+   body.dark-mode .mk-dashboard-toolbar,
+   body.dark-mode .border-bottom {
+      border-color: #454d55 !important;
+   }
+   body.dark-mode .table {
+      color: #f8f9fa !important;
+   }
+   body.dark-mode .table thead.thead-light th {
+      background-color: #2b3035 !important;
+      color: #f8f9fa !important;
+      border-color: #454d55 !important;
+   }
+   body.dark-mode .table td,
+   body.dark-mode .table th {
+      border-color: #454d55 !important;
+   }
+   body.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+      background-color: rgba(255, 255, 255, 0.03) !important;
+   }
+   body.dark-mode .table-hover tbody tr:hover {
+      background-color: rgba(255, 255, 255, 0.075) !important;
+      color: #fff !important;
+   }
+   body.dark-mode .card-header.bg-white {
+      background-color: #343a40 !important;
+      border-color: #454d55 !important;
+      color: #fff !important;
+   }
+   body.dark-mode .card.bg-white {
+      background-color: #343a40 !important;
+      color: #fff !important;
+   }
+   body.dark-mode #app-search-card {
+      background-color: #343a40 !important;
+      border-color: #454d55 !important;
+   }
+   body.dark-mode .list-group-item {
+      background-color: #343a40 !important;
+      border-color: #454d55 !important;
+      color: #f8f9fa !important;
+   }
+   body.dark-mode .modal-content {
+      background-color: #343a40 !important;
+      color: #f8f9fa !important;
+      border-color: #454d55 !important;
+   }
+   body.dark-mode .modal-header,
+   body.dark-mode .modal-footer {
+      border-color: #454d55 !important;
+   }
+</style>
+
+<esd-menubar id="menuBar" Title="@Model.Title" menu-style="CRUD" onclick="menuBarOnClick"></esd-menubar>
+
 <section id="app-content" class="content">
-   <div id="app-search-card" class="card">
-      <div class="card-body">
-         <div class="row">
-            <div id="app-search-input-group" class="col-11">
-               <div class="form-group row">
-                  <esd-textbox id="Codigo" col-position="col-lg-2" label="Código" col-label-position="col-lg-2" max-length="7"></esd-textbox>
+   <!-- Métricas Generales en Tiempo Real -->
+   <div class="row pt-2 pb-1">
+      <div class="col-xl-3 col-md-6">
+         <div class="metric-card-kpi kpi-blue">
+            <div>
+               <div id="kpiEntregadosMes" class="kpi-num">@Model.TotalEntregadosMes</div>
+               <div class="kpi-label">Entregas Efectivas (Mes)</div>
+            </div>
+            <i class="fas fa-book-reader"></i>
+         </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+         <div class="metric-card-kpi kpi-warning">
+            <div>
+               <div id="kpiPendientes" class="kpi-num">@Model.TotalPendientes</div>
+               <div class="kpi-label">Clientes en Espera (Sin Stock)</div>
+            </div>
+            <i class="fas fa-clock"></i>
+         </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+         <div class="metric-card-kpi kpi-green">
+            <div>
+               <div id="kpiVentas" class="kpi-num">@Model.TotalVentas</div>
+               <div class="kpi-label">Ventas con Comprobante</div>
+            </div>
+            <i class="fas fa-receipt"></i>
+         </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+         <div class="metric-card-kpi kpi-purple">
+            <div>
+               <div id="kpiObsequios" class="kpi-num">@Model.TotalObsequios</div>
+               <div class="kpi-label">Fidelización / Obsequios</div>
+            </div>
+            <i class="fas fa-gift"></i>
+         </div>
+      </div>
+   </div>
+
+   <!-- Pestañas Principales del Módulo Integral (Fases 1 a 4) -->
+   <ul class="nav nav-pills mb-3 bg-white p-2 border rounded shadow-sm" id="pillsTabCatalogos" role="tablist">
+      <li class="nav-item">
+         <a class="nav-link active font-weight-bold" id="pills-bandeja-tab" data-toggle="pill" href="#pills-bandeja" role="tab" aria-controls="pills-bandeja" aria-selected="true">
+            <i class="fas fa-dolly-flatbed mr-1"></i>Bandeja de Entregas
+         </a>
+      </li>
+      <li class="nav-item">
+         <a class="nav-link font-weight-bold" id="pills-espera-tab" data-toggle="pill" href="#pills-espera" role="tab" aria-controls="pills-espera" aria-selected="false">
+            <i class="fas fa-user-clock text-warning mr-1"></i>Clientes en Espera 
+            <span id="badgeCountEspera" class="badge badge-warning text-dark ml-1">@Model.ClientesEnEsperaList.Count</span>
+         </a>
+      </li>
+      <li class="nav-item">
+         <a class="nav-link font-weight-bold" id="pills-dashboard-tab" data-toggle="pill" href="#pills-dashboard" role="tab" aria-controls="pills-dashboard" aria-selected="false" onclick="cargarGraficosGerenciales()">
+            <i class="fas fa-chart-line text-primary mr-1"></i>Dashboard Gerencial (BI)
+         </a>
+      </li>
+      <li class="nav-item">
+         <a class="nav-link font-weight-bold" id="pills-uniformes-tab" data-toggle="pill" href="#pills-uniformes" role="tab" aria-controls="pills-uniformes" aria-selected="false">
+            <i class="fas fa-tshirt text-info mr-1"></i>Control de Uniformes y EPPs
+         </a>
+      </li>
+      <li class="nav-item">
+         <a class="nav-link font-weight-bold text-purple" id="pills-reglas-tab" data-toggle="pill" href="#pills-reglas" role="tab" aria-controls="pills-reglas" aria-selected="false">
+            <i class="fas fa-crown text-warning mr-1"></i>Reglas de Fidelización (Gerencia AL)
+         </a>
+      </li>
+      <li class="nav-item">
+         <a class="nav-link font-weight-bold text-secondary" id="pills-guia-tab" data-toggle="pill" href="#pills-guia" role="tab" aria-controls="pills-guia" aria-selected="false">
+            <i class="fas fa-info-circle mr-1"></i>Guía Operativa
+         </a>
+      </li>
+   </ul>
+
+   <div class="tab-content" id="pillsTabContent">
+      
+      <!-- ========================================================================= -->
+      <!-- PESTAÑA 1: BANDEJA DE ENTREGAS Y SALIDAS -->
+      <!-- ========================================================================= -->
+      <div class="tab-pane fade show active" id="pills-bandeja" role="tabpanel" aria-labelledby="pills-bandeja-tab">
+         <div id="app-search-card" class="card mb-3">
+            <div class="card-body">
+               <div class="row">
+                  <div id="app-search-input-group" class="col-10">
+                     <div class="form-group row">
+                        <esd-textbox id="FiltroTexto" col-position="col-lg-5" label="Buscar" col-label-position="col-lg-2" placeholder="Código, Cliente, RUC/DNI, Vendedora..."></esd-textbox>
+                        <esd-dropdownlist id="FiltroTipoEntregaId" for="@Model.TiposEntregaList" col-position="col-lg-3" label="Modalidad" col-label-position="col-lg-2"></esd-dropdownlist>
+                        <esd-dropdownlist id="FiltroEstadoEntregaId" for="@Model.EstadosEntregaList" col-position="col-lg-2" label="Estado" col-label-position="col-lg-2"></esd-dropdownlist>
+                     </div>
+                     <div class="form-group row">
+                        <esd-datetimepicker for="@Model.FechaDesde" id="FechaDesde" col-position="col-lg-2" label="Desde" col-label-position="col-lg-2"></esd-datetimepicker>
+                        <esd-datetimepicker for="@Model.FechaHasta" id="FechaHasta" col-position="col-lg-2" label="Hasta" col-label-position="col-lg-2"></esd-datetimepicker>
+                        <div class="col-lg-5 d-flex align-items-center">
+                           <button type="button" class="btn btn-sm btn-outline-warning mr-2" onclick="filtrarPendientes()">
+                              <i class="fas fa-clock mr-1"></i>Solo Clientes en Espera
+                           </button>
+                           <button type="button" class="btn btn-sm btn-outline-secondary mr-2" onclick="verTodos()">
+                              <i class="fas fa-list mr-1"></i>Ver Todos
+                           </button>
+                           <button type="button" class="btn btn-sm btn-success font-weight-bold" onclick="exportarExcelBandeja()" title="Descargar Reporte Excel">
+                              <i class="fas fa-file-excel mr-1"></i>Excel
+                           </button>
+                        </div>
+                     </div>
+                  </div>
+                  <div class="col-2 d-flex flex-column justify-content-center border-left">
+                     <button type="button" id="searchButton" class="btn btn-primary btn-sm mb-2" onclick="consultarBandeja()">
+                        <i class="fas fa-search mr-1"></i>Consultar
+                     </button>
+                     <button type="button" id="clearButton" class="btn btn-outline-secondary btn-sm" onclick="clearButtonOnClick()">
+                        <i class="fas fa-eraser mr-1"></i>Limpiar
+                     </button>
+                  </div>
                </div>
-               <div class="form-group row">
-                  <esd-textbox id="NumeroDocumentoIdentidad" col-position="col-lg-2" label="#Documento" col-label-position="col-lg-2" max-length="35"></esd-textbox>
-                  <esd-textbox id="RazonSocial" col-position="col-lg-6" label="Razon Social" col-label-position="col-lg-2" max-length="150"></esd-textbox>
+            </div>
+         </div>
+
+         <!-- Grilla de Entregas -->
+         <div id="bandejaContainer">
+            <table id="bandejaGrid"></table>
+            <div id="bandejaPager"></div>
+         </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PESTAÑA 2: GESTIÓN DE CLIENTES EN ESPERA (BACKORDER SIN STOCK - FASE 3) -->
+      <!-- ========================================================================= -->
+      <div class="tab-pane fade" id="pills-espera" role="tabpanel" aria-labelledby="pills-espera-tab">
+         <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+               <div>
+                  <h5 class="mb-1 text-warning font-weight-bold">
+                     <i class="fas fa-user-clock mr-2"></i>Bandeja Activa de Clientes en Espera (Sin Stock en Tienda)
+                  </h5>
+                  <p class="text-muted small mb-0">
+                     Control automático de solicitudes pendientes. Cuando Almacén registra nuevo ingreso del catálogo solicitado, el sistema habilita el botón de atención directa en 1 clic.
+                  </p>
                </div>
-               <div class="form-group row">
-                  <esd-textbox for="@Model.Vendedor" col-position="col-lg-6" label="Vendedor" col-label-position="col-lg-2" max-length="150"></esd-textbox>
-                  <esd-dropdownlist id="EstadoCotizacionId" for="@Model.EstadoCotizacionList" col-position="col-lg-2" label="Estado" col-label-position="col-lg-2"></esd-dropdownlist>
-               </div>
-               <div class="form-group row">
-                  <esd-datetimepicker id="FechaDesde" col-position="col-lg-2" label="Desde" col-label-position="col-lg-2"></esd-datetimepicker>
-                  <esd-datetimepicker id="FechaHasta" col-position="col-lg-2" label="Hasta" col-label-position="col-lg-2"></esd-datetimepicker>
-               </div>
-            </div>  
-            <div class="col-1">
-               <div class="form-group row">
-                  <esd-button id="clearButton" content="Limpiar" button-style="Primary" size="Small" block="true" onclick="clearButtonOnClick()"></esd-button>
+               <button type="button" class="btn btn-sm btn-outline-primary" onclick="recargarClientesEspera()">
+                  <i class="fas fa-sync-alt mr-1"></i>Actualizar Estado de Stock
+               </button>
+            </div>
+            <div class="card-body p-0">
+               <div class="table-responsive">
+                  <table class="table table-hover table-striped mb-0" id="tblClientesEspera">
+                     <thead class="thead-light">
+                        <tr>
+                           <th class="text-center" style="width: 100px;">Código</th>
+                           <th class="text-center" style="width: 105px;">Fecha Pedido</th>
+                           <th class="text-center" style="width: 110px;">Días Espera</th>
+                           <th>Cliente / Razón Social</th>
+                           <th class="text-center" style="width: 110px;">RUC / DNI</th>
+                           <th class="text-center" style="width: 95px;">Nivel</th>
+                           <th>Catálogo Solicitado</th>
+                           <th class="text-center" style="width: 70px;">Cant.</th>
+                           <th class="text-center" style="width: 140px;">Stock Almacén</th>
+                           <th>Vendedora</th>
+                           <th class="text-center" style="width: 160px;">Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody id="tblBodyClientesEspera">
+                        @if (Model.ClientesEnEsperaList != null && Model.ClientesEnEsperaList.Count > 0)
+                        {
+                           foreach (var c in Model.ClientesEnEsperaList)
+                           {
+                              <tr>
+                                 <td class="text-center align-middle font-weight-bold text-primary">@c.Codigo</td>
+                                 <td class="text-center align-middle">@c.FechaSolicitud</td>
+                                 <td class="text-center align-middle">
+                                    <span class="badge @(c.DiasEnEspera > 5 ? "badge-danger" : "badge-warning")">
+                                       <i class="fas fa-hourglass-half mr-1"></i>@c.DiasEnEspera días
+                                    </span>
+                                 </td>
+                                 <td class="align-middle font-weight-bold">
+                                    @c.ClienteNombre
+                                    @if (!string.IsNullOrWhiteSpace(c.Observaciones))
+                                    {
+                                       <div class="small text-muted font-italic">@c.Observaciones</div>
+                                    }
+                                 </td>
+                                 <td class="text-center align-middle">@c.ClienteRucDni</td>
+                                 <td class="text-center align-middle">
+                                    <span class="badge @c.TierBadgeColor font-weight-bold">@c.TierCliente</span>
+                                 </td>
+                                 <td class="align-middle font-weight-bold text-dark">@c.CatalogoNombre</td>
+                                 <td class="text-center align-middle font-weight-bold">@c.CantidadSolicitada</td>
+                                 <td class="text-center align-middle">
+                                    @if (c.TieneStockDisponible)
+                                    {
+                                       <span class="badge badge-success px-2 py-1 pulse-stock">
+                                          <i class="fas fa-check-circle mr-1"></i>¡Stock: @c.StockActualAlmacen!
+                                       </span>
+                                    }
+                                    else
+                                    {
+                                       <span class="badge badge-secondary px-2 py-1">Agotado (0)</span>
+                                    }
+                                 </td>
+                                 <td class="align-middle small">@c.VendedoraNombre</td>
+                                 <td class="text-center align-middle">
+                                    <div class="btn-group btn-group-sm">
+                                       @if (c.TieneStockDisponible)
+                                       {
+                                          <button type="button" class="btn btn-success btn-xs" title="Asignar stock y completar entrega" onclick="atenderClienteEspera(@c.EntregaCatalogoId)">
+                                             <i class="fas fa-check mr-1"></i>Despachar
+                                          </button>
+                                       }
+                                       @if (!string.IsNullOrWhiteSpace(c.ClienteTelefono) && c.ClienteTelefono != "-")
+                                       {
+                                          <a href="https://wa.me/51@(c.ClienteTelefono.Replace(" ", "").Replace("-", ""))?text=Hola%20@(Uri.EscapeDataString(c.ClienteNombre)),%20te%20saludamos%20de%20Distribuidora%20Arco.%20Te%20informamos%20que%20ya%20tenemos%20disponible%20tu%20cat%C3%A1logo%20@(Uri.EscapeDataString(c.CatalogoNombre)).%20%C2%A1Puedes%20pasar%20a%20recogerlo!" target="_blank" class="btn btn-outline-success btn-xs ml-1" title="Avisar por WhatsApp">
+                                             <i class="fab fa-whatsapp"></i>
+                                          </a>
+                                       }
+                                    </div>
+                                 </td>
+                              </tr>
+                           }
+                        }
+                        else
+                        {
+                           <tr>
+                              <td colspan="11" class="text-center text-muted py-4">
+                                 <i class="fas fa-check-circle text-success mr-2 fa-2x"></i>
+                                 <div class="mt-2">No hay clientes en espera. Todos los pedidos han sido despachados oportunamente.</div>
+                              </td>
+                           </tr>
+                        }
+                     </tbody>
+                  </table>
                </div>
             </div>
          </div>
       </div>
-      <esd-hidden for="@Model.FileId"></esd-hidden>
+
+      <!-- ========================================================================= -->
+      <!-- PESTAÑA 3: DASHBOARD GERENCIAL BI (FASE 3) -->
+      <!-- ========================================================================= -->
+      <div class="tab-pane fade" id="pills-dashboard" role="tabpanel" aria-labelledby="pills-dashboard-tab">
+         
+         <!-- Toolbar del Dashboard Marketing -->
+         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom mk-dashboard-toolbar">
+            <div>
+               <h5 class="mb-0 font-weight-bold text-primary mk-dash-title">
+                  <i class="fas fa-tachometer-alt mr-2"></i>Panel de Control y Anal&iacute;tica de Marketing
+               </h5>
+               <small class="text-muted mk-dash-subtitle">Monitoreo gerencial de demanda comercial, distribuci&oacute;n por tiers y control de reposici&oacute;n.</small>
+            </div>
+            <div class="d-flex align-items-center mt-2 mt-sm-0" style="gap: 8px;">
+               <span class="badge badge-info px-2 py-1"><i class="fas fa-arrows-alt mr-1"></i>Widgets Reordenables</span>
+               <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-restablecer-mk-layout" title="Restablecer dise&ntilde;o, tama&ntilde;os y orden predeterminado de los widgets">
+                  <i class="fas fa-undo-alt mr-1"></i>Restablecer Dise&ntilde;o
+               </button>
+            </div>
+         </div>
+
+         <!-- KPIs Directivos (Arrastrables) -->
+         <div class="row mb-2" id="row-mk-kpis">
+            <div class="col-xl-3 col-md-6 mb-3 kpi-draggable-card" id="mk-kpi-inversion" data-kpi-id="mk-kpi-inversion">
+               <div class="card border-0 shadow-sm bg-primary text-white h-100">
+                  <div class="card-body d-flex justify-content-between align-items-center">
+                     <div>
+                        <div class="text-uppercase small font-weight-bold opacity-75">Inversi&oacute;n Material (Mes)</div>
+                        <div class="h3 font-weight-bold mb-0">S/ @Model.Dashboard.InversionTotalMes.ToString("N2")</div>
+                        <div class="small mt-1 opacity-75">Acumulado A&ntilde;o: S/ @Model.Dashboard.InversionTotalAnual.ToString("N2")</div>
+                     </div>
+                     <i class="fas fa-coins fa-2x opacity-50"></i>
+                  </div>
+               </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-3 kpi-draggable-card" id="mk-kpi-fidelizacion" data-kpi-id="mk-kpi-fidelizacion">
+               <div class="card border-0 shadow-sm text-white h-100" style="background: linear-gradient(135deg, #6f42c1, #491299);">
+                  <div class="card-body d-flex justify-content-between align-items-center">
+                     <div>
+                        <div class="text-uppercase small font-weight-bold opacity-75">Fidelizaci&oacute;n vs Venta</div>
+                        <div class="h3 font-weight-bold mb-0">@Model.Dashboard.PorcentajeBonificados %</div>
+                        <div class="small mt-1 opacity-75">Bonificados: @Model.Dashboard.TotalObsequiosMes | Ventas: @Model.Dashboard.TotalVentasMes</div>
+                     </div>
+                     <i class="fas fa-crown fa-2x opacity-50"></i>
+                  </div>
+               </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-3 kpi-draggable-card" id="mk-kpi-stock" data-kpi-id="mk-kpi-stock">
+               <div class="card border-0 shadow-sm bg-warning text-dark h-100">
+                  <div class="card-body d-flex justify-content-between align-items-center">
+                     <div>
+                        <div class="text-uppercase small font-weight-bold">Quiebre o Riesgo Stock</div>
+                        <div class="h3 font-weight-bold mb-0">@Model.Dashboard.CatalogosEnQuiebreStock <span class="small font-weight-normal">modelos</span></div>
+                        <div class="small mt-1">Con saldo cr&iacute;tico (&le; 5 unid.)</div>
+                     </div>
+                     <i class="fas fa-exclamation-triangle fa-2x opacity-50"></i>
+                  </div>
+               </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-3 kpi-draggable-card" id="mk-kpi-despachos" data-kpi-id="mk-kpi-despachos">
+               <div class="card border-0 shadow-sm bg-success text-white h-100">
+                  <div class="card-body d-flex justify-content-between align-items-center">
+                     <div>
+                        <div class="text-uppercase small font-weight-bold opacity-75">Despachos Efectivos (A&ntilde;o)</div>
+                        <div class="h3 font-weight-bold mb-0">@Model.Dashboard.TotalEntregadosAnual <span class="small font-weight-normal">cat&aacute;logos</span></div>
+                        <div class="small mt-1 opacity-75">Mes en curso: @Model.Dashboard.TotalEntregadosMes unidades</div>
+                     </div>
+                     <i class="fas fa-check-double fa-2x opacity-50"></i>
+                  </div>
+               </div>
+            </div>
+         </div>
+
+         <!-- Dropzone de Widgets Gerenciales (Arrastrables y Redimensionables) -->
+         <div class="row dashboard-dropzone" id="dashboard-mk-widgets" data-zone="mk-main">
+
+            <!-- 1. Top Catálogos -->
+            <div class="col-lg-7 mb-4 dashboard-widget-col" id="mk-col-top-catalogos" data-widget-id="mk-widget-top-catalogos" data-default-width="7" data-default-height="280">
+               <div class="card dashboard-draggable-card card-primary card-outline shadow-sm h-100 mb-0" id="mk-card-top-catalogos">
+                  <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center py-2 pl-3 pr-2" style="gap: 6px;">
+                     <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span>
+                     <h3 class="card-title font-weight-bold m-0 text-primary">
+                        <i class="fas fa-chart-bar mr-1"></i>Top Cat&aacute;logos y Muestrarios M&aacute;s Solicitados
+                     </h3>
+                     <div class="card-tools d-inline-flex align-items-center ml-auto m-0">
+                        <span class="badge badge-light border mr-2">Demanda Comercial</span>
+                        <div class="btn-group btn-group-sm widget-size-control mr-1">
+                           <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o del widget">
+                              <i class="fas fa-expand-arrows-alt"></i>
+                           </button>
+                           <div class="dropdown-menu dropdown-menu-right shadow-sm py-1" style="font-size: 0.825rem; min-width: 195px;">
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Ancho de Columna</h6>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="12"><i class="fas fa-arrows-alt-h mr-2 text-primary"></i>Ancho Completo (100%)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="8"><i class="fas fa-columns mr-2 text-info"></i>Amplio (66% - 8 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="7"><i class="fas fa-columns mr-2 text-info"></i>Predeterminado (7 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="6"><i class="fas fa-columns mr-2 text-secondary"></i>Mitad (50% - 6 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="5"><i class="fas fa-columns mr-2 text-secondary"></i>Medio Corto (5 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="4"><i class="fas fa-columns mr-2 text-secondary"></i>Tercio (33% - 4 col)</a>
+                              <div class="dropdown-divider my-1"></div>
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Altura de Gr&aacute;fico</h6>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="200"><i class="fas fa-compress-arrows-alt mr-2 text-muted"></i>Compacta (200px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="280"><i class="fas fa-equals mr-2 text-muted"></i>Normal (280px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="380"><i class="fas fa-expand-alt mr-2 text-muted"></i>Ampliada (380px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="500"><i class="fas fa-arrows-alt-v mr-2 text-muted"></i>Grande (500px)</a>
+                           </div>
+                        </div>
+                        <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Minimizar">
+                           <i class="fas fa-minus"></i>
+                        </button>
+                        <button type="button" class="btn btn-tool" data-card-widget="maximize" title="Pantalla Completa">
+                           <i class="fas fa-expand"></i>
+                        </button>
+                     </div>
+                  </div>
+                  <div class="card-body pt-1 pb-3">
+                     <div class="position-relative mk-widget-content" style="height: 280px;">
+                        <canvas id="chartTopCatalogos"></canvas>
+                     </div>
+                  </div>
+                  <div class="dashboard-card-resize-bar" title="Arrastra hacia arriba o abajo para cambiar la altura del widget"><div class="resize-grip"></div></div>
+               </div>
+            </div>
+
+            <!-- 2. Distribución por Tier de Clientes -->
+            <div class="col-lg-5 mb-4 dashboard-widget-col" id="mk-col-tiers" data-widget-id="mk-widget-tiers" data-default-width="5" data-default-height="280">
+               <div class="card dashboard-draggable-card card-purple card-outline shadow-sm h-100 mb-0" id="mk-card-tiers">
+                  <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center py-2 pl-3 pr-2" style="gap: 6px;">
+                     <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span>
+                     <h3 class="card-title font-weight-bold m-0 text-purple">
+                        <i class="fas fa-chart-pie mr-1"></i>Distribuci&oacute;n por Tier de Clientes
+                     </h3>
+                     <div class="card-tools d-inline-flex align-items-center ml-auto m-0">
+                        <span class="badge badge-light border mr-2">Fidelizaci&oacute;n</span>
+                        <div class="btn-group btn-group-sm widget-size-control mr-1">
+                           <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o del widget">
+                              <i class="fas fa-expand-arrows-alt"></i>
+                           </button>
+                           <div class="dropdown-menu dropdown-menu-right shadow-sm py-1" style="font-size: 0.825rem; min-width: 195px;">
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Ancho de Columna</h6>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="12"><i class="fas fa-arrows-alt-h mr-2 text-primary"></i>Ancho Completo (100%)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="8"><i class="fas fa-columns mr-2 text-info"></i>Amplio (66% - 8 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="6"><i class="fas fa-columns mr-2 text-secondary"></i>Mitad (50% - 6 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="5"><i class="fas fa-columns mr-2 text-secondary"></i>Predeterminado (5 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="4"><i class="fas fa-columns mr-2 text-secondary"></i>Tercio (33% - 4 col)</a>
+                              <div class="dropdown-divider my-1"></div>
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Altura de Gr&aacute;fico</h6>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="200"><i class="fas fa-compress-arrows-alt mr-2 text-muted"></i>Compacta (200px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="280"><i class="fas fa-equals mr-2 text-muted"></i>Normal (280px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="380"><i class="fas fa-expand-alt mr-2 text-muted"></i>Ampliada (380px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="500"><i class="fas fa-arrows-alt-v mr-2 text-muted"></i>Grande (500px)</a>
+                           </div>
+                        </div>
+                        <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Minimizar">
+                           <i class="fas fa-minus"></i>
+                        </button>
+                        <button type="button" class="btn btn-tool" data-card-widget="maximize" title="Pantalla Completa">
+                           <i class="fas fa-expand"></i>
+                        </button>
+                     </div>
+                  </div>
+                  <div class="card-body pt-1 pb-3">
+                     <div class="position-relative mk-widget-content" style="height: 280px;">
+                        <canvas id="chartTiers"></canvas>
+                     </div>
+                  </div>
+                  <div class="dashboard-card-resize-bar" title="Arrastra hacia arriba o abajo para cambiar la altura del widget"><div class="resize-grip"></div></div>
+               </div>
+            </div>
+
+            <!-- 3. Evolución de Entregas Mensuales -->
+            <div class="col-lg-8 mb-4 dashboard-widget-col" id="mk-col-evolucion" data-widget-id="mk-widget-evolucion" data-default-width="8" data-default-height="250">
+               <div class="card dashboard-draggable-card card-success card-outline shadow-sm h-100 mb-0" id="mk-card-evolucion">
+                  <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center py-2 pl-3 pr-2" style="gap: 6px;">
+                     <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span>
+                     <h3 class="card-title font-weight-bold m-0 text-success">
+                        <i class="fas fa-calendar-alt mr-1"></i>Evoluci&oacute;n de Entregas Mensuales (&Uacute;ltimos 6 meses)
+                     </h3>
+                     <div class="card-tools d-inline-flex align-items-center ml-auto m-0">
+                        <span class="badge badge-light border mr-2">Tendencia</span>
+                        <div class="btn-group btn-group-sm widget-size-control mr-1">
+                           <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o del widget">
+                              <i class="fas fa-expand-arrows-alt"></i>
+                           </button>
+                           <div class="dropdown-menu dropdown-menu-right shadow-sm py-1" style="font-size: 0.825rem; min-width: 195px;">
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Ancho de Columna</h6>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="12"><i class="fas fa-arrows-alt-h mr-2 text-primary"></i>Ancho Completo (100%)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="8"><i class="fas fa-columns mr-2 text-info"></i>Predeterminado (8 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="6"><i class="fas fa-columns mr-2 text-secondary"></i>Mitad (50% - 6 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="4"><i class="fas fa-columns mr-2 text-secondary"></i>Tercio (33% - 4 col)</a>
+                              <div class="dropdown-divider my-1"></div>
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Altura de Gr&aacute;fico</h6>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="200"><i class="fas fa-compress-arrows-alt mr-2 text-muted"></i>Compacta (200px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="250"><i class="fas fa-equals mr-2 text-muted"></i>Normal (250px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="380"><i class="fas fa-expand-alt mr-2 text-muted"></i>Ampliada (380px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="500"><i class="fas fa-arrows-alt-v mr-2 text-muted"></i>Grande (500px)</a>
+                           </div>
+                        </div>
+                        <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Minimizar">
+                           <i class="fas fa-minus"></i>
+                        </button>
+                        <button type="button" class="btn btn-tool" data-card-widget="maximize" title="Pantalla Completa">
+                           <i class="fas fa-expand"></i>
+                        </button>
+                     </div>
+                  </div>
+                  <div class="card-body pt-1 pb-3">
+                     <div class="position-relative mk-widget-content" style="height: 250px;">
+                        <canvas id="chartEvolucion"></canvas>
+                     </div>
+                  </div>
+                  <div class="dashboard-card-resize-bar" title="Arrastra hacia arriba o abajo para cambiar la altura del widget"><div class="resize-grip"></div></div>
+               </div>
+            </div>
+
+            <!-- 4. Consumo por Sede -->
+            <div class="col-lg-4 mb-4 dashboard-widget-col" id="mk-col-sedes" data-widget-id="mk-widget-sedes" data-default-width="4" data-default-height="250">
+               <div class="card dashboard-draggable-card card-info card-outline shadow-sm h-100 mb-0" id="mk-card-sedes">
+                  <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center py-2 pl-3 pr-2" style="gap: 6px;">
+                     <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span>
+                     <h3 class="card-title font-weight-bold m-0 text-info">
+                        <i class="fas fa-map-marker-alt mr-1"></i>Consumo por Sede
+                     </h3>
+                     <div class="card-tools d-inline-flex align-items-center ml-auto m-0">
+                        <span class="badge badge-light border mr-2">Sede Central vs Ilo</span>
+                        <div class="btn-group btn-group-sm widget-size-control mr-1">
+                           <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o del widget">
+                              <i class="fas fa-expand-arrows-alt"></i>
+                           </button>
+                           <div class="dropdown-menu dropdown-menu-right shadow-sm py-1" style="font-size: 0.825rem; min-width: 195px;">
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Ancho de Columna</h6>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="12"><i class="fas fa-arrows-alt-h mr-2 text-primary"></i>Ancho Completo (100%)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="6"><i class="fas fa-columns mr-2 text-secondary"></i>Mitad (50% - 6 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="5"><i class="fas fa-columns mr-2 text-secondary"></i>Medio Corto (5 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="4"><i class="fas fa-columns mr-2 text-secondary"></i>Predeterminado (4 col)</a>
+                              <div class="dropdown-divider my-1"></div>
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Altura de Gr&aacute;fico</h6>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="200"><i class="fas fa-compress-arrows-alt mr-2 text-muted"></i>Compacta (200px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="250"><i class="fas fa-equals mr-2 text-muted"></i>Normal (250px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="380"><i class="fas fa-expand-alt mr-2 text-muted"></i>Ampliada (380px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="500"><i class="fas fa-arrows-alt-v mr-2 text-muted"></i>Grande (500px)</a>
+                           </div>
+                        </div>
+                        <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Minimizar">
+                           <i class="fas fa-minus"></i>
+                        </button>
+                        <button type="button" class="btn btn-tool" data-card-widget="maximize" title="Pantalla Completa">
+                           <i class="fas fa-expand"></i>
+                        </button>
+                     </div>
+                  </div>
+                  <div class="card-body pt-1 pb-3">
+                     <div class="position-relative mk-widget-content" style="height: 250px;">
+                        <canvas id="chartSedes"></canvas>
+                     </div>
+                  </div>
+                  <div class="dashboard-card-resize-bar" title="Arrastra hacia arriba o abajo para cambiar la altura del widget"><div class="resize-grip"></div></div>
+               </div>
+            </div>
+
+            <!-- 5. Semáforo de Reposición de Inventario y Alerta para Imprenta -->
+            <div class="col-lg-12 mb-4 dashboard-widget-col" id="mk-col-semaforo" data-widget-id="mk-widget-semaforo" data-default-width="12" data-default-height="380">
+               <div class="card dashboard-draggable-card card-warning card-outline shadow-sm h-100 mb-0" id="mk-card-semaforo">
+                  <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center py-2 pl-3 pr-2" style="gap: 6px;">
+                     <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span>
+                     <div>
+                        <h3 class="card-title font-weight-bold m-0 text-dark">
+                           <i class="fas fa-traffic-light text-warning mr-2"></i>Sem&aacute;foro de Reposici&oacute;n de Inventario (44 Cat&aacute;logos Comerciales)
+                        </h3>
+                     </div>
+                     <div class="card-tools d-inline-flex align-items-center ml-auto m-0">
+                        <span class="badge badge-primary mr-2 px-2 py-1">Stock Totalizado ERP-Arco</span>
+                        <div class="btn-group btn-group-sm widget-size-control mr-1">
+                           <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o del widget">
+                              <i class="fas fa-expand-arrows-alt"></i>
+                           </button>
+                           <div class="dropdown-menu dropdown-menu-right shadow-sm py-1" style="font-size: 0.825rem; min-width: 195px;">
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Ancho de Columna</h6>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="12"><i class="fas fa-arrows-alt-h mr-2 text-primary"></i>Ancho Completo (100%)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="8"><i class="fas fa-columns mr-2 text-info"></i>Amplio (66% - 8 col)</a>
+                              <a class="dropdown-item py-1 btn-mk-width" href="javascript:void(0);" data-width="6"><i class="fas fa-columns mr-2 text-secondary"></i>Mitad (50% - 6 col)</a>
+                              <div class="dropdown-divider my-1"></div>
+                              <h6 class="dropdown-header text-xs text-uppercase font-weight-bold py-1">Altura de Tabla</h6>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="240"><i class="fas fa-compress-arrows-alt mr-2 text-muted"></i>Compacta (240px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="380"><i class="fas fa-equals mr-2 text-muted"></i>Normal (380px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="500"><i class="fas fa-expand-alt mr-2 text-muted"></i>Ampliada (500px)</a>
+                              <a class="dropdown-item py-1 btn-mk-height" href="javascript:void(0);" data-height="650"><i class="fas fa-arrows-alt-v mr-2 text-muted"></i>Grande (650px)</a>
+                           </div>
+                        </div>
+                        <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Minimizar">
+                           <i class="fas fa-minus"></i>
+                        </button>
+                        <button type="button" class="btn btn-tool" data-card-widget="maximize" title="Pantalla Completa">
+                           <i class="fas fa-expand"></i>
+                        </button>
+                     </div>
+                  </div>
+                  <div class="card-body p-0">
+                     <div class="table-responsive mk-widget-content" style="max-height: 380px; overflow-y: auto;">
+                        <table class="table table-hover table-striped mb-0 small">
+                           <thead class="thead-light sticky-top">
+                              <tr>
+                                 <th style="width: 120px;">C&oacute;digo</th>
+                                 <th>Descripci&oacute;n del Cat&aacute;logo / Muestrario</th>
+                                 <th class="text-center" style="width: 110px;">Sede Central</th>
+                                 <th class="text-center" style="width: 100px;">Sede Ilo</th>
+                                 <th class="text-center" style="width: 110px;">Stock Total</th>
+                                 <th class="text-center" style="width: 110px;">Estado</th>
+                                 <th class="text-center" style="width: 150px;">Sugerencia Pedido</th>
+                              </tr>
+                           </thead>
+                           <tbody>
+                              @if (Model.Dashboard.SemaforoStockList != null && Model.Dashboard.SemaforoStockList.Count > 0)
+                              {
+                                 foreach (var s in Model.Dashboard.SemaforoStockList)
+                                 {
+                                    <tr>
+                                       <td class="font-weight-bold text-primary">@s.Codigo</td>
+                                       <td class="font-weight-bold">@s.Descripcion</td>
+                                       <td class="text-center">@s.StockCentral</td>
+                                       <td class="text-center">@s.StockIlo</td>
+                                       <td class="text-center font-weight-bold">@s.StockTotal</td>
+                                       <td class="text-center">
+                                          <span class="badge @s.SemaforoBadge font-weight-bold px-2 py-1">@s.SemaforoTexto</span>
+                                       </td>
+                                       <td class="text-center">
+                                          @if (s.SugerenciaLote > 0)
+                                          {
+                                             <span class="badge badge-light border text-danger font-weight-bold">
+                                                <i class="fas fa-print mr-1"></i>Reimprimir: @s.SugerenciaLote u.
+                                             </span>
+                                          }
+                                          else
+                                          {
+                                             <span class="text-muted">Stock Suficiente</span>
+                                          }
+                                       </td>
+                                    </tr>
+                                 }
+                              }
+                           </tbody>
+                        </table>
+                     </div>
+                  </div>
+                  <div class="dashboard-card-resize-bar" title="Arrastra hacia arriba o abajo para cambiar la altura del widget"><div class="resize-grip"></div></div>
+               </div>
+            </div>
+
+         </div>
+
+      </div>
+<!-- ========================================================================= -->
+      <!-- PESTAÑA 4: CONTROL MATRICIAL DE UNIFORMES Y EPPS (FASE 4) -->
+      <!-- ========================================================================= -->
+      <div class="tab-pane fade" id="pills-uniformes" role="tabpanel" aria-labelledby="pills-uniformes-tab">
+         <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+               <div>
+                  <h5 class="mb-1 text-primary font-weight-bold">
+                     <i class="fas fa-tshirt mr-2"></i>Dotación y Control Matricial de Uniformes y EPPs
+                  </h5>
+                  <p class="text-muted small mb-0">
+                     Gestión por colaborador, cargo, sede y talla (S, M, L, XL, calzado). Previene duplicidades y alerta renovaciones periódicas.
+                  </p>
+               </div>
+               <div>
+                  <button type="button" class="btn btn-primary btn-sm px-3" onclick="abrirModalUniforme()">
+                     <i class="fas fa-plus mr-1"></i>Registrar Entrega de Indumentaria / EPP
+                  </button>
+               </div>
+            </div>
+            <div class="card-body p-0">
+               <div class="table-responsive">
+                  <table class="table table-hover table-striped mb-0" id="tblUniformes">
+                     <thead class="thead-light">
+                        <tr>
+                           <th class="text-center" style="width: 110px;">Código</th>
+                           <th>Colaborador / Personal</th>
+                           <th class="text-center" style="width: 105px;">DNI</th>
+                           <th>Cargo</th>
+                           <th class="text-center" style="width: 110px;">Tipo</th>
+                           <th>Artículo / Descripción</th>
+                           <th class="text-center" style="width: 75px;">Talla</th>
+                           <th class="text-center" style="width: 65px;">Cant.</th>
+                           <th class="text-center" style="width: 105px;">Fecha Entrega</th>
+                           <th class="text-center" style="width: 110px;">Próx. Renovación</th>
+                           <th class="text-center" style="width: 110px;">Alerta</th>
+                        </tr>
+                     </thead>
+                     <tbody id="tblBodyUniformes">
+                        @if (Model.UniformesList != null && Model.UniformesList.Count > 0)
+                        {
+                           foreach (var u in Model.UniformesList)
+                           {
+                              <tr>
+                                 <td class="text-center align-middle font-weight-bold text-primary">@u.Codigo</td>
+                                 <td class="align-middle font-weight-bold">@u.ColaboradorNombre</td>
+                                 <td class="text-center align-middle">@u.ColaboradorDoc</td>
+                                 <td class="align-middle small">@u.Cargo</td>
+                                 <td class="text-center align-middle">
+                                    <span class="badge badge-light border font-weight-bold">@u.TipoArticulo</span>
+                                 </td>
+                                 <td class="align-middle font-weight-bold text-dark">@u.DescripcionArticulo</td>
+                                 <td class="text-center align-middle">
+                                    <span class="badge badge-secondary px-2">@u.Talla</span>
+                                 </td>
+                                 <td class="text-center align-middle font-weight-bold">@u.Cantidad</td>
+                                 <td class="text-center align-middle">@u.FechaEntrega</td>
+                                 <td class="text-center align-middle">@u.FechaRenovacion</td>
+                                 <td class="text-center align-middle">
+                                    @if (u.RequiereRenovacion)
+                                    {
+                                       <span class="badge badge-warning text-dark font-weight-bold pulse-stock">
+                                          <i class="fas fa-bell mr-1"></i>Renovar (@u.DiasParaRenovacion d.)
+                                       </span>
+                                    }
+                                    else
+                                    {
+                                       <span class="badge badge-success font-weight-bold">
+                                          <i class="fas fa-check mr-1"></i>Vigente
+                                       </span>
+                                    }
+                                 </td>
+                              </tr>
+                           }
+                        }
+                        else
+                        {
+                           <tr>
+                              <td colspan="11" class="text-center text-muted py-4">No hay registros de uniformes o EPPs entregados.</td>
+                           </tr>
+                        }
+                     </tbody>
+                  </table>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PESTAÑA 5: POLÍTICAS DE FIDELIZACIÓN (GERENCIA AL) -->
+      <!-- ========================================================================= -->
+      <div class="tab-pane fade" id="pills-reglas" role="tabpanel" aria-labelledby="pills-reglas-tab">
+         <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+               <div>
+                  <h5 class="mb-1 text-primary font-weight-bold">
+                     <i class="fas fa-medal mr-2"></i>Matriz de Bonificación de Catálogos por Volumen Anual y Recurrencia
+                  </h5>
+                  <p class="text-muted small mb-0">
+                     Aprobado formalmente por Gerencia General (Almendra Loaiza - AL): <em>"Por compra de mínimo X monto de compra anual, cliente recibirá Z catálogo. Con compras recurrentes mensuales."</em>
+                  </p>
+               </div>
+               <span class="badge badge-success px-3 py-2 font-weight-bold">
+                  <i class="fas fa-check-double mr-1"></i>Reglas Activas en Sistema
+               </span>
+            </div>
+            <div class="card-body p-0">
+               <div class="table-responsive">
+                  <table class="table table-hover table-striped mb-0">
+                     <thead class="thead-light">
+                        <tr>
+                           <th class="text-center" style="width: 130px;">Tier / Nivel</th>
+                           <th>Nombre de la Regla</th>
+                           <th class="text-right" style="width: 170px;">Monto Mínimo Anual (X)</th>
+                           <th class="text-center" style="width: 170px;">Recurrencia Mínima</th>
+                           <th class="text-center" style="width: 160px;">Cuota Gratuita (Z)</th>
+                           <th class="text-center" style="width: 150px;">Modalidad</th>
+                           <th>Alcance Comercial y Criterio</th>
+                           <th class="text-center" style="width: 110px;">Estado</th>
+                        </tr>
+                     </thead>
+                     <tbody>
+                        @if (Model.ReglasFidelizacionList != null && Model.ReglasFidelizacionList.Count > 0)
+                        {
+                           foreach (var r in Model.ReglasFidelizacionList)
+                           {
+                              <tr>
+                                 <td class="text-center align-middle">
+                                    <span class="badge @r.BadgeColor font-weight-bold px-2 py-1" style="font-size: 0.85rem;">
+                                       <i class="fas fa-crown mr-1"></i>@r.TierCodigo
+                                    </span>
+                                 </td>
+                                 <td class="align-middle font-weight-bold text-dark">@r.NombreRegla</td>
+                                 <td class="text-right align-middle font-weight-bold text-primary" style="font-size: 0.95rem;">
+                                    @(r.MontoMinimoAnual > 0 ? "S/ " + r.MontoMinimoAnual.ToString("N2") : "Sin Mínimo")
+                                 </td>
+                                 <td class="text-center align-middle">
+                                    @if (r.MesesRecurrenciaMinima > 0)
+                                    {
+                                       <span class="badge badge-light border font-weight-bold">
+                                          <i class="fas fa-calendar-check text-info mr-1"></i>&ge; @r.MesesRecurrenciaMinima meses/año
+                                       </span>
+                                    }
+                                    else
+                                    {
+                                       <span class="text-muted small">No requerida</span>
+                                    }
+                                 </td>
+                                 <td class="text-center align-middle">
+                                    @if (r.CantidadMaxBonificada > 0)
+                                    {
+                                       <span class="badge badge-success px-2 py-1" style="font-size: 0.85rem;">
+                                          <i class="fas fa-gift mr-1"></i>@r.CantidadMaxBonificada Catálogo@(r.CantidadMaxBonificada > 1 ? "s" : "") / año
+                                       </span>
+                                    }
+                                    else
+                                    {
+                                       <span class="badge badge-secondary px-2 py-1">0 (Sin obsequio)</span>
+                                    }
+                                 </td>
+                                 <td class="text-center align-middle">
+                                    @if (r.CantidadMaxBonificada > 0)
+                                    {
+                                       <span class="badge badge-purple text-white px-2 py-1">Bonificado / Fidelización</span>
+                                    }
+                                    else
+                                    {
+                                       <span class="badge badge-primary px-2 py-1">Venta Directa</span>
+                                    }
+                                 </td>
+                                 <td class="align-middle small text-muted">@r.Descripcion</td>
+                                 <td class="text-center align-middle">
+                                    <span class="badge badge-success"><i class="fas fa-check mr-1"></i>Activo</span>
+                                 </td>
+                              </tr>
+                           }
+                        }
+                     </tbody>
+                  </table>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PESTAÑA 6: GUÍA Y MANUAL OPERATIVO PARA EL ASESOR COMERCIAL (FASE 4) -->
+      <!-- ========================================================================= -->
+      <div class="tab-pane fade" id="pills-guia" role="tabpanel" aria-labelledby="pills-guia-tab">
+         <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom py-3">
+               <h5 class="mb-1 text-primary font-weight-bold">
+                  <i class="fas fa-book-open mr-2"></i>Manual de Operación Rápida: Flujo de 30 Segundos
+               </h5>
+               <p class="text-muted small mb-0">Instrucciones directas para el equipo de ventas y almacén en tienda.</p>
+            </div>
+            <div class="card-body">
+               <div class="row">
+                  <div class="col-md-4 mb-3">
+                     <div class="border rounded p-3 h-100 bg-light">
+                        <div class="font-weight-bold text-primary mb-2">
+                           <i class="fas fa-step-forward mr-1"></i>Paso 1: Identificación del Cliente
+                        </div>
+                        <p class="small text-muted mb-0">
+                           Escriba el RUC o Nombre del cliente. El sistema calculará en tiempo real sus compras acumuladas de los últimos 365 días y mostrará su nivel (Platino, Oro, Plata o Regular) y cuántos catálogos bonificados le corresponden.
+                        </p>
+                     </div>
+                  </div>
+                  <div class="col-md-4 mb-3">
+                     <div class="border rounded p-3 h-100 bg-light">
+                        <div class="font-weight-bold text-success mb-2">
+                           <i class="fas fa-step-forward mr-1"></i>Paso 2: Selección y Validación de Stock
+                        </div>
+                        <p class="small text-muted mb-0">
+                           Seleccione el catálogo solicitado de la lista desplegable. Si hay stock en su sede, haga clic en <em>Agregar</em>. Si no hay saldo físico, el sistema le ofrecerá registrarlo automáticamente en la <strong>Bandeja de Espera</strong>.
+                        </p>
+                     </div>
+                  </div>
+                  <div class="col-md-4 mb-3">
+                     <div class="border rounded p-3 h-100 bg-light">
+                        <div class="font-weight-bold text-purple mb-2">
+                           <i class="fas fa-step-forward mr-1"></i>Paso 3: Guardar y Emisión de Cargo
+                        </div>
+                        <p class="small text-muted mb-0">
+                           Haga clic en <em>Guardar y Emitir Cargo</em>. El sistema descargará la unidad de Kardex en milisegundos y generará el Cargo Digital en PDF con código QR y firmas de conformidad.
+                        </p>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
    </div>
-   <div id="bandejaContainer">
-      <table id="bandejaGrid"></table>
-      <div id="bandejaPager"></div>
+
+   <!-- Modal Bootstrap para Registro Rápido / Edición de Entrega -->
+   <div class="modal fade" id="modalEntregaCatalogo" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+         <div class="modal-content" id="modalEntregaCatalogoContent">
+         </div>
+      </div>
    </div>
-</section
+
+   <!-- Modal para Registrar Entrega de Uniforme / EPP (Fase 4) -->
+   <div class="modal fade" id="modalUniforme" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+      <div class="modal-dialog modal-lg" role="document">
+         <div class="modal-content">
+            <div class="modal-header bg-primary text-white py-2">
+               <h5 class="modal-title font-weight-bold" style="font-size: 1.1rem;">
+                  <i class="fas fa-tshirt mr-2"></i>Registrar Dotación de Uniforme / EPP
+               </h5>
+               <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+               <form id="frmUniforme">
+                  <div class="form-group row">
+                     <label class="col-sm-3 col-form-label font-weight-bold">Colaborador:</label>
+                     <div class="col-sm-9 position-relative">
+                        <input type="text" id="txtColaboradorNombre" class="form-control form-control-sm" placeholder="Escriba nombre o DNI del personal..." autocomplete="off" onkeyup="buscarColaboradorDebounce()">
+                        <input type="hidden" id="txtColaboradorPersonalId">
+                        <div id="colaboradorSearchResults" class="list-group position-absolute w-100 shadow" style="display:none; z-index: 1060; max-height: 180px; overflow-y: auto;"></div>
+                     </div>
+                  </div>
+                  <div class="form-group row">
+                     <label class="col-sm-3 col-form-label">DNI / Cargo:</label>
+                     <div class="col-sm-4">
+                        <input type="text" id="txtColaboradorDoc" class="form-control form-control-sm" placeholder="DNI">
+                     </div>
+                     <div class="col-sm-5">
+                        <input type="text" id="txtColaboradorCargo" class="form-control form-control-sm" placeholder="Cargo del personal">
+                     </div>
+                  </div>
+                  <div class="form-group row">
+                     <label class="col-sm-3 col-form-label font-weight-bold">Tipo / Artículo:</label>
+                     <div class="col-sm-4">
+                        <select id="cboTipoArticulo" class="form-control form-control-sm">
+                           <option value="Uniforme">Uniforme de Oficina</option>
+                           <option value="Chaleco">Chaleco Institucional</option>
+                           <option value="EPP">EPP / Seguridad</option>
+                           <option value="Casco">Casco de Seguridad</option>
+                           <option value="Calzado">Calzado con Puntera</option>
+                           <option value="Merchandising">Polo / Merchandising</option>
+                        </select>
+                     </div>
+                     <div class="col-sm-5">
+                        <input type="text" id="txtDescArticulo" class="form-control form-control-sm" placeholder="Ej. Polo Camisero Azul Corporativo">
+                     </div>
+                  </div>
+                  <div class="form-group row">
+                     <label class="col-sm-3 col-form-label font-weight-bold">Talla / Cantidad:</label>
+                     <div class="col-sm-4">
+                        <select id="cboTallaArticulo" class="form-control form-control-sm">
+                           <option value="S">S</option>
+                           <option value="M" selected>M</option>
+                           <option value="L">L</option>
+                           <option value="XL">XL</option>
+                           <option value="XXL">XXL</option>
+                           <option value="38">38 (Calzado)</option>
+                           <option value="39">39 (Calzado)</option>
+                           <option value="40">40 (Calzado)</option>
+                           <option value="41">41 (Calzado)</option>
+                           <option value="42">42 (Calzado)</option>
+                           <option value="Estándar">Estándar</option>
+                        </select>
+                     </div>
+                     <div class="col-sm-5">
+                        <input type="number" id="txtCantidadArticulo" class="form-control form-control-sm" value="1" min="1" max="10">
+                     </div>
+                  </div>
+                  <div class="form-group row">
+                     <label class="col-sm-3 col-form-label">Fecha Entrega:</label>
+                     <div class="col-sm-4">
+                        <input type="date" id="txtFechaEntregaArticulo" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")">
+                     </div>
+                     <label class="col-sm-2 col-form-label text-right">Renovación:</label>
+                     <div class="col-sm-3">
+                        <input type="date" id="txtFechaRenovacionArticulo" class="form-control form-control-sm" value="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")">
+                     </div>
+                  </div>
+                  <div class="form-group row">
+                     <label class="col-sm-3 col-form-label">Observaciones:</label>
+                     <div class="col-sm-9">
+                        <textarea id="txtObsArticulo" class="form-control form-control-sm" rows="2" placeholder="Detalle adicional..."></textarea>
+                     </div>
+                  </div>
+               </form>
+            </div>
+            <div class="modal-footer py-2">
+               <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+               <button type="button" class="btn btn-primary btn-sm px-4" onclick="guardarUniformeOnClick()">
+                  <i class="fas fa-save mr-1"></i>Guardar Dotación
+               </button>
+            </div>
+         </div>
+      </div>
+   </div>
+</section>
+
 <script type="text/javascript">
+   var chartTop = null;
+   var chartTiers = null;
+   var chartEvol = null;
+   var chartSedes = null;
+   var colabTimer = null;
+
    $(document).ready(function () {
+      initGrid();
 
-      $("#bandejaGrid").jqGrid({
-         @GridHelper.DefaultProperties()
-         url: "@Url.Action("ListarBandeja", "EntregaCatalogo")",
-         postData: {
-            jsonModel: function () {
-               return JSON.stringify(modelToObject(
-                  [
-                     { name: "EntregaCatalogoDTO.Codigo", value: $('#Codigo').val() },
-                     { name: "EntregaCatalogoDTO.ProveedorDTO.NumeroDocumentoIdentidad", value: $('#NumeroDocumentoIdentidad').val() },
-                     { name: "EntregaCatalogoDTO.ProveedorDTO.RazonSocial", value: $('#RazonSocial').val() },
-                     { name: "EntregaCatalogoDTO.VendedorDTO.ProveedorDTO.RazonSocial", value: $('#Vendedor').val() },
-                     { name: "EntregaCatalogoDTO.EstadoCotizacionId", value: $('#EstadoCotizacionId').val() ||0, type:'int' },
-                     { name: "EntregaCatalogoDTO.FechaDesde", value: $('#FechaDesde').val(), type: 'date' },
-                     { name: "EntregaCatalogoDTO.FechaHasta", value: $('#FechaHasta').val(), type: 'date' }
-                  ]
-               ));
-            }
-         },
-         colNames: ['','Código', 'Fecha', 'Cliente','#Doc','Vendedor','Mon.','Anticipo','Total','','Estado',''],
-         colModel: [
-            { name: 'EntregaCatalogoId', hidden: true },
-            { name: "Codigo", width: 80 },
-            { name: "Fecha", width: 70, align: 'right', sorttype: 'date', datefmt: '@JavaScriptConstant.GRID_DATE_FORMAT' },
-            { name: "RazonSocial", width: 300 },
-            { name: "NumeroDocumentoIdentidad", width: 100 },
-            { name: "VendedorNombre", width: 250 },
-            { name: "Moneda", width: 50 },
-            { name: "MontoAnticipo", width: 100, align: 'right', formatter: 'number', sorttype: 'number' },
-            { name: "MontoTotal", width: 100, align: 'right', formatter: 'number', sorttype: 'number' },
-            { name: 'EstadoCotizacion', hidden: true },
-            { name: "EstadoCotizacionNombre", width: 200 },
-            { name: 'Estado', hidden: true },
-         ],
-         pager: "#bandejaPager",
-         onSelectRow: function (rowid) {
-            if (rowid == null || rowid == 0)
-               return;
-
-            $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
-            $("#menuBar").appMenu('disabledButton', { buttonId: 'consulta', disabled: false });
-
-            var row = $('#bandejaGrid').appGrid('getSelectedRow');
-            if (row.Estado !== '@EstadoConstante.ACTIVO')
-               return;
-
-         },
-         gridComplete: function () {
-            $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
-            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
-            $("#menuBar").appMenu('disabledButton', { buttonId: 'consulta', disabled: false });
-         },
-         @GridHelper.RowDeletedStyle("Estado",EstadoConstante.INACTIVO)
-         height: calculateGridHeight('bandejaContainer')
+      $("#FiltroTipoEntregaId, #FiltroEstadoEntregaId").change(function () {
+         consultarBandeja();
       });
 
-      $('#saldoListPopup').setDialog({
-         onShow: function (p) {
-            $(this).getView({
-               urlAction: '@Url.Action("SaldoListPopup", "ListaPrecio")',
-               container: 'saldoListPopupContent',
-               selModel: [
-                  { name: "Moneda", value: '@MonedaConstante.SOLES' },
-                  { name: "ListaPrecioId", type: 'firstElement' },
-               ],
-               showLoading: false,
-               hideLoading: false
-            });
-         },
-         onShown: function () {
-            $("#bandejaPopupGrid").appGrid('resizeGrid', 'bandejaPopupContainer');
-         }
-      });
-     
-   });      
-
-   function clearButtonOnClick() {
-      $('#app-search-input-group').find('input:text').val('');
-       $('#Vendedor').val('@Model.Vendedor');
-      $('#bandejaGrid').appGrid('reloadJSON');
-   }
-   $(function () {
-      $("#Codigo, #NumeroDocumentoIdentidad, #RazonSocial,#Vendedor,#EstadoCotizacionId").change(function () {
-         $('#bandejaGrid').appGrid('reloadJSON');
-      });
-      $("#Codigo").keydown(function (e) {
-         if (event.which == 13) {
-            if (!$.isNullOrEmpty($("#Codigo").val())) {
-               var valueFmt = padLeadingZeros($("#Codigo").val(), 7)
-               $("#Codigo").val(valueFmt);
-            }
-            event.preventDefault();
-            $('#bandejaGrid').appGrid('reloadJSON');
-         }
-      });
       $("#FechaDesde-ddiv, #FechaHasta-ddiv").on('change.datetimepicker', function () {
-         $('#bandejaGrid').appGrid('reloadJSON');
+         consultarBandeja();
       });
-      $("#FechaDesde, #FechaHasta").keydown(function (e) {
-         if (e.which == 13 || event.which == 13) {
+
+      $("#FiltroTexto, #FechaDesde, #FechaHasta").keydown(function (e) {
+         if (e.which === 13) {
             e.preventDefault();
-            $('#bandejaGrid').appGrid('reloadJSON');
+            consultarBandeja();
+         }
+      });
+
+      initMarketingDashboardControls();
+      restaurarLayoutMK();
+
+      $('a[data-toggle="pill"]').on('shown.bs.tab', function (e) {
+         if (e.target.id === 'pills-bandeja-tab') {
+            if ($.isFunction($('#bandejaGrid').appGrid)) {
+               $('#bandejaGrid').appGrid('resizeGrid', 'bandejaContainer');
+            }
+         } else if (e.target.id === 'pills-dashboard-tab') {
+            cargarGraficosGerenciales();
+            setTimeout(function () {
+               redimensionarGraficosMK();
+            }, 60);
          }
       });
    });
-   function menuBarOnClick(key) {
 
-      var row = $('#bandejaGrid').appGrid('getSelectedRow');
-
-      var excludeKeys = ['@MenuItemKey.NEW','consulta'];
-      if(excludeKeys.indexOf(key) == -1){
-         if ($.isEmpty(row)) {
-            msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("GEN_registro_seleccionado_requerido")');
-            return;
+   function initGrid() {
+      $("#bandejaGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         url: "@Url.Action("ListarBandeja", "EntregaCatalogo")",
+         mtype: "POST",
+         datatype: "json",
+         jsonReader: {
+            root: "rows",
+            page: "page",
+            total: "total",
+            records: "records",
+            repeatitems: false,
+            id: "id"
+         },
+         postData: {
+            jsonModel: function () {
+               return JSON.stringify({
+                  FechaDesde: $('#FechaDesde').val() || '',
+                  FechaHasta: $('#FechaHasta').val() || '',
+                  FiltroTexto: $('#FiltroTexto').val() || '',
+                  FiltroTipoEntregaId: parseInt($('#FiltroTipoEntregaId').val()) || 0,
+                  FiltroEstadoEntregaId: parseInt($('#FiltroEstadoEntregaId').val()) || 0
+               });
+            }
+         },
+         colNames: [
+            'ID', 'Acciones', 'Código', 'Fecha', 'Modalidad', 'Estado', 'Nivel / Tier',
+            'Cliente / Receptor', 'RUC / DNI', 'Vendedora', 'Cant.', 'Catálogos Entregados', 'Comprobante', 'Sede'
+         ],
+         colModel: [
+            { name: 'EntregaCatalogoId', index: 'EntregaCatalogoId', key: true, hidden: true },
+            { 
+               name: 'acciones', index: 'acciones', width: 95, sortable: false, align: 'center',
+               formatter: function (cellvalue, options, row) {
+                  var id = (row && (row.EntregaCatalogoId || row.id)) || (options.rowData && options.rowData.EntregaCatalogoId);
+                  var estadoId = (row && row.EstadoEntregaId) || (options.rowData && options.rowData.EstadoEntregaId);
+                  var html = '<div class="btn-group btn-group-sm">';
+                  html += '<button type="button" class="btn btn-xs btn-outline-primary" title="Descargar Cargo PDF" onclick="descargarCargoPdf(' + id + ')"><i class="fas fa-file-pdf"></i></button>';
+                  if (estadoId === 2) {
+                     html += '<button type="button" class="btn btn-xs btn-outline-success ml-1" title="Marcar como Entregado" onclick="marcarEntregado(' + id + ')"><i class="fas fa-check-circle"></i></button>';
+                  }
+                  html += '</div>';
+                  return html;
+               }
+            },
+            { 
+               name: 'Codigo', index: 'Codigo', width: 110, align: 'center',
+               formatter: function (val) {
+                  return '<strong class="text-primary">' + (val || '') + '</strong>';
+               }
+            },
+            { name: 'Fecha', index: 'Fecha', width: 105, align: 'center' },
+            { 
+               name: 'TipoEntregaNombre', index: 'TipoEntregaNombre', width: 130,
+               formatter: function (val, opt, row) {
+                  var tipoId = (row && row.TipoEntregaId) || (opt.rowData && opt.rowData.TipoEntregaId);
+                  var badgeClass = 'badge-info';
+                  if (tipoId === 1) badgeClass = 'badge-success';
+                  else if (tipoId === 2) badgeClass = 'badge-purple text-white';
+                  else if (tipoId === 3) badgeClass = 'badge-primary';
+                  return '<span class="badge ' + badgeClass + '">' + (val || '-') + '</span>';
+               }
+            },
+            { 
+               name: 'EstadoEntregaNombre', index: 'EstadoEntregaNombre', width: 115, align: 'center',
+               formatter: function (val, opt, row) {
+                  var badge = (row && row.EstadoBadge) || (opt.rowData && opt.rowData.EstadoBadge) || 'secondary';
+                  return '<span class="badge badge-' + badge + '">' + (val || '-') + '</span>';
+               }
+            },
+            { 
+               name: 'TierCliente', index: 'TierCliente', width: 95, align: 'center',
+               formatter: function (val, opt, row) {
+                  var tier = val || (row && row.TierCliente) || (opt.rowData && opt.rowData.TierCliente) || 'REGULAR';
+                  var badgeClass = 'badge-secondary';
+                  var inlineStyle = '';
+                  if (tier === 'PLATINO') {
+                     badgeClass = 'text-white';
+                     inlineStyle = ' style="background-color: #6f42c1; font-weight: 700;"';
+                  } else if (tier === 'ORO') {
+                     badgeClass = 'badge-warning text-dark';
+                     inlineStyle = ' style="font-weight: 700;"';
+                  } else if (tier === 'PLATA') {
+                     badgeClass = 'badge-info';
+                     inlineStyle = ' style="font-weight: 700;"';
+                  } else {
+                     badgeClass = 'badge-light border';
+                  }
+                  return '<span class="badge ' + badgeClass + '"' + inlineStyle + '><i class="fas fa-crown mr-1"></i>' + tier + '</span>';
+               }
+            },
+            { name: 'ClienteNombre', index: 'ClienteNombre', width: 220 },
+            { name: 'ClienteRucDni', index: 'ClienteRucDni', width: 100, align: 'center' },
+            { name: 'VendedoraNombre', index: 'VendedoraNombre', width: 140 },
+            { name: 'TotalUnidades', index: 'TotalUnidades', width: 60, align: 'right', formatter: 'integer' },
+            { name: 'ResumenCatalogos', index: 'ResumenCatalogos', width: 260 },
+            { name: 'Comprobante', index: 'Comprobante', width: 110, align: 'center' },
+            { name: 'SedeNombre', index: 'SedeNombre', width: 110 }
+         ],
+         sortname: 'Fecha',
+         sortorder: 'desc',
+         pager: '#bandejaPager',
+         viewrecords: true,
+         gridview: true,
+         shrinkToFit: false,
+         autowidth: true,
+         height: 'auto',
+         onSelectRow: function (rowid) {
+            if (rowid == null || rowid == 0) return;
+            $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
+         },
+         gridComplete: function () {
+            $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
+            if ($.isFunction($("#bandejaGrid").appGrid)) {
+               $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+            }
+         },
+         loadComplete: function (data) {
+            if (data && data.metrics) {
+               $('#kpiEntregadosMes').text(data.metrics.entregadosMes || 0);
+               $('#kpiPendientes').text(data.metrics.pendientes || 0);
+               $('#kpiVentas').text(data.metrics.ventasMes || 0);
+               $('#kpiObsequios').text(data.metrics.obsequiosMes || 0);
+            }
          }
+      });
+   }
+
+   function consultarBandeja() {
+      if ($.isFunction($('#bandejaGrid').appGrid)) {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      } else {
+         $("#bandejaGrid").jqGrid('setGridParam', { datatype: 'json' }).trigger("reloadGrid", [{ page: 1 }]);
       }
+   }
 
-      switch (key) {
+   function clearButtonOnClick() {
+      $('#FiltroTexto').val('');
+      $('#FiltroTipoEntregaId').val('');
+      $('#FiltroEstadoEntregaId').val('');
+      consultarBandeja();
+   }
 
-         case '@MenuItemKey.EDIT':
-            $(this).getView({
-               editAction: '@ViewModelEditAction.Edit',
-               buttonId: key,
-               viewModel: [
-                  { name: "CotizacionDTO.CotizacionId", value: row.CotizacionId, type: 'int' }
-               ],
-               urlAction: '@Url.Action("Editar", "Pedido")'
-            });
-            break;
-                    
-         case '@MenuItemKey.PREVIEW':
-            var reportParam = "cotizacionId=" + row.CotizacionId;
-                    
-            $(this).getReport({
-               buttonId: key,
-               urlAction: '@Url.Action("ReportTo", "Pedido")',
-               parameters: reportParam,
-               onFailMessage: '@SR.GetString("GEN_archivo_descarga_invalida")'
-            });
-            break;
-             
-         case 'consulta':
-            $('#saldoListPopup').showDialog();
-            break;
-      }
-      return true;
-   };
-   function generarFormato(buttonId, key, id){
+   function filtrarPendientes() {
+      $('#FiltroEstadoEntregaId').val('2');
+      consultarBandeja();
+   }
 
-      var basePrintUrl = '@Model.ServidorImpresion';
-      var dataUrl = '@Model.DataUrl';
+   function verTodos() {
+      $('#FiltroEstadoEntregaId').val('');
+      $('#FiltroTipoEntregaId').val('');
+      $('#FiltroTexto').val('');
+      consultarBandeja();
+   }
 
-      if($.isNullOrEmpty(basePrintUrl)){
-         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("AJX_servicio_impresion_no_configurado")');
+   function exportarExcelBandeja() {
+      var desde = $('#FechaDesde').val() || '';
+      var hasta = $('#FechaHasta').val() || '';
+      var filtro = $('#FiltroTexto').val() || '';
+      var tipoId = $('#FiltroTipoEntregaId').val() || '';
+      var estadoId = $('#FiltroEstadoEntregaId').val() || '';
+
+      var url = '@Url.Action("ExportarExcel", "EntregaCatalogo")' + 
+         '?fechaDesde=' + encodeURIComponent(desde) + 
+         '&fechaHasta=' + encodeURIComponent(hasta) + 
+         '&filtroTexto=' + encodeURIComponent(filtro) + 
+         '&tipoId=' + encodeURIComponent(tipoId) + 
+         '&estadoId=' + encodeURIComponent(estadoId);
+
+      window.location.href = url;
+   }
+
+   function menuBarOnClick(key) {
+      var action = typeof key === 'string' ? key : (key && key.action ? key.action : '');
+      if (action === '@MenuItemKey.NEW' || action === 'NEW' || action === 'New') {
+         abrirCrearEntrega();
          return;
       }
 
-      $("#menuBar").appMenu('disabledButton', { buttonId: buttonId, disabled: true });
+      var rowId = $("#bandejaGrid").jqGrid('getGridParam', 'selrow');
+      if (!rowId) {
+         toastr.warning("Seleccione una entrega de la grilla para continuar.");
+         return;
+      }
 
-      $("#FileId").val('');
-      try{
-         $.ajax({
-            type: "GET",
-            contentType: "application/json; charset=utf-8",
-            url: basePrintUrl + 'PrintDocument?key=' + key + '&id=' + id + '&dataUrl=' + dataUrl,
-            processData: false,
-            dataType: "jsonp",
-            jsonp: 'callback',
-            jsonpCallback: 'jsonpCallback',
-            beforeSend: function () {
-               $('#impresionPopup').showDialog();
-               $('#impresionPopupContent').showLoadingOverlay();
-            },
-            success: function (data) {
-               $('#impresionPopupContent').hideLoadingOverlay();
+      if (action === '@MenuItemKey.EDIT' || action === 'EDIT' || action === 'Edit') {
+         abrirEditarEntrega(rowId);
+      } else if (action === '@MenuItemKey.DELETE' || action === 'DELETE' || action === 'Delete') {
+         anularEntrega(rowId);
+      }
+   }
 
-               if(data === null)
-               {
-                  $('#impresionPopup').hideDialog();
-                  msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("GEN_reporte_sin_datos")');
-                  return;
+   function abrirCrearEntrega() {
+      $.ajax({
+         url: '@Url.Action("Crear", "EntregaCatalogo")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify({}),
+         success: function (html) {
+            $('#modalEntregaCatalogoContent').html(html);
+            $('#modalEntregaCatalogo').modal('show');
+         },
+         error: function (xhr) {
+            toastr.error("Error al cargar formulario: " + (xhr.statusText || ''));
+         }
+      });
+   }
+
+   function abrirEditarEntrega(id) {
+      $.ajax({
+         url: '@Url.Action("Editar", "EntregaCatalogo")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify({ EntregaCatalogoId: parseInt(id) }),
+         success: function (html) {
+            $('#modalEntregaCatalogoContent').html(html);
+            $('#modalEntregaCatalogo').modal('show');
+         },
+         error: function (xhr) {
+            toastr.error("Error al cargar entrega: " + (xhr.statusText || ''));
+         }
+      });
+   }
+
+   function descargarCargoPdf(id) {
+      if (!id) return;
+      var url = '@Url.Action("DescargarCargoPdf", "EntregaCatalogo")?id=' + id;
+      window.open(url, '_blank');
+   }
+
+   function marcarEntregado(id) {
+      if (!confirm("¿Desea cambiar el estado de esta entrega a 'ENTREGADO'? Se descargará el stock en Kardex.")) return;
+      $.ajax({
+         url: '@Url.Action("CambiarEstado", "EntregaCatalogo")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify({ EntregaCatalogoId: parseInt(id), EstadoEntregaId: 1 }),
+         success: function (res) {
+            if (res && res.success) {
+               toastr.success(res.message || "Entrega marcada como completada.");
+               consultarBandeja();
+               recargarClientesEspera();
+            } else {
+               toastr.error(res ? res.message : "Error al actualizar estado.");
+            }
+         },
+         error: function () {
+            toastr.error("Error de comunicación con el servidor.");
+         }
+      });
+   }
+
+   function anularEntrega(id) {
+      if (!confirm("¿Está seguro de anular este registro de entrega?")) return;
+      $.ajax({
+         url: '@Url.Action("CambiarEstado", "EntregaCatalogo")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify({ EntregaCatalogoId: parseInt(id), EstadoEntregaId: 3 }),
+         success: function (res) {
+            if (res && res.success) {
+               toastr.info("Registro de entrega anulado.");
+               consultarBandeja();
+            } else {
+               toastr.error(res ? res.message : "Error al anular.");
+            }
+         },
+         error: function () {
+            toastr.error("Error de comunicación con el servidor.");
+         }
+      });
+   }
+
+   // ==========================================
+   // FASE 3: CLIENTES EN ESPERA Y DASHBOARD
+   // ==========================================
+
+   function atenderClienteEspera(id) {
+      if (!confirm("¿Desea despachar el catálogo ahora? Se descargará de inmediato del inventario de Almacén.")) return;
+
+      $.ajax({
+         url: '@Url.Action("AtenderClienteEspera", "EntregaCatalogo")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify({ id: parseInt(id) }),
+         success: function (res) {
+            if (res && res.success) {
+               toastr.success(res.message);
+               recargarClientesEspera();
+               consultarBandeja();
+               if (confirm("¿Desea emitir o imprimir el Cargo Digital en PDF ahora?")) {
+                  descargarCargoPdf(id);
                }
+            } else {
+               toastr.error(res ? res.message : "Error al atender cliente.");
+            }
+         },
+         error: function () {
+            toastr.error("Error de conexión al procesar despacho.");
+         }
+      });
+   }
 
-               $('#printTextArea').val(data[1]);
-               $("#FileId").val(data[0]);
-               $("#menuBar").appMenu('disabledButton', { buttonId: buttonId, disabled: false });
+   function recargarClientesEspera() {
+      $.get('@Url.Action("ListarClientesEspera", "EntregaCatalogo")', function (res) {
+         if (res && res.success && res.data) {
+            $('#badgeCountEspera').text(res.data.length);
+            var $tbody = $('#tblBodyClientesEspera');
+            $tbody.empty();
+            if (res.data.length === 0) {
+               $tbody.append('<tr><td colspan="11" class="text-center text-muted py-4"><i class="fas fa-check-circle text-success mr-2 fa-2x"></i><div class="mt-2">No hay clientes en espera. Todos los pedidos han sido despachados oportunamente.</div></td></tr>');
+               return;
+            }
+            $.each(res.data, function (i, c) {
+               var row = '<tr>' +
+                  '<td class="text-center align-middle font-weight-bold text-primary">' + c.codigo + '</td>' +
+                  '<td class="text-center align-middle">' + c.fechaSolicitud + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge ' + (c.diasEnEspera > 5 ? 'badge-danger' : 'badge-warning') + '"><i class="fas fa-hourglass-half mr-1"></i>' + c.diasEnEspera + ' días</span></td>' +
+                  '<td class="align-middle font-weight-bold">' + c.clienteNombre + (c.observaciones ? '<div class="small text-muted font-italic">' + c.observaciones + '</div>' : '') + '</td>' +
+                  '<td class="text-center align-middle">' + c.clienteRucDni + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge ' + c.tierBadgeColor + ' font-weight-bold">' + c.tierCliente + '</span></td>' +
+                  '<td class="align-middle font-weight-bold text-dark">' + c.catalogoNombre + '</td>' +
+                  '<td class="text-center align-middle font-weight-bold">' + c.cantidadSolicitada + '</td>' +
+                  '<td class="text-center align-middle">' + (c.tieneStockDisponible ? '<span class="badge badge-success px-2 py-1 pulse-stock"><i class="fas fa-check-circle mr-1"></i>¡Stock: ' + c.stockActualAlmacen + '!</span>' : '<span class="badge badge-secondary px-2 py-1">Agotado (0)</span>') + '</td>' +
+                  '<td class="align-middle small">' + c.vendedoraNombre + '</td>' +
+                  '<td class="text-center align-middle"><div class="btn-group btn-group-sm">' +
+                     (c.tieneStockDisponible ? '<button type="button" class="btn btn-success btn-xs" onclick="atenderClienteEspera(' + c.entregaCatalogoId + ')"><i class="fas fa-check mr-1"></i>Despachar</button>' : '') +
+                     (c.clienteTelefono && c.clienteTelefono !== '-' ? '<a href="https://wa.me/51' + c.clienteTelefono.replace(/[^0-9]/g, '') + '?text=Hola%20' + encodeURIComponent(c.clienteNombre) + ',%20te%20saludamos%20de%20Distribuidora%20Arco.%20Te%20informamos%20que%20ya%20tenemos%20disponible%20tu%20cat%C3%A1logo%20' + encodeURIComponent(c.catalogoNombre) + '.%20%C2%A1Puedes%20pasar%20a%20recogerlo!" target="_blank" class="btn btn-outline-success btn-xs ml-1" title="Avisar por WhatsApp"><i class="fab fa-whatsapp"></i></a>' : '') +
+                  '</div></td>' +
+               '</tr>';
+               $tbody.append(row);
+            });
+         }
+      });
+   }
+
+      function getChartColors() {
+      var isDark = document.body.classList.contains('dark-mode');
+      return {
+         isDark: isDark,
+         textColor: isDark ? '#cbd5e1' : '#495057',
+         gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+         tooltipBg: isDark ? '#1e293b' : '#ffffff',
+         tooltipTitle: isDark ? '#f8f9fa' : '#212529',
+         tooltipBody: isDark ? '#cbd5e1' : '#495057',
+         tooltipBorder: isDark ? '#475569' : '#e2e8f0',
+         primaryBar: isDark ? '#38bdf8' : '#0d6efd',
+         tiersColors: isDark ? ['#c084fc', '#fb923c', '#38bdf8', '#94a3b8'] : ['#6f42c1', '#fd7e14', '#0dcaf0', '#6c757d'],
+         lineColor: isDark ? '#4ade80' : '#198754',
+         lineFill: isDark ? 'rgba(74, 222, 128, 0.15)' : 'rgba(25, 135, 84, 0.15)',
+         sedesColors: isDark ? ['#38bdf8', '#2dd4bf'] : ['#0d6efd', '#20c997']
+      };
+   }
+
+   function cargarGraficosGerenciales() {
+      if (typeof Chart === 'undefined') return;
+
+      var topLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TopCatalogosLabels));
+      var topData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TopCatalogosData));
+      var tierLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TierLabels));
+      var tierData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TierData));
+      var mesesLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.MesesLabels));
+      var mesesData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.MesesData));
+      var sedeLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SedeLabels));
+      var sedeData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SedeData));
+
+      var c = getChartColors();
+
+      // 1. Gráfico Top Catálogos (Barras horizontales)
+      if (document.getElementById('chartTopCatalogos')) {
+         if (chartTop) chartTop.destroy();
+         chartTop = new Chart(document.getElementById('chartTopCatalogos'), {
+            type: 'bar',
+            data: {
+               labels: topLabels.length ? topLabels : ['Pelíkano Sincro', 'Novopan Enchapados', 'Vesto Melamina', 'Masisa Acabados'],
+               datasets: [{
+                  label: 'Unidades Despachadas',
+                  data: topData.length ? topData : [18, 14, 11, 7],
+                  backgroundColor: c.primaryBar,
+                  borderRadius: 4
+               }]
             },
-            error: function (jqXHR, textStatus, errorThrown) {
-               $('#impresionPopup').hideDialog();
-               $('#impresionPopupContent').hideLoadingOverlay();
-               $("#menuBar").appMenu('disabledButton', { buttonId: buttonId, disabled: false });
-
-               switch(jqXHR.status){
-                  case 404:
-                     msgAlert(msgAlertTypeConstant.ERROR, '@SR.GetString("AJX_servicio_impresion_no_activo")');
-                     break;
-                  default:
-                     msgAlert(msgAlertTypeConstant.ERROR, textStatus);
-                     break;
+            options: {
+               indexAxis: 'y',
+               responsive: true,
+               maintainAspectRatio: false,
+               plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                     backgroundColor: c.tooltipBg,
+                     titleColor: c.tooltipTitle,
+                     bodyColor: c.tooltipBody,
+                     borderColor: c.tooltipBorder,
+                     borderWidth: 1
+                  }
+               },
+               scales: {
+                  x: {
+                     ticks: { color: c.textColor },
+                     grid: { color: c.gridColor }
+                  },
+                  y: {
+                     ticks: { color: c.textColor },
+                     grid: { color: c.gridColor }
+                  }
                }
             }
          });
-      } catch(exception){
-         $('#impresionPopup').hideDialog();
-         $('#impresionPopupContent').hideLoadingOverlay();
-         $("#menuBar").appMenu('disabledButton', { buttonId: buttonId, disabled: false });
       }
-   };
-   
+
+      // 2. Gráfico Tiers (Dona)
+      if (document.getElementById('chartTiers')) {
+         if (chartTiers) chartTiers.destroy();
+         chartTiers = new Chart(document.getElementById('chartTiers'), {
+            type: 'doughnut',
+            data: {
+               labels: tierLabels.length ? tierLabels : ['PLATINO', 'ORO', 'PLATA', 'REGULAR'],
+               datasets: [{
+                  data: tierData.length ? tierData : [12, 19, 8, 15],
+                  backgroundColor: c.tiersColors
+               }]
+            },
+            options: {
+               responsive: true,
+               maintainAspectRatio: false,
+               plugins: {
+                  legend: {
+                     position: 'bottom',
+                     labels: { color: c.textColor }
+                  },
+                  tooltip: {
+                     backgroundColor: c.tooltipBg,
+                     titleColor: c.tooltipTitle,
+                     bodyColor: c.tooltipBody,
+                     borderColor: c.tooltipBorder,
+                     borderWidth: 1
+                  }
+               }
+            }
+         });
+      }
+
+      // 3. Gráfico Evolución Mensual (Líneas/Área)
+      if (document.getElementById('chartEvolucion')) {
+         if (chartEvol) chartEvol.destroy();
+         chartEvol = new Chart(document.getElementById('chartEvolucion'), {
+            type: 'line',
+            data: {
+               labels: mesesLabels.length ? mesesLabels : ['Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'],
+               datasets: [{
+                  label: 'Catálogos Entregados',
+                  data: mesesData.length ? mesesData : [24, 31, 28, 42, 39, 45],
+                  borderColor: c.lineColor,
+                  backgroundColor: c.lineFill,
+                  fill: true,
+                  tension: 0.3
+               }]
+            },
+            options: {
+               responsive: true,
+               maintainAspectRatio: false,
+               plugins: {
+                  legend: {
+                     labels: { color: c.textColor }
+                  },
+                  tooltip: {
+                     backgroundColor: c.tooltipBg,
+                     titleColor: c.tooltipTitle,
+                     bodyColor: c.tooltipBody,
+                     borderColor: c.tooltipBorder,
+                     borderWidth: 1
+                  }
+               },
+               scales: {
+                  x: {
+                     ticks: { color: c.textColor },
+                     grid: { color: c.gridColor }
+                  },
+                  y: {
+                     ticks: { color: c.textColor },
+                     grid: { color: c.gridColor }
+                  }
+               }
+            }
+         });
+      }
+
+      // 4. Gráfico Sedes (Barras)
+      if (document.getElementById('chartSedes')) {
+         if (chartSedes) chartSedes.destroy();
+         chartSedes = new Chart(document.getElementById('chartSedes'), {
+            type: 'bar',
+            data: {
+               labels: sedeLabels.length ? sedeLabels : ['SEDE CENTRAL', 'SEDE ILO'],
+               datasets: [{
+                  label: 'Catálogos',
+                  data: sedeData.length ? sedeData : [68, 22],
+                  backgroundColor: c.sedesColors
+               }]
+            },
+            options: {
+               responsive: true,
+               maintainAspectRatio: false,
+               plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                     backgroundColor: c.tooltipBg,
+                     titleColor: c.tooltipTitle,
+                     bodyColor: c.tooltipBody,
+                     borderColor: c.tooltipBorder,
+                     borderWidth: 1
+                  }
+               },
+               scales: {
+                  x: {
+                     ticks: { color: c.textColor },
+                     grid: { color: c.gridColor }
+                  },
+                  y: {
+                     ticks: { color: c.textColor },
+                     grid: { color: c.gridColor }
+                  }
+               }
+            }
+         });
+      }
+   }
+
+   function redimensionarGraficosMK() {
+      try {
+         if (chartTop) chartTop.resize();
+         if (chartTiers) chartTiers.resize();
+         if (chartEvol) chartEvol.resize();
+         if (chartSedes) chartSedes.resize();
+      } catch (e) { }
+      window.dispatchEvent(new Event('resize'));
+   }
+
+   // ========================================================
+   // CONTROLES INTERACTIVOS Y DRAG & DROP DEL DASHBOARD MARKETING
+   // ========================================================
+
+   var draggedMKWidget = null;
+   var mkDropPlaceholder = null;
+   var draggedMKKpi = null;
+   var mkKpiPlaceholder = null;
+
+   function getOrCreateMKPlaceholder() {
+      if (!mkDropPlaceholder) {
+         mkDropPlaceholder = document.createElement('div');
+         mkDropPlaceholder.className = 'col-12 mb-3 dashboard-drop-placeholder';
+         mkDropPlaceholder.innerHTML = '<div class="placeholder-inner"><i class="fas fa-arrows-alt mr-2"></i>Soltar widget aqu&iacute;</div>';
+      }
+      return mkDropPlaceholder;
+   }
+
+   function getOrCreateMKKpiPlaceholder() {
+      if (!mkKpiPlaceholder) {
+         mkKpiPlaceholder = document.createElement('div');
+         mkKpiPlaceholder.className = 'col-xl-3 col-md-6 mb-3 kpi-drop-placeholder';
+         mkKpiPlaceholder.innerHTML = '<div class="kpi-placeholder-inner"><i class="fas fa-arrows-alt mr-1"></i><span>Soltar aqu&iacute;</span></div>';
+      }
+      return mkKpiPlaceholder;
+   }
+
+   function getDragAfterElementMK(container, y) {
+      var draggableElements = Array.prototype.slice.call(container.querySelectorAll('.dashboard-widget-col:not(.is-dragging)')).filter(function (child) {
+         return !child.classList.contains('d-none') && child.offsetParent !== null;
+      });
+      return draggableElements.reduce(function (closest, child) {
+         var box = child.getBoundingClientRect();
+         var offset = y - box.top - box.height / 2;
+         if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+         } else {
+            return closest;
+         }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+   }
+
+   function initMarketingDashboardControls() {
+      var zone = document.getElementById('dashboard-mk-widgets');
+      if (!zone) return;
+
+      // 1. Drag & Drop de Widgets
+      $(zone).on('mousedown', '.widget-drag-handle', function () {
+         var $col = $(this).closest('.dashboard-widget-col');
+         $col.attr('draggable', 'true');
+      });
+
+      $(zone).on('mouseup mouseleave', '.widget-drag-handle', function () {
+         var $col = $(this).closest('.dashboard-widget-col');
+         if (!draggedMKWidget) {
+            $col.removeAttr('draggable');
+         }
+      });
+
+      var widgetCols = zone.querySelectorAll('.dashboard-widget-col');
+      widgetCols.forEach(function (col) {
+         col.addEventListener('dragstart', function (e) {
+            var tag = (e.target.tagName || '').toLowerCase();
+            if (tag === 'select' || tag === 'input' || tag === 'button' || tag === 'a' || tag === 'option') {
+               e.preventDefault();
+               return false;
+            }
+            if ($(e.target).closest('select, input, button, a, .btn, .btn-group, .dropdown-menu').length > 0) {
+               e.preventDefault();
+               return false;
+            }
+
+            draggedMKWidget = col;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', $(col).attr('data-widget-id') || col.id);
+
+            setTimeout(function () {
+               $(col).addClass('is-dragging');
+               $(zone).addClass('drag-active');
+            }, 0);
+         });
+
+         col.addEventListener('dragend', function () {
+            $(col).removeAttr('draggable').removeClass('is-dragging');
+            $(zone).removeClass('drag-active');
+            if (mkDropPlaceholder && mkDropPlaceholder.parentNode) {
+               mkDropPlaceholder.parentNode.removeChild(mkDropPlaceholder);
+            }
+            draggedMKWidget = null;
+            guardarLayoutMK();
+            setTimeout(function () {
+               redimensionarGraficosMK();
+            }, 60);
+         });
+      });
+
+      zone.addEventListener('dragenter', function (e) {
+         if (!draggedMKWidget) return;
+         e.preventDefault();
+      });
+
+      zone.addEventListener('dragover', function (e) {
+         if (!draggedMKWidget) return;
+         e.preventDefault();
+         e.dataTransfer.dropEffect = 'move';
+
+         var placeholder = getOrCreateMKPlaceholder();
+         var afterElement = getDragAfterElementMK(zone, e.clientY);
+         if (!afterElement) {
+            zone.appendChild(placeholder);
+         } else {
+            zone.insertBefore(placeholder, afterElement);
+         }
+      });
+
+      zone.addEventListener('drop', function (e) {
+         if (!draggedMKWidget) return;
+         e.preventDefault();
+
+         var placeholder = getOrCreateMKPlaceholder();
+         if (placeholder && placeholder.parentNode === zone) {
+            zone.insertBefore(draggedMKWidget, placeholder);
+            placeholder.parentNode.removeChild(placeholder);
+         } else {
+            zone.appendChild(draggedMKWidget);
+         }
+
+         $(zone).removeClass('drag-active');
+         guardarLayoutMK();
+         setTimeout(function () {
+            redimensionarGraficosMK();
+         }, 80);
+      });
+
+      // 2. Drag & Drop de Tarjetas KPIs Directivos
+      var kpiRow = document.getElementById('row-mk-kpis');
+      if (kpiRow) {
+         var kpis = kpiRow.querySelectorAll('.kpi-draggable-card');
+         kpis.forEach(function (kpi) {
+            kpi.setAttribute('draggable', 'true');
+
+            kpi.addEventListener('dragstart', function (e) {
+               var tag = (e.target.tagName || '').toLowerCase();
+               if (tag === 'select' || tag === 'input' || tag === 'button' || tag === 'a') {
+                  e.preventDefault();
+                  return false;
+               }
+
+               draggedMKKpi = kpi;
+               var placeholder = getOrCreateMKKpiPlaceholder();
+               kpiRow.insertBefore(placeholder, kpi);
+
+               e.dataTransfer.effectAllowed = 'move';
+               e.dataTransfer.setData('text/plain', kpi.id);
+
+               setTimeout(function () {
+                  if (draggedMKKpi === kpi) {
+                     $(kpi).addClass('is-dragging');
+                  }
+               }, 0);
+            });
+
+            kpi.addEventListener('dragend', function () {
+               if (draggedMKKpi) {
+                  var placeholder = mkKpiPlaceholder;
+                  if (placeholder && placeholder.parentNode) {
+                     placeholder.parentNode.insertBefore(draggedMKKpi, placeholder);
+                     placeholder.parentNode.removeChild(placeholder);
+                  }
+                  $(draggedMKKpi).removeClass('is-dragging');
+                  draggedMKKpi = null;
+                  guardarLayoutMK();
+               }
+            });
+         });
+
+         kpiRow.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            if (!draggedMKKpi) return;
+
+            var placeholder = getOrCreateMKKpiPlaceholder();
+            var elUnder = document.elementFromPoint(e.clientX, e.clientY);
+            if (!elUnder) return;
+
+            var targetCard = elUnder.closest('.kpi-draggable-card:not(.is-dragging)');
+            if (targetCard && targetCard !== draggedMKKpi && targetCard !== placeholder) {
+               var rect = targetCard.getBoundingClientRect();
+               var relX = e.clientX - rect.left;
+               if (relX < rect.width * 0.5) {
+                  kpiRow.insertBefore(placeholder, targetCard);
+               } else {
+                  var next = targetCard.nextElementSibling;
+                  if (next) {
+                     kpiRow.insertBefore(placeholder, next);
+                  } else {
+                     kpiRow.appendChild(placeholder);
+                  }
+               }
+            }
+         });
+
+         kpiRow.addEventListener('drop', function (e) {
+            e.preventDefault();
+            if (draggedMKKpi) {
+               var placeholder = mkKpiPlaceholder;
+               if (placeholder && placeholder.parentNode) {
+                  placeholder.parentNode.insertBefore(draggedMKKpi, placeholder);
+                  placeholder.parentNode.removeChild(placeholder);
+               }
+               $(draggedMKKpi).removeClass('is-dragging');
+               draggedMKKpi = null;
+               guardarLayoutMK();
+            }
+         });
+      }
+
+      // 3. Ajuste de Ancho por Dropdown (.btn-mk-width)
+      $(document).on('click', '.btn-mk-width', function (e) {
+         e.preventDefault();
+         var width = $(this).data('width');
+         var $col = $(this).closest('.dashboard-widget-col');
+         if ($col.length && width) {
+            $col.removeClass('col-lg-12 col-lg-8 col-lg-7 col-lg-6 col-lg-5 col-lg-4').addClass('col-lg-' + width);
+            $col.attr('data-custom-width', width);
+            guardarLayoutMK();
+            setTimeout(function () {
+               redimensionarGraficosMK();
+            }, 60);
+            if (window.alertify) {
+               alertify.message('Ancho cambiado a ' + width + ' columnas');
+            } else if (window.toastr) {
+               toastr.info('Ancho cambiado a ' + width + ' columnas');
+            }
+         }
+      });
+
+      // 4. Ajuste de Altura por Dropdown (.btn-mk-height)
+      $(document).on('click', '.btn-mk-height', function (e) {
+         e.preventDefault();
+         var height = $(this).data('height');
+         var $col = $(this).closest('.dashboard-widget-col');
+         if ($col.length && height) {
+            var $content = $col.find('.mk-widget-content');
+            if ($content.length) {
+               $content.css({ 'height': height + 'px', 'max-height': height + 'px' });
+               $col.attr('data-custom-height', height);
+               guardarLayoutMK();
+               setTimeout(function () {
+                  redimensionarGraficosMK();
+               }, 60);
+               if (window.alertify) {
+                  alertify.message('Altura ajustada a ' + height + 'px');
+               } else if (window.toastr) {
+                  toastr.info('Altura ajustada a ' + height + 'px');
+               }
+            }
+         }
+      });
+
+      // 5. Redimensionamiento vertical arrastrable continuo (.dashboard-card-resize-bar)
+      $(document).on('mousedown', '.dashboard-card-resize-bar', function (e) {
+         e.preventDefault();
+         var $bar = $(this);
+         var $card = $bar.closest('.card');
+         var $col = $card.closest('.dashboard-widget-col');
+         var $target = $card.find('.mk-widget-content').first();
+         if (!$target.length) $target = $card.find('.card-body').first();
+         if (!$target.length) return;
+
+         var startY = e.clientY;
+         var startHeight = $target.outerHeight() || 280;
+
+         $bar.addClass('is-resizing');
+         $('body').css('cursor', 'ns-resize');
+
+         function onMouseMove(moveEvt) {
+            var deltaY = moveEvt.clientY - startY;
+            var newH = Math.max(150, Math.min(800, startHeight + deltaY));
+            $target.css({ 'height': newH + 'px', 'max-height': newH + 'px' });
+            $col.attr('data-custom-height', newH);
+            window.dispatchEvent(new Event('resize'));
+         }
+
+         function onMouseUp() {
+            $(document).off('mousemove', onMouseMove);
+            $(document).off('mouseup', onMouseUp);
+            $bar.removeClass('is-resizing');
+            $('body').css('cursor', '');
+            guardarLayoutMK();
+            setTimeout(function () {
+               redimensionarGraficosMK();
+            }, 60);
+         }
+
+         $(document).on('mousemove', onMouseMove);
+         $(document).on('mouseup', onMouseUp);
+      });
+
+      // 6. Restablecer Diseño Predeterminado
+      $(document).on('click', '#btn-restablecer-mk-layout', function (e) {
+         e.preventDefault();
+         var resetear = function () {
+            localStorage.removeItem('mk_dashboard_layout');
+
+            // Restablecer anchos y alturas predeterminadas
+            $('#dashboard-mk-widgets .dashboard-widget-col').each(function () {
+               var defW = $(this).attr('data-default-width') || 6;
+               var defH = $(this).attr('data-default-height') || 280;
+               $(this).removeClass('col-lg-12 col-lg-8 col-lg-7 col-lg-6 col-lg-5 col-lg-4').addClass('col-lg-' + defW);
+               $(this).removeAttr('data-custom-width').removeAttr('data-custom-height');
+               $(this).find('.mk-widget-content').css({ 'height': defH + 'px', 'max-height': defH + 'px' });
+            });
+
+            // Reordenar widgets por defecto
+            var defOrder = ['mk-widget-top-catalogos', 'mk-widget-tiers', 'mk-widget-evolucion', 'mk-widget-sedes', 'mk-widget-semaforo'];
+            var $zone = $('#dashboard-mk-widgets');
+            defOrder.forEach(function (wId) {
+               var $w = $('[data-widget-id="' + wId + '"]');
+               if ($w.length) $zone.append($w);
+            });
+
+            // Reordenar KPIs por defecto
+            var defKpis = ['mk-kpi-inversion', 'mk-kpi-fidelizacion', 'mk-kpi-stock', 'mk-kpi-despachos'];
+            var $kRow = $('#row-mk-kpis');
+            defKpis.forEach(function (kId) {
+               var $k = $('#' + kId);
+               if ($k.length) $kRow.append($k);
+            });
+
+            cargarGraficosGerenciales();
+            setTimeout(function () {
+               redimensionarGraficosMK();
+            }, 80);
+
+            if (window.alertify) {
+               alertify.success('Dise&ntilde;o del dashboard restablecido');
+            } else if (window.toastr) {
+               toastr.success('Dise&ntilde;o del dashboard restablecido');
+            }
+         };
+
+         if (window.Swal) {
+            Swal.fire({
+               title: '\u00bfRestablecer dise\u00f1o?',
+               text: 'Se restablecer\u00e1 la ubicaci\u00f3n, orden y tama\u00f1os predeterminados de todos los widgets del dashboard de Marketing.',
+               icon: 'question',
+               showCancelButton: true,
+               confirmButtonColor: '#0d6efd',
+               cancelButtonColor: '#64748b',
+               confirmButtonText: '<i class="fas fa-undo-alt mr-1"></i> S\u00ed, restablecer',
+               cancelButtonText: 'Cancelar'
+            }).then(function (result) {
+               if (result.isConfirmed) {
+                  resetear();
+               }
+            });
+         } else if (confirm('\u00bfDeseas restablecer el dise\u00f1o y tama\u00f1os predeterminados del dashboard de Marketing?')) {
+            resetear();
+         }
+      });
+
+      // 7. Eventos de colapsar / maximizar widgets de AdminLTE
+      $(document).on('expanded.lte.cardwidget collapsed.lte.cardwidget maximized.lte.cardwidget minimized.lte.cardwidget', function () {
+         setTimeout(function () {
+            redimensionarGraficosMK();
+         }, 120);
+      });
+
+      // 8. Observador de cambios en modo oscuro (Dark Mode en vivo)
+      if (window.MutationObserver) {
+         var darkObserver = new MutationObserver(function (mutations) {
+            mutations.forEach(function (m) {
+               if (m.attributeName === 'class') {
+                  if ($('#pills-dashboard').hasClass('active') || $('#pills-dashboard').hasClass('show')) {
+                     cargarGraficosGerenciales();
+                  }
+               }
+            });
+         });
+         darkObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      }
+   }
+
+   function guardarLayoutMK() {
+      try {
+         var layout = {
+            widgets: [],
+            widths: {},
+            heights: {},
+            kpis: []
+         };
+         $('#dashboard-mk-widgets .dashboard-widget-col').each(function () {
+            var wId = $(this).attr('data-widget-id');
+            if (wId) {
+               layout.widgets.push(wId);
+               var customW = $(this).attr('data-custom-width');
+               if (customW) layout.widths[wId] = customW;
+               var customH = $(this).attr('data-custom-height');
+               if (customH) layout.heights[wId] = customH;
+            }
+         });
+         $('#row-mk-kpis .kpi-draggable-card').each(function () {
+            var kId = $(this).attr('data-kpi-id');
+            if (kId) layout.kpis.push(kId);
+         });
+         localStorage.setItem('mk_dashboard_layout', JSON.stringify(layout));
+      } catch (e) {
+         console.warn('Error guardando layout de marketing:', e);
+      }
+   }
+
+   function restaurarLayoutMK() {
+      try {
+         var raw = localStorage.getItem('mk_dashboard_layout');
+         if (!raw) return;
+         var layout = JSON.parse(raw);
+         if (!layout) return;
+
+         // 1. Restaurar orden de KPIs
+         if (layout.kpis && layout.kpis.length > 0) {
+            var $kpiRow = $('#row-mk-kpis');
+            layout.kpis.forEach(function (kId) {
+               var $el = $('#' + kId);
+               if ($el.length) $kpiRow.append($el);
+            });
+         }
+
+         // 2. Restaurar orden de Widgets
+         if (layout.widgets && layout.widgets.length > 0) {
+            var $zone = $('#dashboard-mk-widgets');
+            layout.widgets.forEach(function (wId) {
+               var $w = $('[data-widget-id="' + wId + '"]');
+               if ($w.length) {
+                  $zone.append($w);
+               }
+            });
+         }
+
+         // 3. Restaurar anchos personalizados
+         if (layout.widths) {
+            for (var wId in layout.widths) {
+               var w = layout.widths[wId];
+               var $w = $('[data-widget-id="' + wId + '"]');
+               if ($w.length && w) {
+                  $w.removeClass('col-lg-12 col-lg-8 col-lg-7 col-lg-6 col-lg-5 col-lg-4').addClass('col-lg-' + w);
+                  $w.attr('data-custom-width', w);
+               }
+            }
+         }
+
+         // 4. Restaurar alturas personalizadas
+         if (layout.heights) {
+            for (var wId in layout.heights) {
+               var h = layout.heights[wId];
+               var $w = $('[data-widget-id="' + wId + '"]');
+               if ($w.length && h) {
+                  $w.find('.mk-widget-content').css({ 'height': h + 'px', 'max-height': h + 'px' });
+                  $w.attr('data-custom-height', h);
+               }
+            }
+         }
+      } catch (e) {
+         console.warn('Error restaurando layout de marketing:', e);
+      }
+   }
+// ==========================================
+   // FASE 4: UNIFORMES Y EPPS
+   // ==========================================
+
+   function abrirModalUniforme() {
+      $('#frmUniforme')[0].reset();
+      $('#txtColaboradorPersonalId').val('');
+      $('#modalUniforme').modal('show');
+   }
+
+   function buscarColaboradorDebounce() {
+      clearTimeout(colabTimer);
+      var term = $('#txtColaboradorNombre').val();
+      if (!term || term.length < 2) {
+         $('#colaboradorSearchResults').hide().empty();
+         return;
+      }
+      colabTimer = setTimeout(function () {
+         $.get('@Url.Action("BuscarColaboradores", "EntregaCatalogo")', { term: term }, function (data) {
+            var $box = $('#colaboradorSearchResults');
+            $box.empty();
+            if (data && data.length > 0) {
+               $.each(data, function (i, p) {
+                  var $item = $('<a href="javascript:void(0)" class="list-group-item list-group-item-action py-1 px-2 small"></a>');
+                  $item.html('<strong>' + p.nombre + '</strong> ' + (p.doc ? '<span class="badge badge-light border ml-1">' + p.doc + '</span>' : ''));
+                  $item.on('click', function () {
+                     $('#txtColaboradorPersonalId').val(p.id);
+                     $('#txtColaboradorNombre').val(p.nombre);
+                     $('#txtColaboradorDoc').val(p.doc);
+                     $box.hide().empty();
+                  });
+                  $box.append($item);
+               });
+               $box.show();
+            } else {
+               $box.hide();
+            }
+         });
+      }, 250);
+   }
+
+   $(document).on('click', function (e) {
+      if (!$(e.target).closest('#txtColaboradorNombre, #colaboradorSearchResults').length) {
+         $('#colaboradorSearchResults').hide();
+      }
+   });
+
+   function guardarUniformeOnClick() {
+      var colab = $('#txtColaboradorNombre').val().trim();
+      var desc = $('#txtDescArticulo').val().trim();
+      if (!colab) {
+         toastr.error("Por favor ingrese el nombre del colaborador.");
+         $('#txtColaboradorNombre').focus();
+         return;
+      }
+      if (!desc) {
+         toastr.error("Por favor ingrese la descripción del uniforme o EPP.");
+         $('#txtDescArticulo').focus();
+         return;
+      }
+
+      var postData = {
+         PersonalId: parseInt($('#txtColaboradorPersonalId').val()) || null,
+         ColaboradorNombre: colab,
+         ColaboradorDoc: $('#txtColaboradorDoc').val().trim(),
+         Cargo: $('#txtColaboradorCargo').val().trim(),
+         TipoArticulo: $('#cboTipoArticulo').val(),
+         DescripcionArticulo: desc,
+         Talla: $('#cboTallaArticulo').val(),
+         Cantidad: parseInt($('#txtCantidadArticulo').val()) || 1,
+         FechaEntrega: $('#txtFechaEntregaArticulo').val(),
+         FechaRenovacion: $('#txtFechaRenovacionArticulo').val(),
+         Observaciones: $('#txtObsArticulo').val().trim()
+      };
+
+      $.ajax({
+         url: '@Url.Action("GuardarUniforme", "EntregaCatalogo")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify(postData),
+         success: function (res) {
+            if (res && res.success) {
+               toastr.success(res.message || "Entrega de uniforme registrada.");
+               $('#modalUniforme').modal('hide');
+               recargarUniformes();
+            } else {
+               toastr.error(res ? res.message : "Error al registrar uniforme.");
+            }
+         },
+         error: function () {
+            toastr.error("Error al comunicarse con el servidor.");
+         }
+      });
+   }
+
+   function recargarUniformes() {
+      $.get('@Url.Action("ListarUniformes", "EntregaCatalogo")', function (res) {
+         if (res && res.success && res.data) {
+            var $tbody = $('#tblBodyUniformes');
+            $tbody.empty();
+            if (res.data.length === 0) {
+               $tbody.append('<tr><td colspan="11" class="text-center text-muted py-4">No hay registros de uniformes o EPPs entregados.</td></tr>');
+               return;
+            }
+            $.each(res.data, function (i, u) {
+               var row = '<tr>' +
+                  '<td class="text-center align-middle font-weight-bold text-primary">' + u.codigo + '</td>' +
+                  '<td class="align-middle font-weight-bold">' + u.colaboradorNombre + '</td>' +
+                  '<td class="text-center align-middle">' + u.colaboradorDoc + '</td>' +
+                  '<td class="align-middle small">' + u.cargo + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge badge-light border font-weight-bold">' + u.tipoArticulo + '</span></td>' +
+                  '<td class="align-middle font-weight-bold text-dark">' + u.descripcionArticulo + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge badge-secondary px-2">' + u.talla + '</span></td>' +
+                  '<td class="text-center align-middle font-weight-bold">' + u.cantidad + '</td>' +
+                  '<td class="text-center align-middle">' + u.fechaEntrega + '</td>' +
+                  '<td class="text-center align-middle">' + u.fechaRenovacion + '</td>' +
+                  '<td class="text-center align-middle">' + 
+                     (u.requiereRenovacion ? '<span class="badge badge-warning text-dark font-weight-bold pulse-stock"><i class="fas fa-bell mr-1"></i>Renovar (' + u.diasParaRenovacion + ' d.)</span>' : '<span class="badge badge-success font-weight-bold"><i class="fas fa-check mr-1"></i>Vigente</span>') +
+                  '</td>' +
+               '</tr>';
+               $tbody.append(row);
+            });
+         }
+      });
+   }
 </script>

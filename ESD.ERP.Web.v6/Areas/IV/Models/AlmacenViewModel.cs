@@ -1,4 +1,4 @@
-﻿using ESD.Core.Web;
+using ESD.Core.Web;
 using ESD.ERP.DTO;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Collections.Generic;
@@ -23,6 +23,7 @@ namespace ESD.ERP.Web.Areas.IV.Models
       public List<SelectListItem> ProvinciaList { get; set; }
       public List<SelectListItem> DistritoList { get; set; }
       public List<SelectListItem> TransaccionAlmacenList { get; set; }
+      public List<SelectListItem> EsVentaList { get; set; }
       public string DepartamentoId { get; set; }
       public string ProvinciaId { get; set; }
       public string TransaccionAlmacenString { get; set; }

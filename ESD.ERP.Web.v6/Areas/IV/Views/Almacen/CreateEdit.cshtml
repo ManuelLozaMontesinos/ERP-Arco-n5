@@ -1,4 +1,4 @@
-﻿@using ESD.Core;
+@using ESD.Core;
 @using ESD.Core.Web;
 @using ESD.ERP.Common;
 @using ESD.Core.Service.DTO;
@@ -62,7 +62,8 @@
                                     col-label-position="col-lg-1"></esd-dropdownlist>
                </div>
                <div class="form-group row">
-                  <esd-checkbox for="@Model.AlmacenDTO.EsVenta" col-position="offset-lg-2 col-lg-2" label="Es de Ventas"></esd-checkbox>
+                  <esd-dropdownlist id="EsVenta" for="@Model.EsVentaList" selected-value="@Model.AlmacenDTO.EsVenta" col-position="col-lg-3" label="Es Venta"
+                                    col-label-position="col-lg-2"></esd-dropdownlist>
                </div>
                <div class="form-group row">
                   <esd-textbox for="@Model.AlmacenDTO.CodigoSunat" col-position="col-lg-2" label="Codigo SUNAT" col-label-position="col-lg-2"
@@ -87,6 +88,9 @@
          </li>
          <li class="nav-item">
             <a class="nav-link" href="#documentoTab" role="tab" data-toggle="tab">Series</a>
+         </li>
+         <li class="nav-item">
+            <a class="nav-link" href="#usuariosTab" role="tab" data-toggle="tab">Usuarios Autorizados</a>
          </li>
       </ul>
       <div class="tab-content">
@@ -123,6 +127,47 @@
             <div id="documentoContainer">
                <table id="documentoGrid"></table>
                <div id="documentoPager"></div>
+            </div>
+         </div>
+         <div class="tab-pane" id="usuariosTab" role="tabpanel">
+            <div class="p-2">
+               <div class="alert alert-info py-2 px-3 mb-2" style="font-size: 12px;">
+                  <strong>Control de Acceso (Almacenes Internos):</strong> Asigne aquí los usuarios responsables que podrán ver, consultar saldo y registrar movimientos sobre este almacén. Los usuarios administradores tienen acceso total.
+               </div>
+               <div id="usuariosSaveHint" class="text-warning mb-2" style="display:none; font-size: 12px;">
+                  Guarde primero los datos generales del almacén para habilitar la asignación de usuarios.
+               </div>
+               <div class="row align-items-end mb-3">
+                  <div class="col-md-7">
+                     <label class="mb-1" style="font-size: 12px;">Usuario Disponible</label>
+                     <select id="UsuarioDisponibleId" class="form-control form-control-sm">
+                        <option value="">(Seleccione un usuario)</option>
+                     </select>
+                  </div>
+                  <div class="col-md-3">
+                     <button type="button" id="btnAgregarUsuarioAlmacen" class="btn btn-primary btn-sm" onclick="agregarUsuarioAlmacen()">
+                        <i class="fas fa-user-plus"></i> Autorizar Usuario
+                     </button>
+                  </div>
+               </div>
+               <div class="table-responsive">
+                  <table class="table table-sm table-bordered table-hover mb-0" style="font-size: 12px;">
+                     <thead>
+                        <tr>
+                           <th style="width: 140px;">Usuario</th>
+                           <th>Nombre Completo</th>
+                           <th>Roles</th>
+                           <th style="width: 110px;">Asignado</th>
+                           <th style="width: 90px;" class="text-center">Acción</th>
+                        </tr>
+                     </thead>
+                     <tbody id="tbodyUsuariosAlmacen">
+                        <tr>
+                           <td colspan="5" class="text-center text-muted">Cargando...</td>
+                        </tr>
+                     </tbody>
+                  </table>
+               </div>
             </div>
          </div>
       </div>
@@ -315,8 +360,13 @@
                $('#documentoGrid').jqGrid('setGridHeight', calculateGridHeight('documentoContainer'));
                break;
 
+            case '#usuariosTab':
+               cargarUsuariosAlmacen();
+               break;
+
          }
       })
+      cargarUsuariosAlmacen();
    });
    function departamentoIdOnChange() {
 
@@ -408,6 +458,8 @@
          return false;
       if (!$('#DistritoId').validateNumeric('@SR.GetString("MG_distrito_seleccion_requerida")'))
          return false;
+      if (!$('#EsVenta').validateString('Seleccione una opción para Es Venta.'))
+         return false;
 
       $(this).saveView({
          viewModel: [
@@ -428,7 +480,7 @@
             { name: "AlmacenDTO.TipoZonaId", value: $('#TipoZonaId').val(), type: 'int' },
             { name: "AlmacenDTO.NombreZona", value: $('#NombreZona').val() },
             { name: "AlmacenDTO.DistritoId", value: $('#DistritoId').val(), type: 'int' },
-            { name: "AlmacenDTO.EsVenta", value: $('#EsVenta').prop('checked') ? '@SiNoConstante.S' : '@SiNoConstante.N' },
+            { name: "AlmacenDTO.EsVenta", value: $('#EsVenta').val() },
             { name: "AlmacenDTO.CodigoSunat", value: $('#CodigoSunat').val() },
             { name: "AlmacenDTO.ServidorImpresion", value: $('#ServidorImpresion').val(), textCase:'none' }
          ],
@@ -442,6 +494,7 @@
                $("#AlmacenId").val(response.data.Id);
                $('#EmpresaSedeId').prop('disabled', true);
                $("#transaccionGrid").appGrid('reloadJSON');
+               cargarUsuariosAlmacen();
                ViewModelState.setValue('EditAction', @((int)ViewModelEditAction.Edit))
 
             } else {
@@ -710,5 +763,111 @@
          $('#' + key).appMenu('disabled');
       else
          $('#' + key).appMenu('editMenu', { gridName: gridName, isEditableGrid: true });
+   }
+   function cargarUsuariosAlmacen() {
+      var almacenId = parseInt($('#AlmacenId').val() || '0', 10);
+      var tbody = $('#tbodyUsuariosAlmacen');
+      var ddl = $('#UsuarioDisponibleId');
+
+      if (!almacenId || almacenId <= 0) {
+         $('#usuariosSaveHint').show();
+         $('#btnAgregarUsuarioAlmacen').prop('disabled', true);
+         ddl.prop('disabled', true).html('<option value="">(Guarde primero el almacén)</option>');
+         tbody.html('<tr><td colspan="5" class="text-center text-muted">Guarde el almacén para asignar usuarios autorizados.</td></tr>');
+         return;
+      }
+
+      $('#usuariosSaveHint').hide();
+      $('#btnAgregarUsuarioAlmacen').prop('disabled', false);
+      ddl.prop('disabled', false);
+
+      $.ajax({
+         url: '@Url.Action("ListarUsuariosAlmacen", "Almacen")',
+         type: 'POST',
+         contentType: 'application/json',
+         data: JSON.stringify({ AlmacenId: almacenId }),
+         success: function (response) {
+            if (!response.success) {
+               msgAlert(msgAlertTypeConstant.INFORMATION, response.message || 'No se pudo cargar los usuarios.');
+               return;
+            }
+            var data = response.data || {};
+            var disponibles = data.disponibles || [];
+            var asignados = data.asignados || [];
+
+            var optHtml = '<option value="">(Seleccione un usuario)</option>';
+            for (var i = 0; i < disponibles.length; i++) {
+               var u = disponibles[i];
+               optHtml += '<option value="' + u.usuarioId + '">' + escapeHtml(u.usuarioLogon + ' - ' + u.nombreCompleto + ' (' + u.roles + ')') + '</option>';
+            }
+            ddl.html(optHtml);
+
+            if (asignados.length === 0) {
+               tbody.html('<tr><td colspan="5" class="text-center text-muted">Sin usuarios asignados específicamente.</td></tr>');
+               return;
+            }
+
+            var rowsHtml = '';
+            for (var j = 0; j < asignados.length; j++) {
+               var a = asignados[j];
+               rowsHtml += '<tr>' +
+                  '<td><strong>' + escapeHtml(a.usuarioLogon) + '</strong></td>' +
+                  '<td>' + escapeHtml(a.nombreCompleto) + '</td>' +
+                  '<td>' + escapeHtml(a.roles) + '</td>' +
+                  '<td>' + escapeHtml(a.fechaCreacion) + '</td>' +
+                  '<td class="text-center">' +
+                     '<button type="button" class="btn btn-danger btn-xs" onclick="removerUsuarioAlmacen(' + a.usuarioId + ')" title="Retirar acceso">' +
+                        '<i class="fas fa-trash"></i>' +
+                     '</button>' +
+                  '</td>' +
+               '</tr>';
+            }
+            tbody.html(rowsHtml);
+         }
+      });
+   }
+   function agregarUsuarioAlmacen() {
+      var almacenId = parseInt($('#AlmacenId').val() || '0', 10);
+      var usuarioId = parseInt($('#UsuarioDisponibleId').val() || '0', 10);
+      if (!almacenId || !usuarioId) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, 'Seleccione un usuario para autorizar.');
+         return;
+      }
+      $.ajax({
+         url: '@Url.Action("AsignarUsuarioAlmacen", "Almacen")',
+         type: 'POST',
+         contentType: 'application/json',
+         data: JSON.stringify({ AlmacenId: almacenId, UsuarioId: usuarioId }),
+         success: function (response) {
+            if (response.success) {
+               msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+               cargarUsuariosAlmacen();
+            } else {
+               msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+            }
+         }
+      });
+   }
+   function removerUsuarioAlmacen(usuarioId) {
+      var almacenId = parseInt($('#AlmacenId').val() || '0', 10);
+      if (!almacenId || !usuarioId) return;
+      $.ajax({
+         url: '@Url.Action("RemoverUsuarioAlmacen", "Almacen")',
+         type: 'POST',
+         contentType: 'application/json',
+         data: JSON.stringify({ AlmacenId: almacenId, UsuarioId: usuarioId }),
+         success: function (response) {
+            if (response.success) {
+               msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+               cargarUsuariosAlmacen();
+            } else {
+               msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+            }
+         }
+      });
+   }
+   function escapeHtml(text) {
+      if (!text) return '';
+      return $('<div/>').text(text).html();
    }
 </script>

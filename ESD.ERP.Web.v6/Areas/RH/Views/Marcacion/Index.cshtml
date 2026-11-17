@@ -1,9 +1,9 @@
-﻿@using ESD.Core;
+@model ESD.ERP.Web.Areas.RH.Models.MarcacionViewModel
+@using ESD.Core;
 @using ESD.Core.Web;
 @using ESD.Core.Web.JS;
 @using ESD.ERP.Common;
 @using ESD.ERP.Web.Infrastructure;
-@model ESD.ERP.Web.Areas.RH.Models.MarcacionViewModel
 <esd-menubar id="menuBar" Title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
 <section id="app-content" class="content">
    <div id="app-search-card" class="card">
@@ -52,6 +52,9 @@
       </div>
    </div>
 </section>
+<esd-dialog id="importarEditPopup" title="Importar Marcaciones Biométricas (.xls / .xlsx)" onclick="importarEditPopupOnClick" size="Large">
+   <div id="importarEditPopupContent"></div>
+</esd-dialog>
 <esd-dialog id="sincronizarEditPopup" title="Sincronizar Marcaciones" onclick="sincronizarEditPopupOnClick">
    <div id="sincronizarEditPopupContent"></div>
 </esd-dialog>
@@ -135,6 +138,16 @@
          height: calculateGridHeight('bandejaContainer')
       });
 
+      $('#importarEditPopup').setDialog({
+         onShow: function (p) {
+            $(this).getView({
+               urlAction: '@Url.Action("ImportarEditPopup", "Marcacion")',
+               container: 'importarEditPopupContent',
+               showLoading: false,
+               hideLoading: false
+            });
+         }
+      });
       $('#sincronizarEditPopup').setDialog({
          onShow: function (p) {
 
@@ -221,6 +234,10 @@
    function menuBarOnClick(key) {
 
       switch (key) {
+         case 'importar':
+            $('#importarEditPopup').showDialog({ editAction: '@ViewModelEditAction.Edit' });
+            break;
+
          case 'sincronizar':
             $('#sincronizarEditPopup').showDialog({ editAction : '@ViewModelEditAction.Edit'});
             break;
@@ -230,6 +247,46 @@
             break;
       }
       return true;
+   };
+   function importarEditPopupOnClick() {
+      if (!mp_validarArchivoImportar())
+         return false;
+
+      var fileInput = document.getElementById('mp-ArchivoExcel');
+      var formData = new FormData();
+      formData.append('archivo', fileInput.files[0]);
+      formData.append('cid', '@Model.ViewModelState.CID');
+
+      $('#mp-import-loading').removeClass('d-none');
+      $('#mp-import-resultado').addClass('d-none');
+
+      $.ajax({
+         url: '@Url.Action("ImportarMarcaciones", "Marcacion")',
+         type: 'POST',
+         data: formData,
+         contentType: false,
+         processData: false,
+         success: function (response) {
+            $('#mp-import-loading').addClass('d-none');
+            if (response.success) {
+               msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+               if (response.fechaDesde && response.fechaHasta) {
+                  $('#FechaDesde').val(response.fechaDesde);
+                  $('#FechaHasta').val(response.fechaHasta);
+               }
+               $('#bandejaGrid').appGrid('reloadJSON');
+               $('#importarEditPopup').hideDialog();
+            } else {
+               msgAlert(msgAlertTypeConstant.ERROR, response.message);
+            }
+         },
+         error: function (xhr, status, error) {
+            $('#mp-import-loading').addClass('d-none');
+            msgAlert(msgAlertTypeConstant.ERROR, 'Error de comunicación: ' + error);
+         }
+      });
+
+      return false;
    };
    function sincronizarEditPopupOnClick() {
       if (!mp_validarDatos())
@@ -257,8 +314,9 @@
       if (!mp_validarDatos())
          return false;
 
-      var reportParam = "fechaDesde=" + $("#FechaDesde").val()
-         + "&fechaHasta=" + $("#FechaHasta").val();
+      var fechaD = $('#mp-FechaDesde').val() || $('#FechaDesde').val();
+      var fechaH = $('#mp-FechaHasta').val() || $('#FechaHasta').val();
+      var reportParam = "fechaDesde=" + fechaD + "&fechaHasta=" + fechaH;
 
       $(this).getReport({
          buttonId: 'dataxls',

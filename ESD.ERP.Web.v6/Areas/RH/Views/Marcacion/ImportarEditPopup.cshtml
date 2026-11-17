@@ -1,0 +1,64 @@
+@model ESD.ERP.Web.Areas.RH.Models.MarcacionViewModel
+@using ESD.ERP.Web.Infrastructure;
+<div id="mp-import-panel">
+   <div class="card mb-2">
+      <div class="card-body py-2">
+         <div class="alert alert-info py-2 px-3 mb-2" style="font-size: 0.88rem;">
+            <i class="fas fa-info-circle mr-1"></i>
+            <strong>Importador Inteligente de Marcaciones:</strong><br />
+            Seleccione el archivo exportado por el sistema del reloj marcador (formato <code>.xls</code> o <code>.xlsx</code>).
+            El ERP emparejará automáticamente al personal por su <strong>DNI</strong>, procesará las 4 marcaciones del día (entrada, salida a refrigerio, retorno y salida fin de jornada), calculará las horas normales, tardanzas, exceso de refrigerio y horas extras, dejándolas listas para Planillas.
+         </div>
+
+         <div class="form-group row mt-3">
+            <label class="col-sm-3 col-form-label font-weight-bold text-right">Archivo .XLS / .XLSX:</label>
+            <div class="col-sm-9">
+               <div class="custom-file">
+                  <input type="file" class="custom-file-input" id="mp-ArchivoExcel" name="archivo" accept=".xls,.xlsx" onchange="mp_archivoOnChange(this)" />
+                  <label class="custom-file-label" for="mp-ArchivoExcel" id="mp-ArchivoLabel">Seleccionar archivo...</label>
+               </div>
+               <small class="form-text text-muted">Ejemplo: <code>44444ls.xls</code> o archivo quincenal de todas las sedes.</small>
+            </div>
+         </div>
+
+         <div id="mp-import-info" class="alert alert-light border mt-2 d-none" style="font-size: 0.85rem;">
+            <div id="mp-info-nombre"></div>
+            <div id="mp-info-tamano" class="text-muted"></div>
+         </div>
+
+         <div id="mp-import-loading" class="text-center py-3 d-none">
+            <div class="spinner-border text-primary" role="status">
+               <span class="sr-only">Procesando marcaciones...</span>
+            </div>
+            <div class="mt-2 text-primary font-weight-bold">Leyendo y sincronizando marcaciones en la base de datos...</div>
+         </div>
+
+         <div id="mp-import-resultado" class="d-none mt-2"></div>
+      </div>
+   </div>
+</div>
+
+<script type="text/javascript">
+   function mp_archivoOnChange(input) {
+      if (input.files && input.files[0]) {
+         var file = input.files[0];
+         $('#mp-ArchivoLabel').text(file.name);
+         $('#mp-info-nombre').html('<strong>Archivo seleccionado:</strong> ' + file.name);
+         $('#mp-info-tamano').text('Tamaño: ' + (file.size / 1024).toFixed(1) + ' KB');
+         $('#mp-import-info').removeClass('d-none');
+         $('#mp-import-resultado').addClass('d-none');
+      } else {
+         $('#mp-ArchivoLabel').text('Seleccionar archivo...');
+         $('#mp-import-info').addClass('d-none');
+      }
+   }
+
+   function mp_validarArchivoImportar() {
+      var input = document.getElementById('mp-ArchivoExcel');
+      if (!input.files || input.files.length === 0) {
+         msgAlert(msgAlertTypeConstant.WARNING, 'Debe seleccionar un archivo .xls o .xlsx de marcaciones.');
+         return false;
+      }
+      return true;
+   }
+</script>

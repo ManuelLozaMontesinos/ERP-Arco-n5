@@ -1,4 +1,4 @@
-﻿@using ESD.ERP.Web.Infrastructure;
+@using ESD.ERP.Web.Infrastructure;
 @{
    int currentUserId = 0;
    string userIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
@@ -228,22 +228,22 @@
       <!-- /.navbar -->
       <!-- Main Sidebar Container -->
       <aside class="main-sidebar sidebar-dark-primary elevation-4">
-         <!-- Brand Logo: ARCO - Hazlo Realidad (29+ Años) -->
-         <a href="@Url.Action("Index", "Home", new { cid = ViewBag.cid })" onclick="if (window.resetNavbarBreadcrumb) { window.resetNavbarBreadcrumb(); } window.location.href = '@Url.Action("Index", "Home")?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid'); return false;" class="brand-link brand-link-arco" style="cursor: pointer;" title="ARCO - Hazlo Realidad | Ir al Dashboard (29+ A&ntilde;os)">
+         <!-- Brand Logo: ARCO - Hazlo Realidad -->
+         <a href="@Url.Action("Index", "Home", new { cid = ViewBag.cid })" onclick="if (window.resetNavbarBreadcrumb) { window.resetNavbarBreadcrumb(); } window.location.href = '@Url.Action("Index", "Home")?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid'); return false;" class="brand-link brand-link-arco" style="cursor: pointer;" title="ARCO - Hazlo Realidad | Ir al Dashboard">
             <!-- Collapsed Mini Sidebar Icon -->
             <img src="~/img/logo-arco-circle.png" alt="ARCO" class="brand-logo-collapsed img-circle elevation-2">
             
             <!-- Expanded Full Brand Header -->
             <div class="brand-logo-expanded">
-               <img src="~/img/logo-arco-full.png" alt="ARCO - Hazlo Realidad" style="height: 42px; width: auto; max-width: 145px; object-fit: contain;">
-               <span class="badge ml-2" style="background: #EAFF00; color: #111; font-size: 0.6rem; padding: 3px 6px; border-radius: 4px; font-weight: 700; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); white-space: nowrap;">29+ A&Ntilde;OS</span>
+               <img src="~/img/logo-arco-light.png" alt="ARCO - Hazlo Realidad" class="brand-logo-light" style="height: 48px; width: auto; max-width: 195px; object-fit: contain;">
+               <img src="~/img/logo-arco-dark.png" alt="ARCO - Hazlo Realidad" class="brand-logo-dark" style="height: 48px; width: auto; max-width: 195px; object-fit: contain;">
             </div>
          </a>
 
          <!-- Sidebar -->
          <div class="sidebar">
             <!-- Sidebar user panel (optional) -->
-            <div class="user-panel mt-4 pb-3 mb-3 d-flex">
+            <div class="user-panel d-flex align-items-center">
                <div class="image">
                   <img src="img/user.jpg" class="img-circle elevation-2" alt="Usuario">
                </div>

@@ -1,0 +1,181 @@
+@using ESD.Core;
+@using ESD.Core.Web;
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Common;
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.MK.Models.SaldoInternoViewModel
+<esd-menubar id="menuBar" Title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
+<section id="app-content" class="content">
+   @if (!Model.TieneAlmacenesAutorizados)
+   {
+      <div class="alert alert-warning mb-2" style="font-size: 13px;">
+         <strong>Sin almacén interno asignado:</strong> Su usuario aún no tiene asignado ningún almacén de tipo <b>Interno (I)</b>.
+      </div>
+   }
+   <div id="app-search-card" class="card mb-2">
+      <div class="card-body py-2">
+         <div class="row">
+            <div id="app-search-input-group" class="col-11">
+               <div class="form-group row">
+                  <esd-dropdownlist id="MesContableId" for="@Model.MesContableList" col-position="col-lg-3" label="Mes Contable" col-label-position="col-lg-2"></esd-dropdownlist>
+                  <div class="col-lg-1"></div>
+                  <esd-dropdownlist id="AlmacenId" for="@Model.AlmacenList" col-position="col-lg-4" label="Almacén Interno" col-label-position="col-lg-2"></esd-dropdownlist>
+               </div>
+               <div class="form-group row">
+                  <esd-dropdownlist id="ClaseProductoId" for="@Model.ClaseProductoList" col-position="col-lg-3" label="Categoría" col-label-position="col-lg-2"></esd-dropdownlist>
+                  <div class="col-lg-1"></div>
+                  <esd-textbox id="FiltroTexto" col-position="col-lg-4" label="Código / Artículo" col-label-position="col-lg-2" max-length="120"></esd-textbox>
+               </div>
+               <div class="form-group row mb-0">
+                  <div class="offset-lg-2 col-lg-10 d-flex flex-wrap align-items-center">
+                     <div class="custom-control custom-checkbox mr-4 mb-0" style="white-space: nowrap;">
+                        <input type="checkbox" class="custom-control-input" id="SoloSedeActual" checked="checked" />
+                        <label class="custom-control-label" for="SoloSedeActual" style="font-size: 12px;">Solo sede actual</label>
+                     </div>
+                     <div class="custom-control custom-checkbox mr-4 mb-0" style="white-space: nowrap;">
+                        <input type="checkbox" class="custom-control-input" id="SoloConStock" checked="checked" />
+                        <label class="custom-control-label" for="SoloConStock" style="font-size: 12px;">Solo con stock &gt; 0</label>
+                     </div>
+                     <div class="custom-control custom-checkbox mb-0" style="white-space: nowrap;">
+                        <input type="checkbox" class="custom-control-input" id="SoloStockCritico" />
+                        <label class="custom-control-label text-warning" for="SoloStockCritico" style="font-size: 12px;">Stock crítico (&le; 5)</label>
+                     </div>
+                  </div>
+               </div>
+            </div>
+            <div class="col-1">
+               <div class="form-group row">
+                  <esd-button id="clearButton" content="Limpiar" button-style="Primary" size="Small" block="true" onclick="clearButtonOnClick()"></esd-button>
+               </div>
+            </div>
+         </div>
+      </div>
+   </div>
+
+   <div class="row mb-2" style="font-size: 12.5px;">
+      <div class="col-md-4 mb-1">
+         <div class="card m-0"><div class="card-body py-2 px-3 d-flex justify-content-between">
+            <span>Artículos listados:</span><strong id="kpiItems">0</strong>
+         </div></div>
+      </div>
+      <div class="col-md-4 mb-1">
+         <div class="card m-0"><div class="card-body py-2 px-3 d-flex justify-content-between">
+            <span>Unidades en stock actual:</span><strong id="kpiStock" class="text-success">0.00</strong>
+         </div></div>
+      </div>
+      <div class="col-md-4 mb-1">
+         <div class="card m-0"><div class="card-body py-2 px-3 d-flex justify-content-between">
+            <span>Ítems en alerta (&le; 5):</span><strong id="kpiCriticos" class="text-warning">0</strong>
+         </div></div>
+      </div>
+   </div>
+
+   <div id="bandejaContainer">
+      <table id="bandejaGrid"></table>
+      <div id="bandejaPager"></div>
+   </div>
+</section>
+
+<script type="text/javascript">
+   $(document).ready(function () {
+      $("#bandejaGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         url: "@Url.Action("ListarBandeja", "SaldoInterno", new { Area = "MK" })",
+         postData: {
+            jsonModel: function () {
+               return JSON.stringify(modelToObject([
+                  { name: "MesContableId", value: $('#MesContableId').val() || 0, type: 'int' },
+                  { name: "AlmacenId", value: $('#AlmacenId').val() || 0, type: 'int' },
+                  { name: "ClaseProductoId", value: $('#ClaseProductoId').val() || 0, type: 'int' },
+                  { name: "FiltroTexto", value: $('#FiltroTexto').val() },
+                  { name: "SoloSedeActual", value: $('#SoloSedeActual').is(':checked') ? 'S' : 'N' },
+                  { name: "SoloConStock", value: $('#SoloConStock').is(':checked') ? 'S' : 'N' },
+                  { name: "SoloStockCritico", value: $('#SoloStockCritico').is(':checked') ? 'S' : 'N' }
+               ]));
+            }
+         },
+         colNames: ['', 'Sede', 'Almacén', '', 'Categoría', 'Familia', 'Código', 'Artículo', 'U.M.', 'Saldo Ant.', 'Ingresos', 'Salidas', 'Stock Actual', 'Estado'],
+         colModel: [
+            { name: 'AlmacenId', hidden: true },
+            { name: 'SedeNombre', width: 110 },
+            { name: 'AlmacenNombre', width: 175 },
+            { name: 'ProductoId', hidden: true },
+            { name: 'ClaseNombre', width: 110 },
+            { name: 'FamiliaNombre', width: 130 },
+            { name: 'Codigo', width: 95 },
+            { name: 'Descripcion', width: 280 },
+            { name: 'UnidadMedida', width: 65, align: 'center' },
+            { name: 'CantidadAnterior', width: 85, align: 'right', formatter: 'number' },
+            { name: 'CantidadIngreso', width: 85, align: 'right', formatter: 'number' },
+            { name: 'CantidadSalida', width: 85, align: 'right', formatter: 'number' },
+            { name: 'Saldo', width: 95, align: 'right', formatter: 'number', classes: 'font-weight-bold' },
+            {
+               name: 'EstadoStock', width: 120, align: 'center',
+               formatter: function (val) {
+                  if (val === 'SIN STOCK') return '<span class="badge badge-secondary" style="font-size:11px;padding:4px 8px;">SIN STOCK</span>';
+                  if (val === 'STOCK CRÍTICO') return '<span class="badge badge-warning" style="font-size:11px;padding:4px 8px;">STOCK CRÍTICO</span>';
+                  return '<span class="badge badge-success" style="font-size:11px;padding:4px 8px;">DISPONIBLE</span>';
+               }
+            }
+         ],
+         pager: "#bandejaPager",
+         gridComplete: function () {
+            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+            var data = $("#bandejaGrid").jqGrid('getRowData');
+            var totalStock = 0, criticos = 0;
+            for (var i = 0; i < data.length; i++) {
+               var s = parseFloatEx(data[i].Saldo);
+               totalStock += s;
+               if (s <= 5) criticos++;
+            }
+            $('#kpiItems').text(data.length);
+            $('#kpiStock').text(totalStock.toFixed(2));
+            $('#kpiCriticos').text(criticos);
+         },
+         height: calculateGridHeight('bandejaContainer')
+      });
+
+      $("#MesContableId, #AlmacenId, #ClaseProductoId, #SoloSedeActual, #SoloConStock, #SoloStockCritico").change(function () {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      });
+      $("#FiltroTexto").keydown(function (e) {
+         if (e.which == 13) { e.preventDefault(); $('#bandejaGrid').appGrid('reloadJSON'); }
+      });
+      $("#FiltroTexto").change(function () {
+         $('#bandejaGrid').appGrid('reloadJSON');
+      });
+   });
+
+   function clearButtonOnClick() {
+      $('#AlmacenId').val('');
+      $('#ClaseProductoId').val('');
+      $('#FiltroTexto').val('');
+      $('#SoloSedeActual').prop('checked', true);
+      $('#SoloConStock').prop('checked', true);
+      $('#SoloStockCritico').prop('checked', false);
+      $('#bandejaGrid').appGrid('reloadJSON');
+   }
+
+   function menuBarOnClick(key) {
+      if (key === '@MenuItemKey.EXPORT_XLS') {
+         var qs = 'almacenId=' + encodeURIComponent($('#AlmacenId').val() || '0') +
+                  '&mesContableId=' + encodeURIComponent($('#MesContableId').val() || '0') +
+                  '&claseProductoId=' + encodeURIComponent($('#ClaseProductoId').val() || '0') +
+                  '&filtroTexto=' + encodeURIComponent($('#FiltroTexto').val() || '') +
+                  '&soloSedeActual=' + ($('#SoloSedeActual').is(':checked') ? 'S' : 'N') +
+                  '&soloConStock=' + ($('#SoloConStock').is(':checked') ? 'S' : 'N') +
+                  '&soloStockCritico=' + ($('#SoloStockCritico').is(':checked') ? 'S' : 'N');
+
+         $(this).getReport({
+            menuBarId: 'menuBar',
+            buttonId: key,
+            urlAction: '@Url.Action("ExportarExcel", "SaldoInterno", new { Area = "MK" })',
+            parameters: qs,
+            format: 'EXCEL',
+            onFailMessage: 'No se pudo exportar el reporte de saldos.'
+         });
+      }
+      return true;
+   }
+</script>
+

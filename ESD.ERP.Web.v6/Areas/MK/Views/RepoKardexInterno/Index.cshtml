@@ -1,0 +1,768 @@
+@using ESD.Core;
+@using ESD.Core.Web;
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Common;
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.IV.Models.ReporteGenViewModel
+<style type="text/css">
+   /* ========================================================
+      MODO CLARO (LIGHT THEME) - Por defecto
+      ======================================================== */
+   /* Fila Encabezado de Producto (Banner moderno) */
+   .ui-jqgrid tr.kardex-row-header {
+      background: linear-gradient(90deg, #edf5ff 0%, #f8fbff 60%, #ffffff 100%) !important;
+      border-top: 2px solid #9ec5fe !important;
+      border-bottom: 1px solid #cce2ff !important;
+      border-left: 5px solid #0d6efd !important;
+   }
+   .ui-jqgrid tr.kardex-row-header td {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+   }
+   .ui-jqgrid tr.kardex-row-header:hover td {
+      background-color: transparent !important;
+   }
+   .kardex-prod-code {
+      background-color: #0d6efd;
+      color: #ffffff !important;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      display: inline-block;
+      box-shadow: 0 1px 2px rgba(13,110,253,0.25);
+   }
+   .kardex-prod-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b !important;
+   }
+   .kardex-prod-um {
+      background-color: #f1f5f9;
+      color: #475569 !important;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-block;
+   }
+
+   /* Fila Saldo Inicial */
+   .ui-jqgrid tr.kardex-row-initial td {
+      background-color: #f8fafc !important;
+      color: #334155 !important;
+   }
+   .kardex-initial-badge {
+      background-color: #e2e8f0;
+      color: #334155 !important;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-block;
+   }
+
+   /* Filas de Movimiento (Efecto Hover y Columna Saldo) */
+   .ui-jqgrid tr.jqgrow:hover td {
+      background-color: #f0f7ff !important;
+   }
+   .ui-jqgrid tr.jqgrow td.kardex-col-saldo {
+      background-color: #f9fbfe !important;
+   }
+   .kardex-cell-text {
+      color: #1e293b !important;
+   }
+   .kardex-doc-badge {
+      background-color: #f1f5f9;
+      color: #475569 !important;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-block;
+   }
+
+   /* Fila Resumen / Total de Producto */
+   .ui-jqgrid tr.kardex-row-total td {
+      padding-top: 7px !important;
+      padding-bottom: 7px !important;
+      background-color: #f8fafc !important;
+      border-top: 1px dashed #cbd5e1 !important;
+      border-bottom: 2.5px solid #cbd5e1 !important;
+   }
+   .kardex-total-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748b !important;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+   }
+   .kardex-total-ingreso {
+      background-color: #d1e7dd;
+      color: #0f5132 !important;
+      border: 1px solid #badbcc;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-block;
+      min-width: 65px;
+      text-align: right;
+   }
+   .kardex-total-salida {
+      background-color: #f8d7da;
+      color: #842029 !important;
+      border: 1px solid #f5c2c7;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-block;
+      min-width: 65px;
+      text-align: right;
+   }
+   .kardex-total-saldo {
+      background-color: #cfe2ff;
+      color: #084298 !important;
+      border: 1px solid #b6d4fe;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-block;
+      min-width: 65px;
+      text-align: right;
+   }
+   .kardex-val-ingreso { color: #198754 !important; }
+   .kardex-val-salida { color: #dc3545 !important; }
+   .kardex-val-saldo { color: #0d6efd !important; font-size: 12.5px; }
+
+   /* ========================================================
+      MODO OSCURO (DARK THEME) - body.dark-mode & html.dark-mode
+      ======================================================== */
+   body.dark-mode .ui-jqgrid tr.jqgrow td,
+   html.dark-mode .ui-jqgrid tr.jqgrow td {
+      background-color: #343a40 !important;
+      color: #f1f5f9 !important;
+      border-color: #454d55 !important;
+   }
+
+   body.dark-mode .ui-jqgrid tr.jqgrow:hover td,
+   html.dark-mode .ui-jqgrid tr.jqgrow:hover td {
+      background-color: #3f474e !important;
+   }
+
+   /* Fila Encabezado de Producto en Modo Oscuro */
+   body.dark-mode .ui-jqgrid tr.kardex-row-header,
+   html.dark-mode .ui-jqgrid tr.kardex-row-header {
+      background: linear-gradient(90deg, #1e3a5f 0%, #223244 60%, #1e293b 100%) !important;
+      border-top: 2px solid #3b82f6 !important;
+      border-bottom: 1px solid #1e3a5f !important;
+      border-left: 5px solid #60a5fa !important;
+   }
+   body.dark-mode .ui-jqgrid tr.kardex-row-header td,
+   html.dark-mode .ui-jqgrid tr.kardex-row-header td {
+      background-color: transparent !important;
+      border-color: transparent !important;
+   }
+   body.dark-mode .ui-jqgrid tr.kardex-row-header:hover td,
+   html.dark-mode .ui-jqgrid tr.kardex-row-header:hover td {
+      background-color: transparent !important;
+   }
+   body.dark-mode .kardex-prod-code,
+   html.dark-mode .kardex-prod-code {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      box-shadow: 0 1px 4px rgba(37,99,235,0.4);
+   }
+   body.dark-mode .kardex-prod-name,
+   html.dark-mode .kardex-prod-name {
+      color: #f8fafc !important;
+   }
+   body.dark-mode .kardex-prod-um,
+   html.dark-mode .kardex-prod-um {
+      background-color: #1e293b !important;
+      color: #94a3b8 !important;
+      border-color: #475569 !important;
+   }
+
+   /* Fila Saldo Inicial en Modo Oscuro */
+   body.dark-mode .ui-jqgrid tr.kardex-row-initial td,
+   html.dark-mode .ui-jqgrid tr.kardex-row-initial td {
+      background-color: #2b3035 !important;
+      color: #cbd5e1 !important;
+   }
+   body.dark-mode .kardex-initial-badge,
+   html.dark-mode .kardex-initial-badge {
+      background-color: #374151 !important;
+      color: #e5e7eb !important;
+      border-color: #4b5563 !important;
+   }
+
+   /* Columna Saldo en Modo Oscuro */
+   body.dark-mode .ui-jqgrid tr.jqgrow td.kardex-col-saldo,
+   html.dark-mode .ui-jqgrid tr.jqgrow td.kardex-col-saldo {
+      background-color: #272c30 !important;
+   }
+   body.dark-mode .kardex-cell-text,
+   html.dark-mode .kardex-cell-text {
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode .kardex-doc-badge,
+   html.dark-mode .kardex-doc-badge {
+      background-color: #2b3035 !important;
+      color: #94a3b8 !important;
+      border-color: #4b545c !important;
+   }
+   body.dark-mode .ui-jqgrid .text-muted,
+   html.dark-mode .ui-jqgrid .text-muted {
+      color: #94a3b8 !important;
+   }
+
+   /* Fila Resumen / Total de Producto en Modo Oscuro */
+   body.dark-mode .ui-jqgrid tr.kardex-row-total td,
+   html.dark-mode .ui-jqgrid tr.kardex-row-total td {
+      background-color: #24282c !important;
+      border-top: 1px dashed #4b545c !important;
+      border-bottom: 2.5px solid #4b545c !important;
+   }
+   body.dark-mode .kardex-total-label,
+   html.dark-mode .kardex-total-label {
+      color: #94a3b8 !important;
+   }
+   body.dark-mode .kardex-total-ingreso,
+   html.dark-mode .kardex-total-ingreso {
+      background-color: rgba(16, 185, 129, 0.22) !important;
+      color: #34d399 !important;
+      border-color: rgba(16, 185, 129, 0.45) !important;
+   }
+   body.dark-mode .kardex-total-salida,
+   html.dark-mode .kardex-total-salida {
+      background-color: rgba(239, 68, 68, 0.22) !important;
+      color: #f87171 !important;
+      border-color: rgba(239, 68, 68, 0.45) !important;
+   }
+   body.dark-mode .kardex-total-saldo,
+   html.dark-mode .kardex-total-saldo {
+      background-color: rgba(59, 130, 246, 0.25) !important;
+      color: #93c5fd !important;
+      border-color: rgba(59, 130, 246, 0.5) !important;
+   }
+   body.dark-mode .kardex-val-ingreso,
+   html.dark-mode .kardex-val-ingreso { color: #34d399 !important; }
+   body.dark-mode .kardex-val-salida,
+   html.dark-mode .kardex-val-salida { color: #f87171 !important; }
+   body.dark-mode .kardex-val-saldo,
+   html.dark-mode .kardex-val-saldo { color: #60a5fa !important; font-size: 12.5px; }
+
+   /* Botón Selección Múltiple */
+   #btnMultiProducto {
+      font-weight: 600;
+      white-space: nowrap;
+   }
+   body.dark-mode #btnMultiProducto,
+   html.dark-mode #btnMultiProducto {
+      border-color: #3b82f6 !important;
+      color: #60a5fa !important;
+   }
+   body.dark-mode #btnMultiProducto:hover,
+   html.dark-mode #btnMultiProducto:hover {
+      background-color: #3b82f6 !important;
+      color: #ffffff !important;
+   }
+</style>
+<esd-menubar id="menuBar" Title="@Model.Title" menu-style="PreviewExportList" onclick="menuBarOnClick"></esd-menubar>
+<section id="app-content" class="content">
+   <div id="app-search-card" class="card mb-2">
+      <div class="card-body py-2">
+         <div class="row">
+            <div id="app-search-input-group" class="col-12">
+               <div class="form-group row mb-2">
+                  <esd-dropdownlist id="AlmacenId" for="@Model.AlmacenList" col-position="col-lg-6" label="Almacén Interno" col-label-position="col-lg-2"></esd-dropdownlist>
+               </div>
+               <div class="form-group row mb-2">
+                   <esd-radiobutton id="Anual" group-name="seleccionRadio" label="Anual" col-position="offset-lg-2 col-lg-1"
+                                         onchange="seleccionRadioOnChange()"></esd-radiobutton>
+               </div>
+               <div class="form-group row mb-2">
+                  <esd-radiobutton id="PorMes" group-name="seleccionRadio" label="Mes" col-position="offset-lg-2 col-lg-1" checked="true"
+                                   onchange="seleccionRadioOnChange()"></esd-radiobutton>
+                  <esd-dropdownlist id="MesId" for="@Model.MesList" col-position="col-lg-2"></esd-dropdownlist>
+               </div>
+               <div class="form-group row mb-2">
+                  <esd-radiobutton id="PorDia" group-name="seleccionRadio" label="Día" col-position="offset-lg-2 col-lg-1"
+                                   onchange="seleccionRadioOnChange()"></esd-radiobutton>
+                  <esd-datetimepicker id="Fecha" col-position="col-lg-2" enable="false"></esd-datetimepicker>
+               </div>
+               <div class="form-group row mb-0">
+                  <esd-buttontextbox id="Producto" button-style="List" col-position="col-lg-5" label="Producto" col-label-position="col-lg-2"
+                                     onclick="mostrarProducto"></esd-buttontextbox>
+                  <div class="col-lg-5 d-flex align-items-center">
+                     <button type="button" class="btn btn-sm btn-outline-primary mr-2" id="btnMultiProducto" title="Seleccionar varios productos (filtro múltiple)" onclick="mostrarMultiProductos()">
+                        <i class="fas fa-tasks mr-1"></i>Varios Productos
+                     </button>
+                     <esd-button id="btnConsultar" content="Consultar" font-image="fas fa-search" button-style="Primary" size="Small" onclick="consultarKardex"></esd-button>
+                     &nbsp;&nbsp;
+                     <esd-button id="btnLimpiar" content="Limpiar" font-image="fas fa-eraser" button-style="Default" size="Small" onclick="limpiarFiltros"></esd-button>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      <esd-hidden id="ProductoId" value=""></esd-hidden>
+      <esd-hidden id="ProductoCodigos" value=""></esd-hidden>
+   </div>
+
+   <div id="bandejaContainer">
+      <table id="bandejaGrid"></table>
+      <div id="bandejaPager"></div>
+   </div>
+</section>
+<esd-dialog id="productoListPopup" title="Productos" onclick="productoListPopupOnClick" size="Large">
+   <div id="productoListPopupContent"></div>
+</esd-dialog>
+<esd-dialog id="productoMultiPopup" title="Selección Múltiple de Productos" onclick="productoMultiPopupOnClick" size="Large">
+   <div id="productoMultiPopupContent"></div>
+</esd-dialog>
+<script type="text/javascript">
+   window._multiProductos_MK = window._multiProductos_MK || new Map();
+
+   $(document).ready(function () {
+      window._multiProductosSeleccionados = window._multiProductos_MK;
+
+      $('#productoListPopup').setDialog({
+         onShow: function (p) {
+            $(this).getView({
+               urlAction: '@Url.Action("ListPopup", "Producto", new { Area = "MG" })',
+               viewModel: [
+                  { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO.Codigo", value: '@TipoProductoConstante.PRODUCTO' },
+               ],
+               container: 'productoListPopupContent',
+               showLoading: false,
+               hideLoading: false
+            });
+         },
+         onShown: function () {
+            $("#bandejaPopupGrid").appGrid('resizeGrid', 'bandejaPopupContainer');
+         }
+      });
+
+      $('#productoMultiPopup').setDialog({
+         onShow: function (p) {
+            window._multiProductosSeleccionados = window._multiProductos_MK;
+            $(this).getView({
+               urlAction: '@Url.Action("MultiListPopup", "Producto", new { Area = "MG" })',
+               viewModel: [
+                  { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO.Codigo", value: '@TipoProductoConstante.PRODUCTO' },
+               ],
+               container: 'productoMultiPopupContent',
+               showLoading: false,
+               hideLoading: false
+            });
+         },
+         onShown: function () {
+            $("#bandejaMultiPopupGrid").appGrid('resizeGrid', 'bandejaMultiPopupContainer');
+         }
+      });
+
+      $("#bandejaGrid").jqGrid({
+         @GridHelper.DefaultProperties()
+         url: "@Url.Action("ListarBandeja", "RepoKardexInterno")",
+         postData: {
+            almacenId: function () { return $('#AlmacenId').val() || 0; },
+            modo: function () {
+               if ($('#Anual').prop('checked')) return 'ANUAL';
+               if ($('#PorDia').prop('checked')) return 'DIA';
+               return 'MES';
+            },
+            anual: function () { return $('#Anual').prop('checked') ? '@SiNoConstante.S' : '@SiNoConstante.N'; },
+            mesId: function () { return $('#PorMes').prop('checked') ? ($('#MesId').val() || 0) : 0; },
+            fecha: function () { return $('#PorDia').prop('checked') ? ($('#Fecha').val() || '') : ''; },
+            productoId: function () { return $('#ProductoId').val() || 0; },
+            productoCodigos: function () { return $('#ProductoCodigos').val() || ''; },
+            cid: function () { return $('#__cid').val() || ''; }
+         },
+         jsonReader: {
+            root: "rows",
+            page: "page",
+            total: "total",
+            records: "records",
+            repeatitems: false,
+            id: "id"
+         },
+         colNames: [
+            'Fecha / Código',
+            '#Mov.',
+            'Transacción / Artículo',
+            'G / R',
+            'U.M',
+            'Doc. Ref.',
+            'Detalle',
+            'Cantidad',
+            'Cantidad',
+            'Cantidad',
+            'TipoFila',
+            'OrdenRegistro'
+         ],
+         colModel: [
+            { name: 'Fecha', width: 120, align: 'left', sortable: false, formatter: fechaFormatter },
+            { name: 'NroOperacion', width: 95, align: 'center', sortable: false, formatter: nroOperacionFormatter },
+            { name: 'Transaccion', width: 290, align: 'left', sortable: false, formatter: transaccionFormatter },
+            { name: 'GuiaRemision', width: 105, align: 'center', sortable: false, formatter: guiaRemisionFormatter },
+            { name: 'UnidadMedida', width: 85, align: 'center', sortable: false, formatter: umFormatter },
+            { name: 'DocReferencia', width: 135, align: 'center', sortable: false, formatter: docReferenciaFormatter },
+            { name: 'Detalle', width: 220, align: 'left', sortable: false, formatter: detalleFormatter },
+            { name: 'CantIngreso', width: 95, align: 'right', sortable: false, formatter: cantIngresoFormatter },
+            { name: 'CantSalida', width: 95, align: 'right', sortable: false, formatter: cantSalidaFormatter },
+            { name: 'CantSaldo', width: 100, align: 'right', sortable: false, classes: 'kardex-col-saldo', formatter: cantSaldoFormatter },
+            { name: 'TipoFila', hidden: true },
+            { name: 'OrdenRegistro', hidden: true }
+         ],
+         pager: "#bandejaPager",
+         rowattr: function (rd) {
+            var tipo = rd.TipoFila || '';
+            if (tipo === 'HEADER') {
+               return { 'class': 'kardex-row-header' };
+            }
+            if (tipo === 'TOTAL') {
+               return { 'class': 'kardex-row-total' };
+            }
+            if (rd.OrdenRegistro == 0 || (rd.Transaccion && rd.Transaccion.indexOf('SALDO INICIAL') >= 0)) {
+               return { 'class': 'kardex-row-initial' };
+            }
+         },
+         gridComplete: function () {
+            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+         },
+         loadComplete: function (data) {
+            $("#bandejaGrid").appGrid('resizeGrid', 'bandejaContainer');
+         },
+         loadError: function (xhr, status, error) {
+            console.error("Error al cargar Kardex Interno:", status, error);
+         },
+         height: calculateGridHeight('bandejaContainer')
+      });
+
+      $("#bandejaGrid").jqGrid('setGroupHeaders', {
+         useColSpanStyle: true,
+         groupHeaders: [
+            { startColumnName: 'CantIngreso', numberOfColumns: 1, titleText: '<span class="text-success font-weight-bold"><i class="fas fa-arrow-alt-circle-down mr-1"></i>Ingreso</span>' },
+            { startColumnName: 'CantSalida', numberOfColumns: 1, titleText: '<span class="text-danger font-weight-bold"><i class="fas fa-arrow-alt-circle-up mr-1"></i>Salida</span>' },
+            { startColumnName: 'CantSaldo', numberOfColumns: 1, titleText: '<span class="text-primary font-weight-bold"><i class="fas fa-wallet mr-1"></i>Saldo</span>' }
+         ]
+      });
+
+      $('#Producto').on('input change', function () {
+         if (!$(this).val()) {
+            $('#ProductoId').val('');
+            $('#ProductoCodigos').val('');
+            if (window._multiProductos_MK) {
+               window._multiProductos_MK.clear();
+            }
+         }
+      });
+   });
+
+   function seleccionRadioOnChange() {
+      if ($('#PorMes').prop('checked')) {
+         $('#MesId').prop('disabled', false);
+         $('#Fecha').prop('readonly', true);
+         $('#Fecha').val('');
+      };
+
+      if ($('#PorDia').prop('checked')) {
+         $('#Fecha').prop('readonly', false);
+         $('#MesId').prop('disabled', true);
+         $('#MesId').val('');
+      };
+
+      if ($('#Anual').prop('checked')) {
+         $('#MesId').prop('disabled', true);
+         $('#Fecha').prop('readonly', true);
+         $('#Fecha').val('');
+         $('#MesId').val('');
+      }
+   };
+
+   function mostrarProducto() {
+      $('#productoListPopup').showDialog();
+   };
+
+   function productoListPopupOnClick() {
+      var row = $('#bandejaPopupGrid').appGrid('getSelectedRow');
+      productoSelectedPopup('', row);
+   };
+
+   function mostrarMultiProductos() {
+      window._multiProductosSeleccionados = window._multiProductos_MK;
+      $('#productoMultiPopup').showDialog();
+   };
+
+   function productoMultiPopupOnClick() {
+      if (!window._multiProductos_MK || window._multiProductos_MK.size === 0) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, 'Debe seleccionar al menos un producto usando las casillas checkbox.');
+         return false;
+      }
+
+      var items = Array.from(window._multiProductos_MK.values());
+      var codigos = items.map(function (x) { return x.Codigo; });
+
+      if (items.length === 1) {
+         $('#ProductoId').val(items[0].ProductoId);
+         $('#ProductoCodigos').val(items[0].Codigo);
+         $('#Producto').val('[' + items[0].Codigo + '] ' + items[0].Descripcion);
+      } else {
+         $('#ProductoId').val('');
+         $('#ProductoCodigos').val(codigos.join(','));
+         $('#Producto').val('(' + items.length + ' productos seleccionados) ' + codigos.join(', '));
+      }
+
+      $('#productoMultiPopup').hideDialog();
+
+      if ($('#AlmacenId').val() > 0) {
+         consultarKardex();
+      }
+      return true;
+   };
+
+   function productoSelectedPopup(sourceId, row) {
+      if ($.isEmpty(row)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("MG_producto_seleccion_requerida")');
+         return false;
+      }
+
+      $('#ProductoId').val(row.ProductoId);
+      $('#ProductoCodigos').val(row.Codigo);
+      $('#Producto').val('[' + row.Codigo + '] ' + row.Descripcion);
+
+      if (window._multiProductos_MK) {
+         window._multiProductos_MK.clear();
+         window._multiProductos_MK.set(row.Codigo, {
+            ProductoId: row.ProductoId,
+            Codigo: row.Codigo,
+            Descripcion: row.Descripcion,
+            CodigoReferencial: row.CodigoReferencial,
+            UnidadMedidaNombre: row.UnidadMedidaNombre
+         });
+      }
+
+      $('#productoListPopup').hideDialog();
+
+      if ($('#AlmacenId').val() > 0) {
+         consultarKardex();
+      }
+   }
+
+   function validarFiltros() {
+      if (!$('#AlmacenId').validateNumeric('@SR.GetString("IV_almacen_seleccion_requerida")'))
+         return false;
+
+      if ($('#PorMes').prop('checked')) {
+         if (!$('#MesId').validateNumeric('@SR.GetString("GEN_mes_seleccion_requerida")'))
+            return false;
+      }
+
+      if ($('#PorDia').prop('checked')) {
+         if (!$('#Fecha').validateString('@SR.GetString("GEN_fecha_requerida")'))
+            return false;
+      }
+
+      if ($('#Anual').prop('checked')) {
+         var pId = $('#ProductoId').val();
+         var pCod = $('#ProductoCodigos').val();
+         if ((!pId || pId <= 0) && (!pCod || pCod.trim() === '')) {
+            msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("MG_producto_seleccion_requerida")');
+            return false;
+         }
+      }
+
+      return true;
+   }
+
+   function consultarKardex() {
+      if (!validarFiltros())
+         return false;
+
+      $('#bandejaGrid').jqGrid('clearGridData');
+      $('#bandejaGrid').jqGrid('setGridParam', { datatype: 'json', page: 1 });
+      $('#bandejaGrid').trigger('reloadGrid');
+      return true;
+   }
+
+   function limpiarFiltros() {
+      $('#ProductoId').val('');
+      $('#ProductoCodigos').val('');
+      $('#Producto').val('');
+      if (window._multiProductos_MK) {
+         window._multiProductos_MK.clear();
+      }
+      $('#bandejaGrid').jqGrid('clearGridData');
+   }
+
+   function menuBarOnClick(key) {
+      if (!validarFiltros())
+         return false;
+
+      var mesVal = $('#PorMes').prop('checked') ? ($('#MesId').val() || '') : '';
+      var fechaVal = $('#PorDia').prop('checked') ? ($('#Fecha').val() || '') : '';
+      var anualVal = $('#Anual').prop('checked') ? '@SiNoConstante.S' : '@SiNoConstante.N';
+
+      var reportParam = "almacenId=" + $('#AlmacenId').val()
+         + "&anual=" + anualVal
+         + "&mesId=" + mesVal
+         + "&fecha=" + fechaVal
+         + "&productoId=" + $('#ProductoId').val();
+
+      var format = '';
+      switch (key) {
+         case '@MenuItemKey.PREVIEW':
+            format = '@ReportFormatConstant.PDF';
+            break;
+         case '@MenuItemKey.EXPORT_XLS':
+            format = '@ReportFormatConstant.EXCEL';
+            break;
+         case '@MenuItemKey.EXPORT_DATA_XLS':
+            format = '@ReportFormatConstant.EXCELDATA';
+            break;
+      }
+
+      $(this).getReport({
+         urlAction: '@Url.Action("ReportTo", "RepoKardexInterno")',
+         parameters: reportParam,
+         format: format,
+         onFailMessage: '@SR.GetString("GEN_archivo_descarga_invalida")'
+      });
+
+      return true;
+   };
+
+   function fechaFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER') {
+         return '<span class="kardex-prod-code"><i class="fas fa-barcode mr-1"></i>' + (cellvalue || '') + '</span>';
+      }
+      if (cellvalue) {
+         return '<span class="kardex-cell-text"><i class="far fa-calendar-alt text-muted mr-1"></i>' + cellvalue + '</span>';
+      }
+      return '';
+   }
+
+   function nroOperacionFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER' || tipo === 'TOTAL') return '';
+      if (cellvalue) {
+         return '<span class="font-weight-500 text-monospace text-muted">' + cellvalue + '</span>';
+      }
+      return '';
+   }
+
+   function transaccionFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER') {
+         return '<span class="kardex-prod-name"><i class="fas fa-box-open text-primary mr-1"></i>' + (cellvalue || '') + '</span>';
+      }
+      if (rowObject.OrdenRegistro == 0 || (cellvalue && cellvalue.indexOf('SALDO INICIAL') >= 0)) {
+         return '<span class="kardex-initial-badge"><i class="fas fa-flag text-warning mr-1"></i>SALDO INICIAL</span>';
+      }
+      if (cellvalue) {
+         var upper = cellvalue.toUpperCase();
+         if (upper.indexOf('INGRESO') >= 0 || upper.indexOf('COMPRA') >= 0) {
+            return '<span class="kardex-cell-text"><i class="fas fa-arrow-down text-success mr-1"></i>' + cellvalue + '</span>';
+         }
+         if (upper.indexOf('SALIDA') >= 0 || upper.indexOf('CONSUMO') >= 0 || upper.indexOf('ENTREGA') >= 0) {
+            return '<span class="kardex-cell-text"><i class="fas fa-arrow-up text-danger mr-1"></i>' + cellvalue + '</span>';
+         }
+         if (upper.indexOf('TRANSF') >= 0) {
+            return '<span class="kardex-cell-text"><i class="fas fa-exchange-alt text-info mr-1"></i>' + cellvalue + '</span>';
+         }
+         return '<span class="kardex-cell-text">' + cellvalue + '</span>';
+      }
+      return '';
+   }
+
+   function guiaRemisionFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER' || tipo === 'TOTAL') return '';
+      if (cellvalue) {
+         return '<span class="kardex-doc-badge" title="Guía de Remisión"><i class="fas fa-truck text-muted mr-1"></i>' + cellvalue + '</span>';
+      }
+      return '';
+   }
+
+   function umFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER') {
+         return '<span class="kardex-prod-um"><i class="fas fa-ruler mr-1"></i>' + (cellvalue || 'UNIDADES') + '</span>';
+      }
+      return '';
+   }
+
+   function docReferenciaFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER' || tipo === 'TOTAL') return '';
+      if (cellvalue) {
+         return '<span class="kardex-doc-badge" title="Documento Referencia"><i class="fas fa-file-alt text-muted mr-1"></i>' + cellvalue + '</span>';
+      }
+      return '';
+   }
+
+   function detalleFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'TOTAL' || cellvalue === 'TOTAL') {
+         return '<div class="kardex-total-label text-right pr-2"><i class="fas fa-chart-line mr-1"></i>Total Ítem:</div>';
+      }
+      if (cellvalue) {
+         return '<span class="text-muted small">' + cellvalue + '</span>';
+      }
+      return '';
+   }
+
+   function cantIngresoFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER') return '';
+      if (cellvalue === null || cellvalue === undefined || cellvalue === '') {
+         return tipo === 'TOTAL' ? '<span class="text-muted font-weight-500">0.00</span>' : '';
+      }
+      var val = Number(cellvalue);
+      if (isNaN(val)) return '';
+      var str = val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (tipo === 'TOTAL') {
+         return val > 0 ? '<span class="kardex-total-ingreso" title="Total Ingresos">+' + str + '</span>' : '<span class="text-muted font-weight-500">0.00</span>';
+      }
+      return val > 0 ? '<span class="kardex-val-ingreso font-weight-bold"><i class="fas fa-plus mr-1 small"></i>' + str + '</span>' : '';
+   }
+
+   function cantSalidaFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER') return '';
+      if (cellvalue === null || cellvalue === undefined || cellvalue === '') {
+         return tipo === 'TOTAL' ? '<span class="text-muted font-weight-500">0.00</span>' : '';
+      }
+      var val = Number(cellvalue);
+      if (isNaN(val)) return '';
+      var str = val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (tipo === 'TOTAL') {
+         return val > 0 ? '<span class="kardex-total-salida" title="Total Salidas">-' + str + '</span>' : '<span class="text-muted font-weight-500">0.00</span>';
+      }
+      return val > 0 ? '<span class="kardex-val-salida font-weight-bold"><i class="fas fa-minus mr-1 small"></i>' + str + '</span>' : '';
+   }
+
+   function cantSaldoFormatter(cellvalue, options, rowObject) {
+      var tipo = rowObject.TipoFila || (options.rowData && options.rowData.TipoFila);
+      if (tipo === 'HEADER') return '';
+      if (cellvalue === null || cellvalue === undefined || cellvalue === '') return '';
+      var val = Number(cellvalue);
+      if (isNaN(val)) return '';
+      var str = val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (tipo === 'TOTAL') {
+         return '<span class="kardex-total-saldo" title="Saldo Final"><i class="fas fa-check-circle mr-1"></i>' + str + '</span>';
+      }
+      return '<span class="kardex-val-saldo font-weight-bold">' + str + '</span>';
+   }
+</script>

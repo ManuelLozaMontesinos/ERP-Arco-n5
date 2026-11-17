@@ -1,4 +1,4 @@
-﻿using ESD.Core;
+using ESD.Core;
 using ESD.Core.Logging;
 using ESD.Core.Service.DTO;
 using ESD.Core.Web;
@@ -8,6 +8,7 @@ using ESD.ERP.Web.Areas.IV.Models;
 using ESD.ERP.Web.Infrastructure;
 using ESD.ERP.WebApiProxy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +33,7 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
       private readonly IAlmacenTransaccionProxy almacenTransaccionProxy;
       private readonly IAlmacenTransaccionConfiguracionProxy almacenTransaccionConfiguracionProxy;
       private readonly IAlmacenSerieProxy almacenSerieProxy;
+      private readonly IConfiguration configuration;
 
       public AlmacenController(
          IAlmacenProxy almacenProxy,
@@ -45,7 +47,8 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
          ITransaccionAlmacenProxy transaccionAlmacenProxy,
          IAlmacenTransaccionProxy almacenTransaccionProxy,
          IAlmacenTransaccionConfiguracionProxy almacenTransaccionConfiguracionProxy,
-         IAlmacenSerieProxy almacenSerieProxy
+         IAlmacenSerieProxy almacenSerieProxy,
+         IConfiguration configuration
          )
       {
          this.almacenProxy = almacenProxy;
@@ -60,6 +63,7 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
          this.almacenTransaccionProxy = almacenTransaccionProxy;
          this.almacenTransaccionConfiguracionProxy = almacenTransaccionConfiguracionProxy;
          this.almacenSerieProxy = almacenSerieProxy;
+         this.configuration = configuration;
       }
       [Route("[action]")]
       public IActionResult Index()
@@ -211,8 +215,9 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
          cargarUbigeo(model, model.AlmacenDTO.DistritoDTO.ProvinciaDTO.DepartamentoId,
             model.AlmacenDTO.DistritoDTO.ProvinciaId);
 
-         almacenDTO.EsVenta = almacenDTO.EsVenta == SiNoConstante.S ? EstadoConstante.ACTIVO : EstadoConstante.INACTIVO;
+         almacenDTO.EsVenta = (almacenDTO.EsVenta ?? string.Empty).Trim().ToUpper();
 
+         WebHelper.SelectedListItemSetValue(model.EsVentaList, almacenDTO.EsVenta);
          WebHelper.SelectedListItemSetValue(model.EmpresaSedeList, almacenDTO.EmpresaSedeId);
          WebHelper.SelectedListItemSetValue(model.TipoViaList, almacenDTO.TipoViaId);
          WebHelper.SelectedListItemSetValue(model.TipoZonaList, almacenDTO.TipoZonaId);
@@ -223,6 +228,15 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
       }
       private void cargarListas(AlmacenViewModel model)
       {
+         var esVentaOpciones = new[]
+         {
+            new { Value = AlmacenEsVentaConstante.SI, Text = "S - SI (VENTA)" },
+            new { Value = AlmacenEsVentaConstante.NO, Text = "N - NO (NO VENTA)" },
+            new { Value = AlmacenEsVentaConstante.INTERNO, Text = "I - INTERNO" }
+         };
+         model.EsVentaList = WebHelper.ToSelectListItem(esVentaOpciones, x => x.Value, x => x.Text,
+            SelectListFirstOptionType.Select);
+
          List<EmpresaSedeDTO> empresaSedeDTOList = empresaSedeProxy.Search(new EmpresaSedeDTO() { 
             EmpresaId = ObtenerEmpresaId(model.ViewModelState.CID),
             Estado = EstadoConstante.ACTIVO 
@@ -357,6 +371,15 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
 
             almacenDTO = almacenProxy.GetById(new AlmacenDTO() { AlmacenId = newId });
 
+            if (string.Equals(almacenDTO.EsVenta, AlmacenEsVentaConstante.INTERNO, StringComparison.OrdinalIgnoreCase))
+            {
+               AlmacenInternoHelper.AsegurarTransaccionesEstandarInterno(
+                  DatabaseConnectionHelper.GetConnectionString(configuration),
+                  newId,
+                  ObtenerUsuarioId()
+               );
+            }
+
             resultResponse.Message = SR.GetString(messageResourceKey, almacenDTO.Nombre);
             resultResponse.Data = new
             {
@@ -389,6 +412,10 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
                   .ObtenerPorCodigo(new OrigenRegistroDTO() { Codigo = OrigenRegistroConstante.USUARIO });
                almacenDTO.OrigenRegistroId = origenRegistroDTO.Id;
             }
+
+            almacenDTO.EsVenta = string.IsNullOrWhiteSpace(almacenDTO.EsVenta)
+               ? AlmacenEsVentaConstante.NO
+               : almacenDTO.EsVenta.Trim().ToUpper();
 
             almacenDTO.Estado = EstadoConstante.ACTIVO;
             AuditDTO(almacenDTO);
@@ -748,6 +775,90 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
             model = new AlmacenViewModel();
 
          return PartialView(model);
+      }
+
+      public class AlmacenUsuarioRequest
+      {
+         public int AlmacenId { get; set; }
+         public int UsuarioId { get; set; }
+      }
+
+      [HttpPost("ListarUsuariosAlmacen")]
+      public ActionResult ListarUsuariosAlmacen([FromBody] AlmacenUsuarioRequest request)
+      {
+         ResultResponse resultResponse = new();
+         try
+         {
+            int almacenId = request?.AlmacenId ?? 0;
+            if (almacenId <= 0)
+            {
+               resultResponse.Data = new { asignados = new List<object>(), disponibles = new List<object>() };
+               return Json(resultResponse);
+            }
+
+            string connStr = DatabaseConnectionHelper.GetConnectionString(configuration);
+            var (asignados, disponibles) = AlmacenInternoHelper.ObtenerUsuariosPorAlmacen(connStr, almacenId);
+            resultResponse.Data = new { asignados, disponibles };
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            resultResponse.Success = false;
+            resultResponse.Message = e.Message;
+         }
+         return Json(resultResponse);
+      }
+
+      [HttpPost("AsignarUsuarioAlmacen")]
+      public ActionResult AsignarUsuarioAlmacen([FromBody] AlmacenUsuarioRequest request)
+      {
+         ResultResponse resultResponse = new();
+         try
+         {
+            if (request == null || request.AlmacenId <= 0 || request.UsuarioId <= 0)
+            {
+               resultResponse.Success = false;
+               resultResponse.Message = "Debe seleccionar un almacén y un usuario válido.";
+               return Json(resultResponse);
+            }
+
+            string connStr = DatabaseConnectionHelper.GetConnectionString(configuration);
+            AlmacenInternoHelper.AsignarUsuarioAlmacen(connStr, request.AlmacenId, request.UsuarioId, ObtenerUsuarioId());
+            resultResponse.Message = "Usuario autorizado correctamente para este almacén.";
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            resultResponse.Success = false;
+            resultResponse.Message = e.Message;
+         }
+         return Json(resultResponse);
+      }
+
+      [HttpPost("RemoverUsuarioAlmacen")]
+      public ActionResult RemoverUsuarioAlmacen([FromBody] AlmacenUsuarioRequest request)
+      {
+         ResultResponse resultResponse = new();
+         try
+         {
+            if (request == null || request.AlmacenId <= 0 || request.UsuarioId <= 0)
+            {
+               resultResponse.Success = false;
+               resultResponse.Message = "Parámetros inválidos.";
+               return Json(resultResponse);
+            }
+
+            string connStr = DatabaseConnectionHelper.GetConnectionString(configuration);
+            AlmacenInternoHelper.RemoverUsuarioAlmacen(connStr, request.AlmacenId, request.UsuarioId);
+            resultResponse.Message = "Acceso retirado al usuario.";
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            resultResponse.Success = false;
+            resultResponse.Message = e.Message;
+         }
+         return Json(resultResponse);
       }
    }
 }

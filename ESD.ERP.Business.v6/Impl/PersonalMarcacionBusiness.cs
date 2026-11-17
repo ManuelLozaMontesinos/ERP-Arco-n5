@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Transactions;
 using ESD.Core;
@@ -202,8 +202,6 @@ namespace ESD.ERP.Business.Impl
 					personalMarcacionRepository.Update(personalMarcacion);
 
 					personalMarcacionHoraRepository.ActualizarLote(Mapper.Map<List<PersonalMarcacionHora>>(dto.PersonalMarcacionHoraDTOList));
-
-					personalMarcacionRepository.SincronizarMarcacion(personalMarcacion);
 
 					tx.Complete();
 				}

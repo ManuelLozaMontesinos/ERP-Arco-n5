@@ -279,7 +279,7 @@ namespace ESD.Core.Service.WebApi
          return client;
       }
       private RestSharp.IRestRequest createRequest(RestSharp.Method method, object parameter)
-      {
+      { 
 
          RestSharp.IRestRequest request = new RestSharp.RestRequest(method)
          {

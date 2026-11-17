@@ -1,4 +1,4 @@
-﻿namespace ESD.ERP.Common
+namespace ESD.ERP.Common
 {
    public class SiNoConstante
    {
@@ -562,5 +562,11 @@
    {
       public const string SABADO = "6";
       public const string DOMINGO = "7";
+   }
+   public class AlmacenEsVentaConstante
+   {
+      public const string SI = "S";
+      public const string NO = "N";
+      public const string INTERNO = "I";
    }
 }

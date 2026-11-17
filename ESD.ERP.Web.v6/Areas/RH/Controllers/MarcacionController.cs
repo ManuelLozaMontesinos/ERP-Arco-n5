@@ -1,4 +1,4 @@
-﻿using ESD.Core;
+using ESD.Core;
 using ESD.Core.Logging;
 using ESD.Core.Service.DTO;
 using ESD.Core.Web;
@@ -7,6 +7,7 @@ using ESD.ERP.DTO;
 using ESD.ERP.Web.Areas.RH.Models;
 using ESD.ERP.Web.Infrastructure;
 using ESD.ERP.WebApiProxy;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
@@ -52,7 +53,8 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          MarcacionViewModel marcacionViewModel = new()
          {
             MenuItemList = new List<MenuItem>() {
-               new MenuItem(){ Key = "sincronizar",Content="Sincronizar Marcaciones"},
+               new MenuItem(){ Key = "importar", Content="Importar Marcaciones (.xls)"},
+               new MenuItem(){ Key = "sincronizar", Content="Sincronizar Marcaciones"},
                new MenuItem(){ MenuItemType = MenuItemType.ExportDataXLS}
             },
             PersonalMarcacionDTO = new PersonalMarcacionDTO()
@@ -190,6 +192,56 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
 
          model.GridColNames = colName;
          model.GridColModel = colModel;
+      }
+      [HttpPost("ImportarEditPopup")]
+      public ActionResult ImportarEditPopup([FromBody] MarcacionViewModel model)
+      {
+         MarcacionViewModel marcacionViewModel = new()
+         {
+            EditAction = ViewModelEditAction.Edit
+         };
+
+         return PartialView(marcacionViewModel);
+      }
+      [HttpPost("ImportarMarcaciones")]
+      public ActionResult ImportarMarcaciones([FromForm] IFormFile archivo, [FromForm] string cid)
+      {
+         Logger.InfoStart();
+
+         try
+         {
+            if (archivo == null || archivo.Length == 0)
+            {
+               return Json(new { success = false, message = "No se ha seleccionado ningún archivo para importar." });
+            }
+
+            int empresaId = ObtenerEmpresaId(cid);
+            int usuarioId = ObtenerUsuarioId();
+            string connStr = DatabaseConnectionHelper.GetConnectionString();
+
+            using (var stream = archivo.OpenReadStream())
+            {
+               MarcacionImportResult res = MarcacionImportHelper.ProcesarArchivo(stream, archivo.FileName, empresaId, usuarioId, connStr);
+
+               Logger.InfoFinish();
+               return Json(new
+               {
+                  success = res.Success,
+                  message = res.Message,
+                  totalFilas = res.TotalFilasLeidas,
+                  totalEmpleados = res.TotalEmpleadosProcesados,
+                  totalMarcaciones = res.TotalMarcacionesInsertadas,
+                  fechaDesde = res.FechaDesde?.ToString("dd/MM/yyyy"),
+                  fechaHasta = res.FechaHasta?.ToString("dd/MM/yyyy"),
+                  noEncontrados = res.NoEncontrados
+               });
+            }
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = "Error al procesar el archivo: " + ex.Message });
+         }
       }
       [HttpPost("SincronizarEditPopup")]
       public ActionResult SincronizarEditPopup([FromBody] MarcacionViewModel model)
@@ -352,7 +404,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             model.PersonalMarcacionDTO.HoraMinuto = string.Empty;
             model.PersonalMarcacionDTO.IgnorarTolerancia = SiNoConstante.N;
 
-            if (model.PersonalMarcacionDTO.EsFalta == SiNoConstante.S)
+            if (model.PersonalMarcacionDTO.EsFalta != SiNoConstante.S)
             {
                RelojDTO relojDTO = relojProxy.SingleSearch(new RelojDTO() {
                   EmpresaId = ObtenerEmpresaId(model.ViewModelState.CID),

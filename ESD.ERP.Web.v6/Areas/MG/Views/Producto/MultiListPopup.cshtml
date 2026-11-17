@@ -1,0 +1,322 @@
+@using ESD.Core;
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Common;
+@model ESD.ERP.Web.Areas.MG.Models.ProductoViewModel
+
+<style>
+    body.dark-mode #mmp-multi-banner,
+    html.dark-mode #mmp-multi-banner {
+        background-color: #2b3035 !important;
+        border-color: #4b545c !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #mmp-multi-banner .text-muted,
+    html.dark-mode #mmp-multi-banner .text-muted {
+        color: #cbd5e1 !important;
+    }
+</style>
+
+<div id="mmp-edit-panel">
+    <div class="card-body py-2">
+        <div class="row">
+            <div id="app-search-input-group" class="col-11">
+                <div class="form-group row mb-1">
+                    <esd-dropdownlist id="TipoProductoId" for="@Model.TipoProductoList" col-position="col-lg-4" label="Tipo de Producto" col-label-position="col-lg-2"
+                                      in-modal="true" onchange="mmp_tipoProductoIdOnChange()"></esd-dropdownlist>
+                </div>
+                <div class="form-group row mb-1">
+                    <esd-dropdownlist id="GrupoProductoId" for="@Model.GrupoProductoList" col-position="col-lg-4" label="Grupo" col-label-position="col-lg-2"
+                                      in-modal="true" onchange="mmp_grupoProductoIdOnChange()"></esd-dropdownlist>
+                </div>
+                <div class="form-group row mb-1">
+                    <esd-dropdownlist id="ClaseProductoId" for="@Model.ClaseProductoList" col-position="col-lg-4" label="Clase" col-label-position="col-lg-2"
+                                      in-modal="true" enable="false" onchange="mmp_claseProductoIdOnChange()"></esd-dropdownlist>
+                </div>
+                <div class="form-group row mb-1">
+                    <esd-dropdownlist id="FamiliaProductoId" for="@Model.FamiliaProductoList" col-position="col-lg-4" label="Familia" col-label-position="col-lg-2"
+                                      in-modal="true" enable="false"></esd-dropdownlist>
+                </div>
+                <div class="form-group row mb-1">
+                    <esd-textbox id="Codigo" col-position="col-lg-3" label="Código" col-label-position="col-lg-2" max-length="20" in-modal="true"></esd-textbox>
+                    <esd-textbox id="Codref" col-position="col-lg-4" label="Cod-Ref" max-length="20" in-modal="true"></esd-textbox>
+                </div>
+                <div class="form-group row mb-0">
+                    <esd-textbox id="Descripcion" col-position="col-lg-10" label="Descripción" col-label-position="col-lg-2" max-length="150" in-modal="true"></esd-textbox>
+                </div>
+            </div>
+            <div class="col-1 d-flex flex-column justify-content-center">
+                <esd-button id="clearButton" content="Limpiar" button-style="Primary" size="Small" block="true" onclick="mmp_clearButtonOnClick()"></esd-button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="mmp-multi-banner" class="d-flex justify-content-between align-items-center px-2 py-1 mb-1 bg-light rounded border">
+    <div class="small text-muted font-weight-500">
+        <i class="fas fa-info-circle text-primary mr-1"></i>
+        <span>Marca las casillas <strong>checkbox</strong> para seleccionar los productos a incluir en el Kardex:</span>
+    </div>
+    <div class="d-flex align-items-center">
+        <span id="mmp-count-badge" class="badge badge-primary px-3 py-1 font-weight-bold" style="font-size: 12.5px;">
+            <i class="fas fa-check-square mr-1"></i><span id="mmp-count-num">0</span> seleccionados
+        </span>
+        &nbsp;
+        <button type="button" class="btn btn-xs btn-outline-danger" title="Desmarcar todos" onclick="mmp_limpiarSeleccion()">
+            <i class="fas fa-times mr-1"></i>Desmarcar
+        </button>
+    </div>
+</div>
+
+<div id="bandejaMultiPopupContainer">
+    <table id="bandejaMultiPopupGrid"></table>
+    <div id="bandejaMultiPopupPager"></div>
+</div>
+
+<script type="text/javascript">
+    window._multiProductosSeleccionados = window._multiProductosSeleccionados || new Map();
+
+    $(document).ready(function () {
+        if (!$.isNullOrEmpty($('#mmp-edit-panel #mp-TipoProductoId').val())) {
+            $('#mmp-edit-panel #mp-TipoProductoId').prop('disabled', true);
+            mmp_tipoProductoIdOnChange();
+        }
+
+        if (!$.isNullOrEmpty($('#mmp-edit-panel #mp-GrupoProductoId').val())) {
+            $('#mmp-edit-panel #mp-GrupoProductoId').prop('disabled', true);
+            mmp_grupoProductoIdOnChange();
+        }
+
+        $("#bandejaMultiPopupGrid").jqGrid({
+            @GridHelper.DefaultProperties()
+            url: "@Url.Action("ListarBandeja", "Producto")",
+            postData: {
+                jsonModel: function () {
+                    return JSON.stringify(modelToObject(
+                        [
+                            { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO.TipoProductoId", value: $('#mmp-edit-panel #mp-TipoProductoId').val() || 0, type: 'int' },
+                            { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoId", value: $('#mmp-edit-panel #mp-TipoProductoId').val() || 0, type: 'int' },
+                            { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.EsCombo", value: '@Model.ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.EsCombo' },
+                            { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.GrupoProductoId", value: $('#mmp-edit-panel #mp-GrupoProductoId').val() || 0, type: 'int' },
+                            { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoId", value: $('#mmp-edit-panel #mp-GrupoProductoId').val() || 0, type: 'int' },
+                            { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoId", value: $('#mmp-edit-panel #mp-ClaseProductoId').val() || 0, type: 'int' },
+                            { name: "ProductoDTO.FamiliaProductoId", value: $('#mmp-edit-panel #mp-FamiliaProductoId').val() || 0, type: 'int' },
+                            { name: "ProductoDTO.Codigo", value: $('#mmp-edit-panel #mp-Codigo').val() },
+                            { name: "ProductoDTO.CodigoReferencial", value: $('#mmp-edit-panel #mp-Codref').val() },
+                            { name: "ProductoDTO.Descripcion", value: $('#mmp-edit-panel #mp-Descripcion').val() },
+                            { name: "ProductoDTO.EsOperacion", value: '@SiNoConstante.N' }
+                        ]
+                    ));
+                }
+            },
+            colNames: ['', 'Código', 'Descripción', 'Cod.Ref.', '', '', 'U.M.', 'Familia', '', '', '', 'Estado', 'Estado Comercial', 'Fecha Baja', ''],
+            colModel: [
+                { name: 'ProductoId', hidden: true },
+                { name: "Codigo", width: 95 },
+                { name: "Descripcion", width: 330 },
+                { name: 'CodigoReferencial', width: 90 },
+                { name: 'TipoIgvId', hidden: true },
+                { name: 'TipoIgv', hidden: true },
+                { name: "UnidadMedidaNombre", width: 80 },
+                { name: "FamiliaNombre", width: 200 },
+                { name: 'EsCombo', hidden: true },
+                { name: 'PesoNeto', hidden: true },
+                { name: 'MasterPack', hidden: true },
+                { name: "EstadoProducto", width: 90 },
+                { name: "EatadoComercialProducto", width: 130 },
+                { name: "FechaBaja", width: 80, align: 'right', sorttype: 'date', datefmt: '@JavaScriptConstant.GRID_DATE_FORMAT' },
+                { name: 'Estado', hidden: true }
+            ],
+            pager: "#bandejaMultiPopupPager",
+            multiselect: true,
+            multiboxonly: false,
+            height: 250,
+            onSelectRow: function (rowid, status) {
+                var row = $(this).jqGrid('getRowData', rowid);
+                if (row && row.Codigo) {
+                    if (status) {
+                        window._multiProductosSeleccionados.set(row.Codigo, {
+                            ProductoId: row.ProductoId,
+                            Codigo: row.Codigo,
+                            Descripcion: row.Descripcion,
+                            CodigoReferencial: row.CodigoReferencial,
+                            UnidadMedidaNombre: row.UnidadMedidaNombre
+                        });
+                    } else {
+                        window._multiProductosSeleccionados.delete(row.Codigo);
+                    }
+                    mmp_actualizarContador();
+                }
+            },
+            onSelectAll: function (aRowids, status) {
+                for (var i = 0; i < aRowids.length; i++) {
+                    var row = $(this).jqGrid('getRowData', aRowids[i]);
+                    if (row && row.Codigo) {
+                        if (status) {
+                            window._multiProductosSeleccionados.set(row.Codigo, {
+                                ProductoId: row.ProductoId,
+                                Codigo: row.Codigo,
+                                Descripcion: row.Descripcion,
+                                CodigoReferencial: row.CodigoReferencial,
+                                UnidadMedidaNombre: row.UnidadMedidaNombre
+                            });
+                        } else {
+                            window._multiProductosSeleccionados.delete(row.Codigo);
+                        }
+                    }
+                }
+                mmp_actualizarContador();
+            },
+            loadComplete: function () {
+                var grid = $('#bandejaMultiPopupGrid');
+                var allRows = grid.jqGrid('getDataIDs');
+                if (window._multiProductosSeleccionados && window._multiProductosSeleccionados.size > 0) {
+                    for (var i = 0; i < allRows.length; i++) {
+                        var rId = allRows[i];
+                        var row = grid.jqGrid('getRowData', rId);
+                        if (row && row.Codigo && window._multiProductosSeleccionados.has(row.Codigo)) {
+                            var tr = grid.find('tr#' + rId);
+                            var cb = tr.find('input.cbox');
+                            if (cb.length > 0 && !cb.prop('checked')) {
+                                grid.jqGrid('setSelection', rId, false);
+                            }
+                        }
+                    }
+                }
+                mmp_actualizarContador();
+            },
+            gridComplete: function () {
+                $("#bandejaMultiPopupGrid").appGrid('resizeGrid', 'bandejaMultiPopupContainer');
+            },
+            @GridHelper.RowDeletedStyle("Estado", EstadoConstante.INACTIVO)
+        });
+    });
+
+    function mmp_actualizarContador() {
+        var count = window._multiProductosSeleccionados ? window._multiProductosSeleccionados.size : 0;
+        $('#mmp-count-num').text(count);
+        if (count > 0) {
+            $('#mmp-count-badge').removeClass('badge-secondary badge-primary').addClass('badge-success');
+        } else {
+            $('#mmp-count-badge').removeClass('badge-success').addClass('badge-primary');
+        }
+    }
+
+    function mmp_limpiarSeleccion() {
+        if (window._multiProductosSeleccionados) {
+            window._multiProductosSeleccionados.clear();
+        }
+        $('#bandejaMultiPopupGrid').jqGrid('resetSelection');
+        mmp_actualizarContador();
+    }
+
+    function mmp_clearButtonOnClick() {
+        $('#mmp-edit-panel').find('input:text').val('');
+        $("#mmp-edit-panel #mp-TipoProductoId").val('');
+        $("#mmp-edit-panel #mp-GrupoProductoId").val('');
+        $("#mmp-edit-panel #mp-ClaseProductoId").val('');
+        $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+        $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+    }
+
+    $(function () {
+        $("#mmp-edit-panel #mp-Codigo,#mmp-edit-panel #mp-Codref,#mmp-edit-panel #mp-Descripcion,#mmp-edit-panel #mp-FamiliaProductoId").change(function () {
+            $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+        });
+    });
+
+    function mmp_tipoProductoIdOnChange() {
+        var tipoProductoId = $("#mmp-edit-panel #mp-TipoProductoId").val();
+        if ($.isNullOrEmpty(tipoProductoId)) {
+            $("#mmp-edit-panel #mp-GrupoProductoId").prop('disabled', true);
+            $("#mmp-edit-panel #mp-ClaseProductoId").prop('disabled', true);
+            $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', true);
+            $("#mmp-edit-panel #mp-GrupoProductoId").val('');
+            $("#mmp-edit-panel #mp-ClaseProductoId").val('');
+            $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+            $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+            return;
+        }
+
+        $("#mmp-edit-panel #mp-GrupoProductoId").val('');
+        $("#mmp-edit-panel #mp-ClaseProductoId").val('');
+        $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+        $("#mmp-edit-panel #mp-GrupoProductoId").prop('disabled', true);
+        $("#mmp-edit-panel #mp-ClaseProductoId").prop('disabled', true);
+        $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', true);
+
+        $(this).getAction({
+            urlAction: '@Url.Action("ListarGrupoProducto", "Producto")',
+            id: tipoProductoId,
+            onSuccess: function (response) {
+                if (response.success) {
+                    $('#mmp-edit-panel #mp-GrupoProductoId').find('option').remove().end();
+                    $("#mmp-edit-panel #mp-GrupoProductoId").addItems(response.data);
+                    $("#mmp-edit-panel #mp-GrupoProductoId").prop('disabled', false);
+                    $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+                } else {
+                    msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                }
+            }
+        });
+    }
+
+    function mmp_grupoProductoIdOnChange() {
+        var grupoProductoId = $("#mmp-edit-panel #mp-GrupoProductoId").val();
+        if ($.isNullOrEmpty(grupoProductoId)) {
+            $("#mmp-edit-panel #mp-ClaseProductoId").prop('disabled', true);
+            $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', true);
+            $("#mmp-edit-panel #mp-ClaseProductoId").val('');
+            $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+            $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+            return;
+        }
+
+        $("#mmp-edit-panel #mp-ClaseProductoId").val('');
+        $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+        $("#mmp-edit-panel #mp-ClaseProductoId").prop('disabled', true);
+        $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', true);
+
+        $(this).getAction({
+            urlAction: '@Url.Action("ListarClaseProducto", "Producto")',
+            id: grupoProductoId,
+            onSuccess: function (response) {
+                if (response.success) {
+                    $('#mmp-edit-panel #mp-ClaseProductoId').find('option').remove().end();
+                    $("#mmp-edit-panel #mp-ClaseProductoId").addItems(response.data);
+                    $("#mmp-edit-panel #mp-ClaseProductoId").prop('disabled', false);
+                    $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+                } else {
+                    msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                }
+            }
+        });
+    }
+
+    function mmp_claseProductoIdOnChange() {
+        var claseProductoId = $("#mmp-edit-panel #mp-ClaseProductoId").val();
+        if ($.isNullOrEmpty(claseProductoId)) {
+            $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', true);
+            $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+            $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+            return;
+        }
+
+        $("#mmp-edit-panel #mp-FamiliaProductoId").val('');
+        $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', true);
+
+        $(this).getAction({
+            urlAction: '@Url.Action("ListarFamiliaProducto", "Producto")',
+            id: claseProductoId,
+            onSuccess: function (response) {
+                if (response.success) {
+                    $('#mmp-edit-panel #mp-FamiliaProductoId').find('option').remove().end();
+                    $("#mmp-edit-panel #mp-FamiliaProductoId").addItems(response.data);
+                    $("#mmp-edit-panel #mp-FamiliaProductoId").prop('disabled', false);
+                    $('#bandejaMultiPopupGrid').appGrid('reloadJSON');
+                } else {
+                    msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                }
+            }
+        });
+    }
+</script>
