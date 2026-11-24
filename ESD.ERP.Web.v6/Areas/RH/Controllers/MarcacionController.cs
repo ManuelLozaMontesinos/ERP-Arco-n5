@@ -53,8 +53,9 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          MarcacionViewModel marcacionViewModel = new()
          {
             MenuItemList = new List<MenuItem>() {
-               new MenuItem(){ Key = "importar", Content="Importar Marcaciones (.xls)"},
-               new MenuItem(){ Key = "sincronizar", Content="Sincronizar Marcaciones"},
+               new MenuItem(){ Key = "sincronizarMdb", Content="Sincronizar Reloj (MDB)"},
+               new MenuItem(){ Key = "sincronizar", Content="Recalcular Horas"},
+               new MenuItem(){ Key = "importar", Content="Importar Excel (.xls)"},
                new MenuItem(){ MenuItemType = MenuItemType.ExportDataXLS}
             },
             PersonalMarcacionDTO = new PersonalMarcacionDTO()
@@ -68,7 +69,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          return PartialView(marcacionViewModel);
       }
       [HttpPost("ListarBandeja")]
-      public ActionResult ListarBandeja(string jsonModel)
+      public ActionResult ListarBandeja(string jsonModel, string filtroIncidencia = "")
       {
 
          Logger.InfoStart();
@@ -80,17 +81,165 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             if (model.PersonalMarcacionDTO.PersonalDTO == null)
                model.PersonalMarcacionDTO.PersonalDTO = new PersonalDTO();
 
+            int empresaId = ObtenerEmpresaId(model.ViewModelState.CID);
             model.PersonalMarcacionDTO.PersonalDTO.EmpresaSedeDTO = new EmpresaSedeDTO()
             {
-               EmpresaId = ObtenerEmpresaId(model.ViewModelState.CID)
+               EmpresaId = empresaId
             };
 
             string result = personalMarcacionProxy.ListarMarcacionHoraGrid(model.PersonalMarcacionDTO);
 
-            object jsonData = JsonSerializer.Deserialize(result, typeof(object));
+            string filtro = (filtroIncidencia ?? "").Trim().ToUpperInvariant();
+            using var doc = JsonDocument.Parse(result);
+            var root = doc.RootElement;
+
+            var filteredRows = new List<object>();
+            var minutosPorCol = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var empleadosUnicos = new HashSet<string>();
+            int totalIncompletas = 0;
+            int totalSinVerif = 0;
+            int totalTardanzas = 0;
+            int globalIncompletas = 0;
+            int globalSinVerif = 0;
+            int globalTardanzas = 0;
+
+            static int ParseHoraAMinutos(string val)
+            {
+               if (string.IsNullOrWhiteSpace(val)) return 0;
+               val = val.Trim().Replace(":", ".");
+               var parts = val.Split('.');
+               if (!int.TryParse(parts[0], out int h)) return 0;
+               int m = 0;
+               if (parts.Length > 1)
+               {
+                  string mStr = parts[1].Length == 1 ? parts[1] + "0" : parts[1].Substring(0, Math.Min(2, parts[1].Length));
+                  int.TryParse(mStr, out m);
+               }
+               return (h * 60) + m;
+            }
+
+            static string FormatMinutosAHora(int totalMin)
+            {
+               if (totalMin <= 0) return "00.00";
+               int h = totalMin / 60;
+               int m = totalMin % 60;
+               return $"{h:D2}.{m:D2}";
+            }
+
+            static string GetStr(JsonElement cell, string prop)
+            {
+               if (cell.TryGetProperty(prop, out var el))
+               {
+                  if (el.ValueKind == JsonValueKind.String) return el.GetString() ?? "";
+                  if (el.ValueKind == JsonValueKind.Number || el.ValueKind == JsonValueKind.True || el.ValueKind == JsonValueKind.False) return el.ToString();
+               }
+               return "";
+            }
+
+            static bool EsFlagActivo(string v) => v == "1" || v.Equals("S", StringComparison.OrdinalIgnoreCase) || v.Equals("true", StringComparison.OrdinalIgnoreCase);
+
+            var columnasNoHora = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+               "PersonalMarcacionId", "PersonalId", "RazonSocial", "Fecha", "HoraMinuto",
+               "IgnorarTolerancia", "EsFalta", "EsRemunerado", "Verificado", "Estado", "_selM"
+            };
+
+            if (root.TryGetProperty("rows", out var rowsEl) && rowsEl.ValueKind == JsonValueKind.Array)
+            {
+               int idx = 1;
+               foreach (var row in rowsEl.EnumerateArray())
+               {
+                  if (!row.TryGetProperty("cell", out var cell) || cell.ValueKind != JsonValueKind.Object)
+                     continue;
+
+                  string horaMinuto = GetStr(cell, "HoraMinuto").Trim();
+                  int cantMarcas = string.IsNullOrWhiteSpace(horaMinuto)
+                     ? 0
+                     : horaMinuto.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+
+                  bool esFalta = EsFlagActivo(GetStr(cell, "EsFalta"));
+                  bool esVerif = EsFlagActivo(GetStr(cell, "Verificado"));
+                  bool esIncompleta = !esFalta && !esVerif && (cantMarcas == 1 || (cantMarcas > 0 && cantMarcas % 2 != 0));
+                  int minTard = ParseHoraAMinutos(GetStr(cell, "HTARD"));
+                  int minHe = ParseHoraAMinutos(GetStr(cell, "HEN")) + ParseHoraAMinutos(GetStr(cell, "HE15")) + ParseHoraAMinutos(GetStr(cell, "HE20"));
+
+                  if (esIncompleta) globalIncompletas++;
+                  if (!esVerif) globalSinVerif++;
+                  if (minTard > 0) globalTardanzas++;
+
+                  bool pasaFiltro = filtro switch
+                  {
+                     "INCOMPLETA" => esIncompleta,
+                     "TARDANZA" => minTard > 0,
+                     "HEXTRAS" => minHe > 0,
+                     "SIN_VERIF" => !esVerif,
+                     "FALTA" => esFalta,
+                     _ => true
+                  };
+
+                  if (!pasaFiltro) continue;
+
+                  if (esIncompleta) totalIncompletas++;
+                  if (!esVerif) totalSinVerif++;
+                  if (minTard > 0) totalTardanzas++;
+
+                  string pidStr = GetStr(cell, "PersonalId");
+                  if (!string.IsNullOrEmpty(pidStr)) empleadosUnicos.Add(pidStr);
+
+                  var cellDict = new Dictionary<string, object>();
+                  foreach (var prop in cell.EnumerateObject())
+                  {
+                     object val = prop.Value.ValueKind switch
+                     {
+                        JsonValueKind.String => prop.Value.GetString(),
+                        JsonValueKind.Number => prop.Value.TryGetInt64(out var l) ? (object)l : prop.Value.GetDecimal(),
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        _ => null
+                     };
+                     cellDict[prop.Name] = val;
+
+                     if (!columnasNoHora.Contains(prop.Name) && val != null)
+                     {
+                        int mins = ParseHoraAMinutos(val.ToString());
+                        minutosPorCol[prop.Name] = (minutosPorCol.TryGetValue(prop.Name, out var acc) ? acc : 0) + mins;
+                     }
+                  }
+
+                  filteredRows.Add(new { id = idx++, cell = cellDict });
+               }
+            }
+
+            var userdata = new Dictionary<string, object>
+            {
+               ["RazonSocial"] = $"TOTALES ({filteredRows.Count} reg. | {empleadosUnicos.Count} emp.)",
+               ["Fecha"] = "",
+               ["HoraMinuto"] = totalIncompletas > 0 ? $"Incompletas: {totalIncompletas}" : "Completo"
+            };
+            foreach (var kv in minutosPorCol)
+            {
+               userdata[kv.Key] = FormatMinutosAHora(kv.Value);
+            }
+
+            var payload = new
+            {
+               total = 1,
+               page = 1,
+               records = filteredRows.Count,
+               rows = filteredRows,
+               userdata,
+               resumen = new
+               {
+                  totalRegistros = filteredRows.Count,
+                  totalEmpleados = empleadosUnicos.Count,
+                  totalIncompletas = globalIncompletas,
+                  totalTardanzas = globalTardanzas,
+                  totalSinVerif = globalSinVerif
+               }
+            };
 
             Logger.InfoFinish();
-            return Json(jsonData, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+            return Json(payload, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
          }
          catch (Exception e)
          {
@@ -165,20 +314,20 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          string colModel = "["
             + "{\"name\":\"PersonalMarcacionId\",\"hidden\":true},"
             + "{\"name\":\"PersonalId\",\"hidden\":true},"
-            + "{\"name\":\"RazonSocial\",\"width\":\"260\",\"align\":\"left\"},"
-            + "{\"name\":\"Fecha\",\"width\":\"70\",\"align\":\"rigth\",\"datefmt\":\""+ JavaScriptConstant.GRID_DATE_FORMAT + "\"},"
-            + "{\"name\":\"HoraMinuto\",\"width\":\"200\",\"align\":\"left\"},"
-            + "{\"name\":\"IgnorarTolerancia\",\"width\":\"60\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
+            + "{\"name\":\"RazonSocial\",\"width\":\"250\",\"align\":\"left\"},"
+            + "{\"name\":\"Fecha\",\"width\":\"88\",\"align\":\"center\",\"datefmt\":\"" + JavaScriptConstant.GRID_DATE_FORMAT + "\"},"
+            + "{\"name\":\"HoraMinuto\",\"width\":\"235\",\"align\":\"left\"},"
+            + "{\"name\":\"IgnorarTolerancia\",\"width\":\"56\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
             + "\"formatoptions\":{\"disabled\":true},\"editoptions\":{\"value\":\"1:0\"},\"formatter\":\"checkbox\"},"
-            + "{\"name\":\"EsFalta\",\"width\":\"60\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
+            + "{\"name\":\"EsFalta\",\"width\":\"52\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
             + "\"formatoptions\":{\"disabled\":true},\"editoptions\":{\"value\":\"1:0\"},\"formatter\":\"checkbox\"},"
-            + "{\"name\":\"EsRemunerado\",\"width\":\"60\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
+            + "{\"name\":\"EsRemunerado\",\"width\":\"52\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
             + "\"formatoptions\":{\"disabled\":true},\"editoptions\":{\"value\":\"1:0\"},\"formatter\":\"checkbox\"},"
-            +"{\"name\":\"Verificado\",\"width\":\"60\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
+            + "{\"name\":\"Verificado\",\"width\":\"52\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
             + "\"formatoptions\":{\"disabled\":true},\"editoptions\":{\"value\":\"1:0\"},\"formatter\":\"checkbox\"}";
          foreach (HoraRemunerativaDTO horaRemunerativaDTO in horaRemunerativaDTOList) {
             colModel += ",{\"name\":\"" + horaRemunerativaDTO.VariableCalculoDTO.Codigo
-               + "\",\"width\":\"55\",\"align\":\"right\",\"editable\":true,"
+               + "\",\"width\":\"66\",\"align\":\"right\",\"editable\":true,"
                + "\"editoptions\":{\"maxlength\":6,\"class\":\"form-control-sm\"}"
                + "}";
          }
@@ -186,7 +335,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          model.HoraList = string.Join(SeparadorConstante.COMA, horaRemunerativaDTOList
             .Select(x => x.VariableCalculoDTO.Codigo + SeparadorConstante.DOS_PUNTOS + x.HoraRemunerativaId.ToString()));
 
-         colModel += ",{\"name\":\"_selM\",\"width\":35,\"align\":\"center\"},";
+         colModel += ",{\"name\":\"_selM\",\"width\":44,\"align\":\"center\"},";
          colModel += "{\"name\":\"Estado\",\"hidden\":true}";
          colModel += "]";
 
@@ -243,6 +392,158 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             return Json(new { success = false, message = "Error al procesar el archivo: " + ex.Message });
          }
       }
+      [HttpPost("SincronizarMdbEditPopup")]
+      public ActionResult SincronizarMdbEditPopup([FromBody] MarcacionViewModel model)
+      {
+         MarcacionViewModel marcacionViewModel = new()
+         {
+            EditAction = ViewModelEditAction.Edit,
+            PersonalMarcacionDTO = new PersonalMarcacionDTO()
+            {
+               FechaDesde = DateTime.Today.AddDays(-7),
+               FechaHasta = DateTime.Today
+            }
+         };
+
+         try
+         {
+            int empresaId = ObtenerEmpresaId(model?.ViewModelState?.CID);
+            string connStr = DatabaseConnectionHelper.GetConnectionString();
+            var relojInfo = RelojMdbSyncHelper.ObtenerRelojActivo(connStr, empresaId);
+
+            ViewBag.NombreRelojMdb = relojInfo.Nombre;
+            ViewBag.RutaRelojMdb = relojInfo.RutaArchivo;
+            ViewBag.ArchivoMdbExiste = relojInfo.ArchivoExiste;
+            ViewBag.UltimaModMdb = relojInfo.UltimaModificacion.HasValue
+               ? relojInfo.UltimaModificacion.Value.ToString("dd/MM/yyyy HH:mm:ss")
+               : "-";
+            ViewBag.TamanoMdbMb = relojInfo.ArchivoExiste
+               ? (relojInfo.TamanoBytes / (1024.0 * 1024.0)).ToString("N2")
+               : "-";
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            ViewBag.ArchivoMdbExiste = false;
+            ViewBag.RutaRelojMdb = "Error leyendo configuración: " + e.Message;
+         }
+
+         return PartialView(marcacionViewModel);
+      }
+
+      [HttpPost("EjecutarSincronizacionMdb")]
+      public ActionResult EjecutarSincronizacionMdb([FromBody] JsonElement body)
+      {
+         Logger.InfoStart();
+         try
+         {
+            string cid = body.TryGetProperty("cid", out var pCid) ? pCid.GetString() : "";
+            string strDesde = body.TryGetProperty("fechaDesde", out var pDesde) ? pDesde.GetString() : "";
+            string strHasta = body.TryGetProperty("fechaHasta", out var pHasta) ? pHasta.GetString() : "";
+
+            string[] fmts = { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" };
+            DateTime fechaDesde = DateTime.Today.AddDays(-7);
+            DateTime fechaHasta = DateTime.Today;
+
+            if (!string.IsNullOrWhiteSpace(strDesde))
+            {
+               if (!DateTime.TryParseExact(strDesde.Trim(), fmts, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out fechaDesde))
+                  DateTime.TryParse(strDesde.Trim(), new System.Globalization.CultureInfo("es-PE"), System.Globalization.DateTimeStyles.None, out fechaDesde);
+            }
+            if (!string.IsNullOrWhiteSpace(strHasta))
+            {
+               if (!DateTime.TryParseExact(strHasta.Trim(), fmts, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out fechaHasta))
+                  DateTime.TryParse(strHasta.Trim(), new System.Globalization.CultureInfo("es-PE"), System.Globalization.DateTimeStyles.None, out fechaHasta);
+            }
+
+            int empresaId = ObtenerEmpresaId(cid);
+            int usuarioId = ObtenerUsuarioId();
+            string connStr = DatabaseConnectionHelper.GetConnectionString();
+
+            RelojMdbSyncResult res = RelojMdbSyncHelper.SincronizarDesdeMdb(connStr, empresaId, usuarioId, fechaDesde, fechaHasta);
+
+            Logger.InfoFinish();
+            return Json(new
+            {
+               success = res.Success,
+               message = res.Message,
+               rutaArchivo = res.RutaArchivo,
+               fechaDesde = res.FechaDesde.ToString("dd/MM/yyyy"),
+               fechaHasta = res.FechaHasta.ToString("dd/MM/yyyy"),
+               totalLeidasMdb = res.TotalLeidasMdb,
+               totalInsertadas = res.TotalInsertadas,
+               totalYaExistian = res.TotalYaExistian,
+               totalEmpleados = res.TotalEmpleadosProcesados,
+               equipos = res.EquiposDetectados,
+               noEncontrados = res.NoEncontrados
+            });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = "Error al sincronizar desde ATT2000.MDB: " + ex.Message });
+         }
+      }
+
+      [HttpGet("ObtenerEstadoSyncReloj")]
+      public ActionResult ObtenerEstadoSyncReloj(string cid)
+      {
+         try
+         {
+            int empresaId = ObtenerEmpresaId(cid);
+            string connStr = DatabaseConnectionHelper.GetConnectionString();
+            var estado = RelojMdbSyncHelper.ObtenerEstadoSync(connStr, empresaId);
+            return Json(new { success = true, data = estado });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpGet("ConsultarDnisSinEmparejar")]
+      public ActionResult ConsultarDnisSinEmparejar(string cid, int diasAtras = 30)
+      {
+         try
+         {
+            int empresaId = ObtenerEmpresaId(cid);
+            string connStr = DatabaseConnectionHelper.GetConnectionString();
+            var (success, message, items) = RelojMdbSyncHelper.ConsultarDnisSinEmparejar(connStr, empresaId, diasAtras);
+            return Json(new { success, message, data = items });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpPost("VerificarEnLote")]
+      public ActionResult VerificarEnLote([FromBody] JsonElement body)
+      {
+         try
+         {
+            var ids = new List<int>();
+            if (body.TryGetProperty("ids", out var arr) && arr.ValueKind == JsonValueKind.Array)
+            {
+               foreach (var el in arr.EnumerateArray())
+               {
+                  if (el.TryGetInt32(out int v) && v > 0) ids.Add(v);
+               }
+            }
+            bool verificado = !body.TryGetProperty("verificado", out var pVer) || pVer.GetBoolean();
+            string connStr = DatabaseConnectionHelper.GetConnectionString();
+            var (success, message, actualizados) = RelojMdbSyncHelper.VerificarMarcacionesEnLote(connStr, ids, verificado, ObtenerUsuarioId());
+            return Json(new { success, message, actualizados });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
       [HttpPost("SincronizarEditPopup")]
       public ActionResult SincronizarEditPopup([FromBody] MarcacionViewModel model)
       {
@@ -333,22 +634,25 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          return PartialView(marcacionViewModel);
       }
       [HttpGet("ReportToExcel")]
-      public FileContentResult ReportToExcel(string cid,string fechaDesde, string fechaHasta)
+      public IActionResult ReportToExcel(string cid, string fechaDesde, string fechaHasta, string formato = "DETALLADO")
       {
-         Dictionary<string, string> parameters = new();
          int empresaId = ObtenerEmpresaId(cid);
-         parameters.Add("empresaId", empresaId.ToString());
-
          DateTime dateFrom = Convert.ToDateTime(fechaDesde);
-         parameters.Add("fechaDesde", string.Format(StringFormatConstant.DATE_ISO, dateFrom));
-
          DateTime dateTo = Convert.ToDateTime(fechaHasta);
-         parameters.Add("fechaHasta", string.Format(StringFormatConstant.DATE_ISO, dateTo));
 
-         string downloadFileName = string.Concat("Marcaciones_", string.Format(ReportExportNameConstant.DDMMYYY_FORMAT, dateFrom),
-            "_", string.Format(ReportExportNameConstant.DDMMYYY_FORMAT, dateTo));
+         string prefix = (formato == "RESUMEN_HORAS") ? "ResumenHoras_" : "Marcaciones_";
+         string downloadFileName = string.Concat(prefix, string.Format(ReportExportNameConstant.DDMMYYY_FORMAT, dateFrom),
+            "_", string.Format(ReportExportNameConstant.DDMMYYY_FORMAT, dateTo), ".xlsx");
 
-         return appHelper.ReportToExcelData("sp_rhrpt_exportarMarcacion", parameters, downloadFileName);
+         string connStr = DatabaseConnectionHelper.GetConnectionString();
+         byte[] excelBytes = (formato == "RESUMEN_HORAS")
+            ? MarcacionExcelExporter.GenerarResumenHorasEmpleadoExcel(connStr, empresaId, dateFrom, dateTo)
+            : MarcacionExcelExporter.GenerarReporteExcel(connStr, empresaId, dateFrom, dateTo);
+
+         return new FileContentResult(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+         {
+            FileDownloadName = downloadFileName
+         };
       }
       [HttpPost("GrabarMarcacion")]
       public ActionResult GrabarMarcacion([FromBody] MarcacionViewModel model)
@@ -359,14 +663,32 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
 
          try
          {
+            if (model.PersonalMarcacionDTO == null)
+            {
+               throw new ArgumentNullException(nameof(model.PersonalMarcacionDTO), "Datos de marcación no especificados.");
+            }
 
             model.PersonalMarcacionDTO.PersonalDTO = new PersonalDTO() { 
                EmpresaSedeDTO = new EmpresaSedeDTO() { EmpresaId = ObtenerEmpresaId(model.ViewModelState.CID) }
             };
 
             AuditDTO(model.PersonalMarcacionDTO);
-            foreach (PersonalMarcacionHoraDTO personalMarcacionHoraDTO in model.PersonalMarcacionHoraDTOList)
-               AuditDTO(personalMarcacionHoraDTO);
+
+            if (model.PersonalMarcacionHoraDTOList != null && model.PersonalMarcacionHoraDTOList.Count > 0)
+            {
+               foreach (PersonalMarcacionHoraDTO personalMarcacionHoraDTO in model.PersonalMarcacionHoraDTOList)
+               {
+                  if (personalMarcacionHoraDTO.PersonalMarcacionId == 0)
+                     personalMarcacionHoraDTO.PersonalMarcacionId = model.PersonalMarcacionDTO.PersonalMarcacionId;
+
+                  if (string.IsNullOrEmpty(personalMarcacionHoraDTO.Estado))
+                     personalMarcacionHoraDTO.Estado = EstadoConstante.ACTIVO;
+
+                  AuditDTO(personalMarcacionHoraDTO);
+               }
+
+               model.PersonalMarcacionDTO.PersonalMarcacionHoraDTOList = model.PersonalMarcacionHoraDTOList;
+            }
 
             personalMarcacionProxy.ActualizarHoraLote(model.PersonalMarcacionDTO);
 

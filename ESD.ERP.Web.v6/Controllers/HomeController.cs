@@ -2770,7 +2770,7 @@ namespace ESD.ERP.Web.Controllers
             "kpis", "evolucion-ventas", "diferencia-sedes", "pedidos-vendedor", "cotizaciones-vendedor",
             "accesos-rapidos", "estado-produccion", "agenda-calendario",
             "db-tiempo-real", "top-pedidos", "clientes-inactivos",
-            "stock-insumos", "top-menor-stock"
+            "stock-insumos", "top-menor-stock", "bowie-ai"
          };
 
          Newtonsoft.Json.Linq.JObject rolObj = null;
@@ -2790,6 +2790,11 @@ namespace ESD.ERP.Web.Controllers
             if (rolObj != null && rolObj[key] != null)
             {
                try { permitido = (bool)rolObj[key]; } catch { }
+            }
+            else if (key == "bowie-ai")
+            {
+               // De momento, Bowie solo está habilitado por defecto para administradores
+               permitido = esAdminRol;
             }
 
             if (key == "agenda-calendario" && !tienePermisoCalendario)
@@ -2852,6 +2857,9 @@ namespace ESD.ERP.Web.Controllers
                   cmd.ExecuteNonQuery();
             }
             }
+
+            // Invalidar cache de acceso a Bowie para que surta efecto inmediato
+            CopilotSecurityHelper.InvalidarCache();
 
             return Json(new { success = true, rolCodigo = rolCodigo });
          }

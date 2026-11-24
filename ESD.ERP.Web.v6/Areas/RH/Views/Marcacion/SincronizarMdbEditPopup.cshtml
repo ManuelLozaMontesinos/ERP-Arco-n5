@@ -1,0 +1,78 @@
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.RH.Models.MarcacionViewModel
+@{
+   string nombreReloj = ViewBag.NombreRelojMdb as string ?? "RELOJ BIOMÉTRICO";
+   string rutaReloj = ViewBag.RutaRelojMdb as string ?? "";
+   bool archivoExiste = ViewBag.ArchivoMdbExiste is bool b && b;
+   string ultimaMod = ViewBag.UltimaModMdb as string ?? "-";
+   string tamanoMb = ViewBag.TamanoMdbMb as string ?? "-";
+}
+<div id="mp-mdb-panel">
+   <div class="card mb-2">
+      <div class="card-body py-2">
+         <div class="alert @(archivoExiste ? "alert-info" : "alert-danger") py-2 px-3 mb-3" style="font-size: 0.88rem;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+               <strong><i class="fas fa-fingerprint mr-1"></i>@nombreReloj (Base ZKTeco ATT2000.MDB)</strong>
+               @if (archivoExiste)
+               {
+                  <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i>Accesible</span>
+               }
+               else
+               {
+                  <span class="badge badge-danger px-2 py-1"><i class="fas fa-exclamation-triangle mr-1"></i>No accesible</span>
+               }
+            </div>
+            <div class="small">
+               <strong>Ruta configurada:</strong> <code>@(string.IsNullOrWhiteSpace(rutaReloj) ? "(Sin configurar en dbo.reloj)" : rutaReloj)</code>
+            </div>
+            @if (archivoExiste)
+            {
+               <div class="small mt-1">
+                  <strong>Última actualización:</strong> @ultimaMod &nbsp;|&nbsp; <strong>Tamaño:</strong> @tamanoMb MB
+               </div>
+            }
+            else
+            {
+               <div class="small mt-1">
+                  Verifique que la ruta en <code>dbo.reloj</code> exista y que el servidor tenga permisos de lectura sobre el recurso compartido.
+               </div>
+            }
+         </div>
+
+         <div class="form-group row align-items-center mb-2">
+            <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaDesde" col-position="col-lg-4" label="Desde" col-label-position="col-lg-2" in-modal="true"></esd-datetimepicker>
+            <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaHasta" col-position="col-lg-4" label="Hasta" col-label-position="col-lg-2" in-modal="true"></esd-datetimepicker>
+         </div>
+
+         <small class="form-text text-muted">
+            <i class="fas fa-shield-alt text-success mr-1"></i>
+            Lectura segura sobre copia temporal (no bloquea el archivo <code>ATT2000.ldb</code> ni a RRHH/StarSoft). Solo inserta marcaciones nuevas y recalcula automáticamente jornadas, tardanzas y horas extras.
+         </small>
+
+         <div id="mp-mdb-loading" class="text-center py-3 d-none">
+            <div class="spinner-border text-primary" role="status">
+               <span class="sr-only">Sincronizando...</span>
+            </div>
+            <div class="mt-2 text-primary font-weight-bold">Leyendo ATT2000.MDB y sincronizando marcaciones con SQL Server...</div>
+         </div>
+      </div>
+   </div>
+</div>
+
+<script type="text/javascript">
+   function mp_validarSyncMdb() {
+      var desde = ($('#mp-mdb-panel #mp-FechaDesde').val() || '').trim();
+      var hasta = ($('#mp-mdb-panel #mp-FechaHasta').val() || '').trim();
+      if (!desde) {
+         if (window.Swal) Swal.fire({ icon: 'warning', title: 'Fecha requerida', text: 'Debe indicar la fecha Desde.' });
+         else msgAlert(msgAlertTypeConstant.WARNING, 'Debe indicar la fecha Desde.');
+         return false;
+      }
+      if (!hasta) {
+         if (window.Swal) Swal.fire({ icon: 'warning', title: 'Fecha requerida', text: 'Debe indicar la fecha Hasta.' });
+         else msgAlert(msgAlertTypeConstant.WARNING, 'Debe indicar la fecha Hasta.');
+         return false;
+      }
+      return true;
+   }
+</script>

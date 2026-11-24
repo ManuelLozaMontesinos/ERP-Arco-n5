@@ -154,6 +154,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
               AND ema.estado_mov_alm = 'T'
               AND ad.estado = 'A'
               AND ad.es_venta = 'I'
+              AND (ad.nombre LIKE '%MARKET%' OR ad.abrev LIKE '%MK%')
               AND esd.empresa_id = @empresaId
               AND ad.empresa_sede_id = @sedeId
               AND (
@@ -236,6 +237,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
                   WHERE ma.estado = 'A'
                     AND a.estado = 'A'
                     AND a.es_venta = 'I'
+                    AND (a.nombre LIKE '%MARKET%' OR a.abrev LIKE '%MK%')
                     AND es.empresa_id = @empresaId
                     AND (@soloSede = 0 OR a.empresa_sede_id = @sedeId)
                     AND (@almacenId = 0 OR ma.almacen_id = @almacenId)
@@ -580,7 +582,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
             SELECT a.almacen_id, a.empresa_sede_id, es.nombre AS sede_nombre, a.nombre, a.abrev, a.es_venta
             FROM dbo.almacen a
             INNER JOIN dbo.empresa_sede es ON a.empresa_sede_id = es.empresa_sede_id
-            WHERE a.estado = 'A' AND a.es_venta = 'I' AND es.empresa_id = @empresaId
+            WHERE a.estado = 'A' AND a.es_venta = 'I' AND (a.nombre LIKE '%MARKET%' OR a.abrev LIKE '%MK%') AND es.empresa_id = @empresaId
             ORDER BY es.empresa_sede_id ASC, a.nombre ASC";
          cmd.Parameters.AddWithValue("@empresaId", empresaId);
          using var r = cmd.ExecuteReader();
@@ -1113,6 +1115,102 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
          {
             Logger.Error(e);
             return BadRequest(e.Message);
+         }
+      }
+
+      [Route("ProductoListPopup")]
+      [HttpPost("ProductoListPopup")]
+      [HttpGet("ProductoListPopup")]
+      public IActionResult ProductoListPopup(int? almacenId, bool soloConStock = false, bool esMultiple = false)
+      {
+         bool isMulti = esMultiple || string.Equals(Request.Query["esMultiple"], "true", StringComparison.OrdinalIgnoreCase);
+         ViewBag.AlmacenId = almacenId ?? 0;
+         ViewBag.SoloConStock = soloConStock;
+         ViewBag.EsMultiple = isMulti;
+         return PartialView();
+      }
+
+      [HttpPost("ListarProductosMarketing")]
+      public ActionResult ListarProductosMarketing(int? almacenId, bool soloConStock, string filtroTexto)
+      {
+         Logger.InfoStart();
+         try
+         {
+            filtroTexto = (filtroTexto ?? string.Empty).Trim();
+            var rows = new List<object>();
+            using (var conn = new SqlConnection(ConnStr))
+            {
+               conn.Open();
+               using var cmd = conn.CreateCommand();
+               cmd.CommandText = @"
+                  SELECT p.producto_id,
+                         p.producto AS codigo,
+                         p.descripcion,
+                         ISNULL(um.abrev, 'UND') AS unidad_medida,
+                         ISNULL(fp.nombre, 'CATALOGOS') AS familia_nombre,
+                         ISNULL(st.stock_disponible, 0) AS stock_disponible
+                  FROM dbo.producto p
+                  INNER JOIN dbo.familia_producto fp ON p.familia_producto_id = fp.familia_producto_id
+                  LEFT JOIN dbo.unidad_medida um ON p.unidad_medida_id = um.unidad_medida_id
+                  OUTER APPLY (
+                     SELECT ISNULL(SUM(mas.cant_ant + mas.cant_ing - mas.cant_sal), 0) AS stock_disponible
+                     FROM dbo.mov_alm_saldo mas
+                     WHERE mas.producto_id = p.producto_id AND (@almacenId = 0 OR mas.almacen_id = @almacenId)
+                  ) st
+                  WHERE p.estado = 'A'
+                    AND (fp.clase_producto_id = 80 OR p.producto LIKE 'INTMKT%')
+                    AND (@soloStock = 0 OR ISNULL(st.stock_disponible, 0) > 0)
+                    AND (
+                          @filtro = ''
+                          OR p.producto LIKE '%' + @filtro + '%'
+                          OR p.descripcion LIKE '%' + @filtro + '%'
+                          OR fp.nombre LIKE '%' + @filtro + '%'
+                    )
+                  ORDER BY fp.nombre ASC, p.descripcion ASC";
+               cmd.Parameters.AddWithValue("@almacenId", almacenId ?? 0);
+               cmd.Parameters.AddWithValue("@soloStock", soloConStock ? 1 : 0);
+               cmd.Parameters.AddWithValue("@filtro", filtroTexto);
+
+               int idx = 1;
+               using var r = cmd.ExecuteReader();
+               while (r.Read())
+               {
+                  int prodId = Convert.ToInt32(r["producto_id"]);
+                  string cod = r["codigo"].ToString().Trim();
+                  string desc = r["descripcion"].ToString().Trim();
+                  string um = r["unidad_medida"].ToString().Trim();
+                  string fam = r["familia_nombre"].ToString().Trim();
+                  decimal stk = Convert.ToDecimal(r["stock_disponible"]);
+
+                  rows.Add(new
+                  {
+                     id = idx++,
+                     ProductoId = prodId,
+                     Codigo = cod,
+                     Descripcion = desc,
+                     FamiliaNombre = fam,
+                     UnidadMedidaNombre = um,
+                     Stock = stk,
+                     cell = new
+                     {
+                        ProductoId = prodId,
+                        Codigo = cod,
+                        Descripcion = desc,
+                        FamiliaNombre = fam,
+                        UnidadMedidaNombre = um,
+                        Stock = stk
+                     }
+                  });
+               }
+            }
+
+            Logger.InfoFinish();
+            return Json(new { total = 1, page = 1, records = rows.Count, rows }, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+         }
+         catch (Exception e)
+         {
+            Logger.Error(e);
+            return Json(new { total = 0, page = 1, records = 0, rows = new List<object>(), error = e.Message }, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
          }
       }
    }

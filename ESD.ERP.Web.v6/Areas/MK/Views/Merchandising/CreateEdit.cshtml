@@ -258,11 +258,7 @@
       $('#productoListPopup').setDialog({
          onShow: function (p) {
             $(this).getView({
-               urlAction: '@Url.Action("ListPopup", "Producto", new { Area = "MG" })',
-               viewModel: [
-                  { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO.Codigo", value: '@TipoProductoConstante.PRODUCTO' },
-                  { name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.Codigo", value: '@GrupoProductoConstante.MERCHANDISING' }
-               ],
+               urlAction: '@Url.Action("ProductoListPopup", "AlmacenInterno", new { Area = "MK" })',
                container: 'productoListPopupContent',
                showLoading: false,
                hideLoading: false

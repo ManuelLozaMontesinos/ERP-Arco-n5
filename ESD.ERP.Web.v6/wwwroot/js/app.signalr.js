@@ -406,7 +406,7 @@ $(document)
 // CONEXIÓN SIGNALR CON REINTENTO AUTOMÁTICO
 // ========================================================
 var connection = new signalR.HubConnectionBuilder()
-   .withUrl(getBaseUrl() + "/NotifyHub")
+   .withUrl((window.location.origin || getBaseUrl()) + "/NotifyHub")
    .withAutomaticReconnect()
    .build();
 

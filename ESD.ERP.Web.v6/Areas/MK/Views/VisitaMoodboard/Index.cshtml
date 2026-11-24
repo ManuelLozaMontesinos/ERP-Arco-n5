@@ -1,0 +1,1360 @@
+@model ESD.ERP.Web.Areas.MK.Models.VisitaMoodboardViewModel
+@{
+    ViewBag.Title = "Visitas Guiadas, Moodboard & Showroom";
+}
+
+<style>
+    .tabla-scroll-fijo {
+        max-height: 560px;
+        overflow-y: auto;
+        overflow-x: auto;
+        position: relative;
+        background-color: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px 4px 0 0;
+    }
+    .tabla-scroll-fijo table {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100%;
+        margin-bottom: 0;
+    }
+    .tabla-scroll-fijo thead th {
+        position: sticky !important;
+        top: 0 !important;
+        background-color: #f1f4f9 !important;
+        color: #334155 !important;
+        font-weight: 700 !important;
+        font-size: 0.8rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-top: none !important;
+        border-bottom: 2px solid #94a3b8 !important;
+        border-right: 1px solid #cbd5e1 !important;
+        border-left: none !important;
+        box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.15) !important;
+        z-index: 20 !important;
+        white-space: nowrap !important;
+        user-select: none;
+        padding: 9px 12px !important;
+        position: relative;
+    }
+    .tabla-scroll-fijo thead th.th-sortable {
+        cursor: pointer;
+    }
+    .tabla-scroll-fijo thead th.th-sortable:hover {
+        background-color: #e2e8f0 !important;
+    }
+    .tabla-scroll-fijo thead th .sort-icon {
+        font-size: 0.75rem;
+        margin-left: 6px;
+        opacity: 0.45;
+    }
+    .tabla-scroll-fijo thead th.th-sort-asc .sort-icon {
+        opacity: 1;
+        color: #007bff;
+    }
+    .tabla-scroll-fijo thead th.th-sort-desc .sort-icon {
+        opacity: 1;
+        color: #007bff;
+    }
+    .col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 6px;
+        cursor: col-resize;
+        user-select: none;
+        height: 100%;
+        z-index: 30;
+    }
+    .col-resizer:hover, .col-resizer.resizing {
+        background-color: #007bff;
+        opacity: 0.85;
+    }
+    .tabla-scroll-fijo tbody td {
+        border-right: 1px solid #f1f5f9 !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        white-space: nowrap;
+        vertical-align: middle !important;
+        padding: 7px 10px !important;
+        background-color: #fff;
+    }
+    .tabla-scroll-fijo tbody tr:nth-of-type(odd) td {
+        background-color: #fbfcfd;
+    }
+    .tabla-scroll-fijo tbody tr:hover td {
+        background-color: #f0f7ff !important;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 4px;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover {
+        background-color: #94a3b8;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-track {
+        background: #f8fafc;
+    }
+
+    /* ==========================================================
+       MODO OSCURO - VISITAS MOODBOARD & SHOWROOM
+       ========================================================== */
+    body.dark-mode .tabla-scroll-fijo,
+    html.dark-mode .tabla-scroll-fijo {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo thead th,
+    html.dark-mode .tabla-scroll-fijo thead th {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-bottom: 2px solid #475569 !important;
+        border-right: 1px solid #334155 !important;
+        box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.45) !important;
+    }
+    body.dark-mode .tabla-scroll-fijo thead th.th-sortable:hover,
+    html.dark-mode .tabla-scroll-fijo thead th.th-sortable:hover {
+        background-color: #334155 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td,
+    html.dark-mode .tabla-scroll-fijo tbody td {
+        background-color: #1e293b !important;
+        border-right: 1px solid #334155 !important;
+        border-bottom: 1px solid #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody tr:nth-of-type(odd) td,
+    html.dark-mode .tabla-scroll-fijo tbody tr:nth-of-type(odd) td {
+        background-color: #141e30 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody tr:hover td,
+    html.dark-mode .tabla-scroll-fijo tbody tr:hover td {
+        background-color: #273549 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td .text-dark,
+    body.dark-mode .text-dark,
+    html.dark-mode .tabla-scroll-fijo tbody td .text-dark,
+    html.dark-mode .text-dark {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td .text-muted,
+    body.dark-mode .tabla-scroll-fijo tbody td small.text-muted,
+    html.dark-mode .tabla-scroll-fijo tbody td .text-muted,
+    html.dark-mode .tabla-scroll-fijo tbody td small.text-muted {
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .card,
+    html.dark-mode .card {
+        background-color: #1e293b;
+        border-color: #334155;
+    }
+    body.dark-mode .card-header.bg-white,
+    body.dark-mode .card-footer.bg-white,
+    html.dark-mode .card-header.bg-white,
+    html.dark-mode .card-footer.bg-white {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .card-header span.text-secondary,
+    html.dark-mode .card-header span.text-secondary {
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .text-gray-800,
+    html.dark-mode .text-gray-800 {
+        color: #f8fafc !important;
+    }
+    body.dark-mode .badge-light,
+    html.dark-mode .badge-light {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .form-control,
+    html.dark-mode .form-control {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .input-group-text,
+    html.dark-mode .input-group-text {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .dropdown-menu,
+    html.dark-mode .dropdown-menu {
+        background-color: #1e293b !important;
+        border: 1px solid #334155 !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+    }
+    body.dark-mode .dropdown-item,
+    html.dark-mode .dropdown-item {
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .dropdown-item:hover,
+    html.dark-mode .dropdown-item:hover {
+        background-color: #273549 !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .modal-content,
+    html.dark-mode .modal-content {
+        background-color: #1e293b !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .modal-footer,
+    html.dark-mode .modal-footer {
+        background-color: #1e293b !important;
+        border-top-color: #334155 !important;
+    }
+    body.dark-mode .page-link,
+    html.dark-mode .page-link {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #cbd5e1;
+    }
+    body.dark-mode .page-item.active .page-link,
+    html.dark-mode .page-item.active .page-link {
+        background-color: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+    body.dark-mode .page-item.disabled .page-link,
+    html.dark-mode .page-item.disabled .page-link {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #64748b;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb {
+        background-color: #475569;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover {
+        background-color: #64748b;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-track,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-track {
+        background: #0f172a;
+    }
+</style>
+
+<div class="content-header p-2">
+    <div class="container-fluid">
+        <div class="row align-items-center mb-2">
+            <div class="col-sm-6">
+                <h4 class="m-0 text-dark font-weight-bold">
+                    <i class="fas fa-palette text-warning mr-2"></i>Visitas Guiadas, Moodboard & Showroom
+                </h4>
+                <small class="text-muted">Embudo de agendamiento, asistencia a espacios de materiales y conversión a ventas facturadas.</small>
+            </div>
+            <div class="col-sm-6 text-right">
+                <button type="button" class="btn btn-outline-primary font-weight-bold mr-2" onclick="if(window.updateNavbarBreadcrumb) { window.updateNavbarBreadcrumb(['Marketing', 'Dashboard Marketing']); } $(this).getView({ urlAction: '@Url.Action("Index", "DashboardMarketing", new { Area = "MK" })' });">
+                    <i class="fas fa-chart-pie mr-1"></i> Dashboard Marketing
+                </button>
+                <button type="button" class="btn btn-warning text-dark font-weight-bold" onclick="abrirModalNuevaVisita()">
+                    <i class="fas fa-calendar-plus mr-1"></i> Agendar Visita Moodboard
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <!-- Embudo de Conversión (KPIs de Moodboard) -->
+        <div class="row">
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-primary h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">1. Agendadas</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-800">@Model.Metricas.TotalAgendadas</div>
+                        <small class="text-muted">Citas programadas</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-info h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">2. Asistieron / Realizadas</div>
+                        <div class="h4 mb-0 font-weight-bold text-info">@Model.Metricas.TotalRealizadas</div>
+                        <small class="text-muted">Vivieron la experiencia</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-warning h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">3. Cotizaciones Enviadas</div>
+                        <div class="h4 mb-0 font-weight-bold text-warning">@Model.Metricas.TotalCotizadas</div>
+                        <small class="text-muted">Propuesta en evaluación</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-success h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">4. Ganadas & Facturadas</div>
+                        <div class="h4 mb-0 font-weight-bold text-success">@Model.Metricas.TotalGanadasFacturadas</div>
+                        <small class="text-success font-weight-bold">S/ @Model.Metricas.MontoTotalFacturado.ToString("N2")</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-danger h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">No Asistió / Perdida</div>
+                        <div class="h4 mb-0 font-weight-bold text-danger">@Model.Metricas.TotalPerdidas</div>
+                        <small class="text-muted">Seguimiento posterior</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-dark h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Tasa Cierre Moodboard</div>
+                        <div class="h4 mb-0 font-weight-bold text-primary">@Model.Metricas.TasaConversionMoodboard%</div>
+                        <small class="text-muted">Realizadas vs Facturadas</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros de Bandeja -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-body p-3">
+                <form id="formFiltroVisitas" method="get" action="@Url.Action("Index", "VisitaMoodboard")">
+                    <input type="hidden" name="page" id="filtroPage" value="@Model.Page" />
+                    <input type="hidden" name="pageSize" id="filtroPageSize" value="@Model.PageSize" />
+                    <div class="form-row align-items-end">
+                        <div class="col-md-3 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Búsqueda rápida</label>
+                            <div class="input-group input-group-sm">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                </div>
+                                <input type="text" name="filtroTexto" id="filtroTexto" class="form-control" placeholder="Buscar por Contacto, Documento, Celular o Código..." value="@Model.FiltroTexto" />
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Tipo de Recorrido</label>
+                            <select name="tipoRecorrido" id="filtroTipoRecorrido" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.TipoRecorrido == "TODOS")">-- Todos los Recorridos --</option>
+                                @foreach (var tr in Model.TiposRecorridoDisponibles)
+                                {
+                                    <option value="@tr" selected="@(Model.TipoRecorrido == tr)">@tr</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Estado Operativo</label>
+                            <select name="estadoOperativo" id="filtroEstadoOperativo" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.EstadoOperativo == "TODOS")">-- Todos los Estados --</option>
+                                @foreach (var eo in Model.EstadosOperativosDisponibles)
+                                {
+                                    <option value="@eo" selected="@(Model.EstadoOperativo == eo)">@eo</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Estado Comercial</label>
+                            <select name="estadoComercial" id="filtroEstadoComercial" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.EstadoComercial == "TODOS")">-- Todos los Estados --</option>
+                                @foreach (var ec in Model.EstadosComercialesDisponibles)
+                                {
+                                    <option value="@ec" selected="@(Model.EstadoComercial == ec)">@ec.Replace("_", " ")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Asesor</label>
+                            <select name="asesorId" id="filtroAsesorId" class="form-control form-control-sm">
+                                <option value="">-- Todos los Asesores --</option>
+                                @foreach (var asesor in Model.AsesoresDisponibles)
+                                {
+                                    <option value="@asesor.UsuarioId" selected="@(Model.AsesorId.HasValue && Model.AsesorId.Value == asesor.UsuarioId)">@asesor.NombreCompleto</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-1 mb-2 text-right">
+                            <button type="submit" class="btn btn-sm btn-primary btn-block">
+                                <i class="fas fa-filter"></i> Filtrar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tabla de Visitas -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <span class="font-weight-bold text-secondary">
+                    <i class="fas fa-calendar-check mr-1"></i> Agenda & Historial de Visitas Guiadas (@Model.TotalRegistros registros)
+                </span>
+                <span class="badge badge-light border">Página @Model.Page de @Model.TotalPaginas</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive tabla-scroll-fijo">
+                    <table id="tablaBandejaVisitas" class="table table-hover table-striped mb-0 text-sm align-middle">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 100px;">Código</th>
+                                <th style="width: 140px;">Fecha y Hora</th>
+                                <th>Contacto / Prospecto</th>
+                                <th style="width: 130px;">Celular / WhatsApp</th>
+                                <th>Tipo Recorrido</th>
+                                <th>Asesor Anfitrión</th>
+                                <th style="width: 130px;" class="text-center">Estado Operativo</th>
+                                <th style="width: 140px;" class="text-center">Estado Comercial</th>
+                                <th class="text-right" style="width: 110px;">Facturado</th>
+                                <th class="text-center no-sort" style="width: 90px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Items == null || Model.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="10" class="text-center py-4 text-muted">
+                                        <i class="far fa-calendar-times fa-3x mb-2 text-light"></i>
+                                        <p class="mb-0">No se encontraron visitas registradas con los filtros actuales.</p>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in Model.Items)
+                                {
+                                    string badgeOp = item.EstadoOperativo switch
+                                    {
+                                        "AGENDADA" => "badge-primary",
+                                        "REALIZADA" => "badge-success",
+                                        "NO_ASISTIO" => "badge-danger",
+                                        "REPROGRAMADA" => "badge-warning text-dark",
+                                        _ => "badge-light"
+                                    };
+
+                                    string badgeCom = item.EstadoComercial switch
+                                    {
+                                        "SIN_COTIZAR" => "badge-secondary",
+                                        "COTIZACION_ENVIADA" => "badge-info",
+                                        "GANADA_FACTURADA" => "badge-success",
+                                        "PERDIDA" => "badge-danger",
+                                        _ => "badge-light"
+                                    };
+
+                                    string cleanCelular = System.Text.RegularExpressions.Regex.Replace(item.Celular ?? "", @"[^\d]", "");
+                                    string waNumber = cleanCelular.StartsWith("51") ? cleanCelular : (cleanCelular.Length == 9 ? "51" + cleanCelular : cleanCelular);
+
+                                    <tr>
+                                        <td>
+                                            <span class="badge badge-light border text-muted font-weight-bold">@item.Codigo</span>
+                                        </td>
+                                        <td>
+                                            <span class="font-weight-bold text-dark">@item.FechaHoraVisita.ToString("dd/MM/yyyy")</span>
+                                            <small class="d-block text-primary"><i class="far fa-clock mr-1"></i>@item.FechaHoraVisita.ToString("hh:mm tt")</small>
+                                        </td>
+                                        <td>
+                                            <div class="font-weight-bold text-dark">@item.NombreContacto</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.NumDocumento))
+                                            {
+                                                <small class="text-muted mr-2"><i class="far fa-id-card mr-1"></i>@item.NumDocumento</small>
+                                            }
+                                            @if (item.LeadId.HasValue && item.LeadId.Value > 0)
+                                            {
+                                                <span class="badge badge-light border text-xs">Lead #@item.LeadId</span>
+                                            }
+                                            @if (item.ClienteId.HasValue && item.ClienteId.Value > 0)
+                                            {
+                                                <span class="badge badge-success text-xs">Cliente</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(item.Celular))
+                                            {
+                                                <div class="d-flex align-items-center">
+                                                    <a href="https://wa.me/@waNumber" target="_blank" class="btn btn-xs btn-outline-success font-weight-bold py-0 mr-1" title="Escribir por WhatsApp">
+                                                        <i class="fab fa-whatsapp mr-1"></i>@item.Celular
+                                                    </a>
+                                                    @if (item.EstadoOperativo == "AGENDADA")
+                                                    {
+                                                        if (item.RecordatorioEnviado)
+                                                        {
+                                                            <span class="badge badge-success text-xs" title="Recordatorio enviado el @item.RecordatorioEnviadoFecha?.ToString("dd/MM HH:mm")">
+                                                                <i class="fas fa-check-double"></i>
+                                                            </span>
+                                                            <button type="button" class="btn btn-xs btn-link text-muted p-0 ml-1" onclick="abrirModalRecordatorio(@item.VisitaId)" title="Reenviar recordatorio">
+                                                                <i class="fas fa-redo text-xs"></i>
+                                                            </button>
+                                                        }
+                                                        else
+                                                        {
+                                                            <button type="button" class="btn btn-xs btn-success py-0 px-1 font-weight-bold" onclick="abrirModalRecordatorio(@item.VisitaId)" title="Enviar plantilla de recordatorio">
+                                                                <i class="far fa-bell mr-1"></i>Recordar
+                                                            </button>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">--</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <small class="font-weight-bold text-secondary">@item.TipoRecorrido</small>
+                                        </td>
+                                        <td>
+                                            <small class="text-dark"><i class="fas fa-user-tie text-muted mr-1"></i>@item.AsesorNombre</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="dropdown">
+                                                <button class="btn btn-xs @badgeOp dropdown-toggle font-weight-bold" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    @item.EstadoOperativo
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right shadow">
+                                                    <a class="dropdown-item small" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, 'AGENDADA', null)">Agendada</a>
+                                                    <a class="dropdown-item small text-success font-weight-bold" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, 'REALIZADA', null)">Realizada (Asistió)</a>
+                                                    <a class="dropdown-item small text-danger" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, 'NO_ASISTIO', null)">No Asistió</a>
+                                                    <a class="dropdown-item small text-warning" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, 'REPROGRAMADA', null)">Reprogramada</a>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="dropdown">
+                                                <button class="btn btn-xs @badgeCom dropdown-toggle font-weight-bold" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    @item.EstadoComercial.Replace("_", " ")
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right shadow">
+                                                    <a class="dropdown-item small" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, null, 'SIN_COTIZAR')">Sin Cotizar</a>
+                                                    <a class="dropdown-item small text-info font-weight-bold" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, null, 'COTIZACION_ENVIADA')">Cotización Enviada</a>
+                                                    <a class="dropdown-item small text-success font-weight-bold" href="javascript:void(0)" onclick="cambiarEstadoRapido(@item.VisitaId, null, 'GANADA_FACTURADA')">Ganada & Facturada</a>
+                                                    <a class="dropdown-item small text-danger" href="javascript:void(0)" onclick="marcarComoPerdida(@item.VisitaId)">Perdida</a>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-right font-weight-bold text-success">
+                                            S/ @item.MontoFacturado.ToString("N2")
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-xs btn-outline-primary" title="Editar Visita" onclick='editarVisita(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item)))'>
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Paginación y Selector de Filas -->
+            <div class="card-footer bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center border-top">
+                <div class="d-flex align-items-center my-1">
+                    <label class="small text-muted mb-0 mr-2 font-weight-bold">Mostrar:</label>
+                    <select class="custom-select custom-select-sm" style="width: 80px;" onchange="cambiarPageSizeVisitas(this.value)">
+                        <option value="50" selected="@(Model.PageSize == 50)">50</option>
+                        <option value="100" selected="@(Model.PageSize == 100)">100</option>
+                        <option value="250" selected="@(Model.PageSize == 250)">250</option>
+                        <option value="500" selected="@(Model.PageSize == 500)">500</option>
+                    </select>
+                    <span class="small text-muted ml-3">
+                        @{
+                            int desde = Model.TotalRegistros == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+                            int hasta = Math.Min(Model.Page * Model.PageSize, Model.TotalRegistros);
+                            int totalPags = Math.Max(1, Model.TotalPaginas);
+                        }
+                        Mostrando <strong>@desde</strong> - <strong>@hasta</strong> de <strong>@Model.TotalRegistros</strong> registros
+                    </span>
+                </div>
+
+                <nav aria-label="Paginación de visitas" class="my-1">
+                    <ul class="pagination pagination-sm m-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")" title="Primera Página">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(1); return false;">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")" title="Página Anterior">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(@(Model.Page - 1)); return false;">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        @{
+                            int startPage = Math.Max(1, Model.Page - 2);
+                            int endPage = Math.Min(totalPags, startPage + 4);
+                            if (endPage - startPage < 4)
+                            {
+                                startPage = Math.Max(1, endPage - 4);
+                            }
+                        }
+
+                        @if (startPage > 1)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(1); return false;">1</a>
+                            </li>
+                            @if (startPage > 2)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                        }
+
+                        @for (int p = startPage; p <= endPage; p++)
+                        {
+                            <li class="page-item @(Model.Page == p ? "active" : "")">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(@p); return false;">@p</a>
+                            </li>
+                        }
+
+                        @if (endPage < totalPags)
+                        {
+                            @if (endPage < totalPags - 1)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                            <li class="page-item">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(@totalPags); return false;">@totalPags</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.Page >= totalPags ? "disabled" : "")" title="Página Siguiente">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(@(Model.Page + 1)); return false;">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(Model.Page >= totalPags ? "disabled" : "")" title="Última Página">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaVisitas(@totalPags); return false;">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal: Agendar / Editar Visita Guiada -->
+<div class="modal fade" id="modalVisita" tabindex="-1" role="dialog" aria-labelledby="modalVisitaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-warning text-dark py-2">
+                <h5 class="modal-title font-weight-bold" id="modalVisitaLabel">
+                    <i class="fas fa-palette mr-2"></i>Agendar Visita Moodboard & Showroom
+                </h5>
+                <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <form id="formVisita">
+                    <input type="hidden" id="VisitaId" name="VisitaId" value="0" />
+                    <input type="hidden" id="LeadId" name="LeadId" value="" />
+                    <input type="hidden" id="ClienteId" name="ClienteId" value="" />
+                    <input type="hidden" id="EmpresaSedeId" name="EmpresaSedeId" value="1" />
+
+                    <!-- Buscador inteligente de contacto existente -->
+                    <div class="card bg-light border p-2 mb-3">
+                        <label class="small font-weight-bold mb-1 text-primary">
+                            <i class="fas fa-search mr-1"></i> Vincular Lead o Cliente Existente (Autocompletar)
+                        </label>
+                        <div class="input-group input-group-sm position-relative">
+                            <input type="text" id="txtBuscarContacto" class="form-control" placeholder="Escriba DNI, RUC, nombre o celular del lead o cliente..." autocomplete="off" />
+                            <div class="input-group-append">
+                                <button type="button" class="btn btn-outline-secondary" onclick="buscarContactosAsync()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="contenedorSugerencias" class="list-group shadow position-absolute w-100 d-none" style="z-index: 1050; max-height: 200px; overflow-y: auto; top: 60px;"></div>
+                    </div>
+
+                    <!-- Fila 1: Contacto y Documento -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-7">
+                            <label class="small font-weight-bold mb-1">Nombre del Contacto / Razón Social <span class="text-danger">*</span></label>
+                            <input type="text" id="NombreContacto" name="NombreContacto" class="form-control form-control-sm" placeholder="Ej. Arq. Valeria Rios / Constructora SAC" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="small font-weight-bold mb-1">Tipo Doc</label>
+                            <select id="TipoDocumentoId" name="TipoDocumentoId" class="form-control form-control-sm">
+                                <option value="1">D.N.I.</option>
+                                <option value="2">R.U.C.</option>
+                                <option value="3">C.E.</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small font-weight-bold mb-1">Número Documento</label>
+                            <input type="text" id="NumDocumento" name="NumDocumento" class="form-control form-control-sm" placeholder="Documento" />
+                        </div>
+                    </div>
+
+                    <!-- Fila 2: Celular, Correo y Fecha/Hora -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Celular / WhatsApp <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fab fa-whatsapp text-success"></i></span>
+                                </div>
+                                <input type="text" id="Celular" name="Celular" class="form-control" placeholder="987654321" required />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Correo Electrónico</label>
+                            <input type="email" id="Correo" name="Correo" class="form-control form-control-sm" placeholder="contacto@ejemplo.pe" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Fecha y Hora de la Visita <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="FechaHoraVisita" name="FechaHoraVisita" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+
+                    <!-- Fila 3: Recorrido y Asesor -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold mb-1">Tipo de Experiencia / Recorrido <span class="text-danger">*</span></label>
+                            <select id="TipoRecorrido" name="TipoRecorrido" class="form-control form-control-sm">
+                                @foreach (var tr in Model.TiposRecorridoDisponibles)
+                                {
+                                    <option value="@tr">@tr</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold mb-1">Asesor Anfitrión <span class="text-danger">*</span></label>
+                            <select id="AsesorUsuarioId" name="AsesorUsuarioId" class="form-control form-control-sm">
+                                @foreach (var asesor in Model.AsesoresDisponibles)
+                                {
+                                    <option value="@asesor.UsuarioId">@asesor.NombreCompleto</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Fila 4: Estados y Facturación -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Estado Operativo</label>
+                            <select id="EstadoOperativo" name="EstadoOperativo" class="form-control form-control-sm">
+                                @foreach (var eo in Model.EstadosOperativosDisponibles)
+                                {
+                                    <option value="@eo">@eo</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Estado Comercial</label>
+                            <select id="EstadoComercial" name="EstadoComercial" class="form-control form-control-sm">
+                                @foreach (var ec in Model.EstadosComercialesDisponibles)
+                                {
+                                    <option value="@ec">@ec.Replace("_", " ")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Monto Facturado Atribuido (S/)</label>
+                            <input type="number" step="0.01" id="MontoFacturado" name="MontoFacturado" class="form-control form-control-sm" value="0.00" />
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold mb-1">Notas / Interés del Proyecto</label>
+                        <textarea id="Notas" name="Notas" class="form-control form-control-sm" rows="2" placeholder="Materiales de interés (tableros melamínicos, perfiles, herrajes), fechas estimadas del proyecto..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer py-2 bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-warning btn-sm font-weight-bold px-4" id="btnGuardarVisita" onclick="guardarVisita()">
+                    <i class="fas fa-save mr-1"></i> Confirmar Agendamiento
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Recordatorio WhatsApp para Visita Moodboard -->
+<div class="modal fade" id="modalRecordatorio" tabindex="-1" role="dialog" aria-labelledby="modalRecordatorioLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-success text-white py-2">
+                <h5 class="modal-title font-weight-bold" id="modalRecordatorioLabel">
+                    <i class="fab fa-whatsapp mr-2"></i>Recordatorio de Visita Moodboard
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <input type="hidden" id="recVisitaId" value="0" />
+                <div class="alert alert-light border mb-3 py-2 px-3">
+                    <div class="row text-sm">
+                        <div class="col-6 mb-1">
+                            <span class="text-muted d-block text-xs">Contacto:</span>
+                            <strong id="recNombreContacto" class="text-dark">--</strong>
+                        </div>
+                        <div class="col-6 mb-1">
+                            <span class="text-muted d-block text-xs">Celular WhatsApp:</span>
+                            <strong id="recCelular" class="text-success">--</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block text-xs">Fecha y Hora:</span>
+                            <span id="recFechaHora" class="badge badge-primary">--</span>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted d-block text-xs">Asesor Anfitrión:</span>
+                            <strong id="recAsesor" class="text-dark">--</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group mb-2">
+                    <label class="small font-weight-bold text-dark mb-1">Mensaje Personalizado de Confirmación:</label>
+                    <textarea id="recMensajeTexto" class="form-control form-control-sm" rows="6" style="font-family: inherit; font-size: 13px;"></textarea>
+                    <small class="text-muted">Puedes editar o agregar notas específicas antes de abrir WhatsApp.</small>
+                </div>
+
+                <div id="recAlertaYaEnviado" class="alert alert-info py-1 px-2 text-xs mb-0 d-none">
+                    <i class="fas fa-info-circle mr-1"></i> Este cliente ya recibió un recordatorio previamente el <span id="recFechaPrevio"></span>.
+                </div>
+            </div>
+            <div class="modal-footer py-2 bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-success btn-sm font-weight-bold px-3" id="btnEnviarWhatsApp" onclick="enviarRecordatorioWhatsApp()">
+                    <i class="fab fa-whatsapp mr-1"></i> Abrir WhatsApp y Registrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function mostrarExitoSwal(msg, callback) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'success',
+                title: '¡Operación Exitosa!',
+                text: msg,
+                confirmButtonColor: '#ffc107',
+                confirmButtonText: 'Aceptar',
+                timer: 2200,
+                timerProgressBar: true
+            }).then(function () {
+                if (typeof callback === 'function') callback();
+            });
+        } else {
+            alert(msg);
+            if (typeof callback === 'function') callback();
+        }
+    }
+
+    function mostrarAlertaSwal(msg, titulo) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: titulo || 'Atención',
+                text: msg,
+                confirmButtonColor: '#ffc107',
+                confirmButtonText: 'Entendido'
+            });
+        } else {
+            alert(msg);
+        }
+    }
+
+    function mostrarErrorSwal(msg, titulo) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'error',
+                title: titulo || 'Error',
+                text: msg,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Aceptar'
+            });
+        } else {
+            alert(msg);
+        }
+    }
+
+    $(document).ready(function () {
+        // Verificar si viene con parámetros para abrir nueva visita
+        var urlParams = new URLSearchParams(window.location.search);
+        var shouldOpen = urlParams.get('openNew') === '1' || urlParams.get('preLeadId');
+        if (shouldOpen) {
+            abrirModalNuevaVisita();
+            if (urlParams.get('preLeadId')) $('#LeadId').val(urlParams.get('preLeadId'));
+            if (urlParams.get('preContacto')) $('#NombreContacto').val(decodeURIComponent(urlParams.get('preContacto')));
+            if (urlParams.get('preDoc')) $('#NumDocumento').val(decodeURIComponent(urlParams.get('preDoc')));
+            if (urlParams.get('preCel')) $('#Celular').val(decodeURIComponent(urlParams.get('preCel')));
+            if (urlParams.get('preMail')) $('#Correo').val(decodeURIComponent(urlParams.get('preMail')));
+        }
+
+        // Buscador reactivo
+        $('#txtBuscarContacto').on('keyup', function () {
+            var q = $(this).val().trim();
+            if (q.length >= 3) {
+                buscarContactosAsync();
+            } else {
+                $('#contenedorSugerencias').addClass('d-none').empty();
+            }
+        });
+
+        // Interceptar submit del filtro para navegación suave en SPA
+        $('#formFiltroVisitas').on('submit', function (e) {
+            if ($('#workspace').length > 0) {
+                e.preventDefault();
+                $('#filtroPage').val(1);
+                var params = $(this).serialize();
+                var url = '@Url.Action("Index", "VisitaMoodboard")?' + params;
+                $('#workspace').getView({ urlAction: url });
+            }
+        });
+
+        habilitarAjusteYOrdenamientoTabla('#tablaBandejaVisitas');
+    });
+
+    // Inicializar inmediatamente para navegación SPA via getView
+    setTimeout(function () {
+        habilitarAjusteYOrdenamientoTabla('#tablaBandejaVisitas');
+    }, 50);
+
+    function habilitarAjusteYOrdenamientoTabla(tableSelector) {
+        var $table = $(tableSelector);
+        if ($table.length === 0) return;
+
+        var $headers = $table.find('thead th');
+
+        $headers.each(function () {
+            var $th = $(this);
+
+            // 1. Column Resizer (Ajuste interactivo de ancho de columna)
+            if ($th.find('.col-resizer').length === 0) {
+                var $resizer = $('<div class="col-resizer"></div>');
+                $th.append($resizer);
+
+                $resizer.on('mousedown', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    var startX = e.pageX;
+                    var startWidth = $th.outerWidth();
+                    $resizer.addClass('resizing');
+
+                    $(document).on('mousemove.colResize', function (eMove) {
+                        var newWidth = Math.max(50, startWidth + (eMove.pageX - startX));
+                        $th.css({
+                            'width': newWidth + 'px',
+                            'min-width': newWidth + 'px',
+                            'max-width': newWidth + 'px'
+                        });
+                    });
+
+                    $(document).on('mouseup.colResize', function () {
+                        $resizer.removeClass('resizing');
+                        $(document).off('.colResize');
+                    });
+                });
+            }
+
+            // 2. Column Sorting (Ordenamiento clickeable ascendente/descendente)
+            if (!$th.hasClass('no-sort') && $th.text().trim() !== 'Acciones' && $th.find('.sort-icon').length === 0) {
+                $th.addClass('th-sortable');
+                $th.append('<i class="fas fa-sort sort-icon"></i>');
+
+                $th.on('click', function (e) {
+                    if ($(e.target).hasClass('col-resizer')) return;
+
+                    var colIdx = $th.index();
+                    var asc = !$th.hasClass('th-sort-asc');
+
+                    $headers.removeClass('th-sort-asc th-sort-desc');
+                    $headers.find('.sort-icon').removeClass('fa-sort-up fa-sort-down text-primary').addClass('fa-sort');
+
+                    if (asc) {
+                        $th.addClass('th-sort-asc');
+                        $th.find('.sort-icon').removeClass('fa-sort').addClass('fa-sort-up text-primary');
+                    } else {
+                        $th.addClass('th-sort-desc');
+                        $th.find('.sort-icon').removeClass('fa-sort').addClass('fa-sort-down text-primary');
+                    }
+
+                    ordenarFilasTabla($table, colIdx, asc);
+                });
+            }
+        });
+    }
+
+    function ordenarFilasTabla($table, colIdx, asc) {
+        var $tbody = $table.find('tbody');
+        var rows = $tbody.find('tr').get();
+
+        if (rows.length <= 1 && $(rows[0]).find('td[colspan]').length > 0) return;
+
+        rows.sort(function (a, b) {
+            var valA = $(a).children('td').eq(colIdx).text().trim();
+            var valB = $(b).children('td').eq(colIdx).text().trim();
+
+            // Detección de montos monetarios (ej. S/ 28,500.00 o S/ 0.00)
+            if (valA.indexOf('S/') >= 0 || valB.indexOf('S/') >= 0) {
+                var numA = parseFloat(valA.replace(/[^\d.-]/g, '')) || 0;
+                var numB = parseFloat(valB.replace(/[^\d.-]/g, '')) || 0;
+                return asc ? (numA - numB) : (numB - numA);
+            }
+
+            // Detección de fechas (dd/MM/yyyy)
+            var dateRegex = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+            var matchA = valA.match(dateRegex);
+            var matchB = valB.match(dateRegex);
+            if (matchA && matchB) {
+                var timeA = new Date(parseInt(matchA[3]), parseInt(matchA[2]) - 1, parseInt(matchA[1])).getTime();
+                var timeB = new Date(parseInt(matchB[3]), parseInt(matchB[2]) - 1, parseInt(matchB[1])).getTime();
+                return asc ? (timeA - timeB) : (timeB - timeA);
+            }
+
+            // Comparación de texto y números naturales
+            return asc ? valA.localeCompare(valB, 'es', { numeric: true }) : valB.localeCompare(valA, 'es', { numeric: true });
+        });
+
+        $.each(rows, function (idx, row) {
+            $tbody.append(row);
+        });
+    }
+
+    function cambiarPageSizeVisitas(size) {
+        $('#filtroPageSize').val(size);
+        $('#filtroPage').val(1);
+        var params = $('#formFiltroVisitas').serialize();
+        var url = '@Url.Action("Index", "VisitaMoodboard")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function cambiarPaginaVisitas(p) {
+        var totalPags = @Math.Max(1, Model.TotalPaginas);
+        if (p < 1 || p > totalPags) return;
+        $('#filtroPage').val(p);
+        var params = $('#formFiltroVisitas').serialize();
+        var url = '@Url.Action("Index", "VisitaMoodboard")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function abrirModalNuevaVisita() {
+        $('#formVisita')[0].reset();
+        $('#VisitaId').val(0);
+        $('#LeadId').val('');
+        $('#ClienteId').val('');
+        $('#contenedorSugerencias').addClass('d-none').empty();
+        
+        // Poner fecha y hora por defecto a mañana a las 10:00 AM (hora local)
+        var manana = new Date();
+        manana.setDate(manana.getDate() + 1);
+        manana.setHours(10, 0, 0, 0);
+        var y = manana.getFullYear();
+        var m = ('0' + (manana.getMonth() + 1)).slice(-2);
+        var d = ('0' + manana.getDate()).slice(-2);
+        var hh = ('0' + manana.getHours()).slice(-2);
+        var mm = ('0' + manana.getMinutes()).slice(-2);
+        $('#FechaHoraVisita').val(y + '-' + m + '-' + d + 'T' + hh + ':' + mm);
+
+        $('#modalVisitaLabel').html('<i class="fas fa-calendar-plus mr-2"></i>Agendar Visita Moodboard & Showroom');
+        $('#modalVisita').modal('show');
+    }
+
+    function editarVisita(v) {
+        if (!v) return;
+        $('#VisitaId').val(v.VisitaId || v.visitaId);
+        $('#LeadId').val(v.LeadId || v.leadId || '');
+        $('#ClienteId').val(v.ClienteId || v.clienteId || '');
+        $('#NombreContacto').val(v.NombreContacto || v.nombreContacto);
+        $('#TipoDocumentoId').val(v.TipoDocumentoId || v.tipoDocumentoId || 1);
+        $('#NumDocumento').val(v.NumDocumento || v.numDocumento);
+        $('#Celular').val(v.Celular || v.celular);
+        $('#Correo').val(v.Correo || v.correo);
+
+        var dtStr = (v.FechaHoraVisita || v.fechaHoraVisita || '').substring(0, 16);
+        $('#FechaHoraVisita').val(dtStr);
+
+        $('#TipoRecorrido').val(v.TipoRecorrido || v.tipoRecorrido);
+        $('#AsesorUsuarioId').val(v.AsesorUsuarioId || v.asesorUsuarioId);
+        $('#EstadoOperativo').val(v.EstadoOperativo || v.estadoOperativo);
+        $('#EstadoComercial').val(v.EstadoComercial || v.estadoComercial);
+        $('#MontoFacturado').val(v.MontoFacturado || v.montoFacturado || 0);
+        $('#Notas').val(v.Notas || v.notas);
+
+        $('#contenedorSugerencias').addClass('d-none').empty();
+        $('#modalVisitaLabel').html('<i class="fas fa-edit mr-2"></i>Editar Visita - ' + (v.Codigo || v.codigo));
+        $('#modalVisita').modal('show');
+    }
+
+    function buscarContactosAsync() {
+        var q = $('#txtBuscarContacto').val().trim();
+        if (!q || q.length < 2) return;
+
+        $.get('@Url.Action("BuscarContactos", "VisitaMoodboard")', { q: q }, function (res) {
+            var $cont = $('#contenedorSugerencias').empty();
+            if (res && res.length > 0) {
+                res.forEach(function (c) {
+                    var tipoBadge = c.tipo === 'LEAD' ? '<span class="badge badge-info mr-1">Lead</span>' : '<span class="badge badge-success mr-1">Cliente</span>';
+                    var itemHtml = '<a href="javascript:void(0)" class="list-group-item list-group-item-action py-1 px-2 text-sm">' +
+                        tipoBadge + '<strong>' + (c.nombre || '') + '</strong>' +
+                        '<small class="d-block text-muted">Doc: ' + (c.documento || '') + ' | Cel: ' + (c.celular || '') + '</small>' +
+                        '</a>';
+                    var $elem = $(itemHtml);
+                    $elem.on('click', function () {
+                        if (c.tipo === 'LEAD') {
+                            $('#LeadId').val(c.id);
+                            $('#ClienteId').val('');
+                        } else {
+                            $('#ClienteId').val(c.id);
+                            $('#LeadId').val('');
+                        }
+                        $('#NombreContacto').val(c.nombre);
+                        $('#NumDocumento').val(c.documento);
+                        $('#Celular').val(c.celular);
+                        $('#Correo').val(c.correo);
+                        $('#contenedorSugerencias').addClass('d-none').empty();
+                        $('#txtBuscarContacto').val('');
+                    });
+                    $cont.append($elem);
+                });
+                $cont.removeClass('d-none');
+            } else {
+                $cont.append('<div class="list-group-item py-1 px-2 text-sm text-muted">No se encontraron coincidencias.</div>').removeClass('d-none');
+            }
+        });
+    }
+
+    function guardarVisita() {
+        var contacto = $('#NombreContacto').val().trim();
+        var cel = $('#Celular').val().trim();
+        var fec = $('#FechaHoraVisita').val();
+
+        if (!contacto) {
+            mostrarAlertaSwal('Por favor ingrese el nombre del contacto o cliente.', 'Nombre Requerido');
+            $('#NombreContacto').focus();
+            return;
+        }
+        if (!cel) {
+            mostrarAlertaSwal('Por favor ingrese el número de celular de contacto.', 'Celular Requerido');
+            $('#Celular').focus();
+            return;
+        }
+        if (!fec) {
+            mostrarAlertaSwal('Por favor seleccione la fecha y hora de la visita.', 'Fecha Requerida');
+            $('#FechaHoraVisita').focus();
+            return;
+        }
+
+        var leadIdVal = parseInt($('#LeadId').val());
+        var clienteIdVal = parseInt($('#ClienteId').val());
+
+        var data = {
+            VisitaId: parseInt($('#VisitaId').val()) || 0,
+            EmpresaSedeId: parseInt($('#EmpresaSedeId').val()) || 1,
+            LeadId: !isNaN(leadIdVal) && leadIdVal > 0 ? leadIdVal : null,
+            ClienteId: !isNaN(clienteIdVal) && clienteIdVal > 0 ? clienteIdVal : null,
+            NombreContacto: contacto,
+            TipoDocumentoId: parseInt($('#TipoDocumentoId').val()) || 1,
+            NumDocumento: $('#NumDocumento').val().trim(),
+            Celular: cel,
+            Correo: $('#Correo').val().trim(),
+            FechaHoraVisita: fec,
+            TipoRecorrido: $('#TipoRecorrido').val(),
+            AsesorUsuarioId: parseInt($('#AsesorUsuarioId').val()) || 26,
+            EstadoOperativo: $('#EstadoOperativo').val(),
+            EstadoComercial: $('#EstadoComercial').val(),
+            MontoFacturado: parseFloat($('#MontoFacturado').val()) || 0,
+            Notas: $('#Notas').val().trim()
+        };
+
+        var $btn = $('#btnGuardarVisita');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Guardando...');
+
+        $.ajax({
+            url: '@Url.Action("Guardar", "VisitaMoodboard")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function (res) {
+                $btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Confirmar Agendamiento');
+                if (res && res.success) {
+                    $('#modalVisita').modal('hide');
+                    mostrarExitoSwal(res.message || 'Visita agendada con éxito.', function () {
+                        var url = '@Url.Action("Index", "VisitaMoodboard")?' + $('#formFiltroVisitas').serialize();
+                        if ($('#workspace').length > 0) {
+                            $('#workspace').getView({ urlAction: url });
+                        } else {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    mostrarErrorSwal(res.message || 'Error al guardar la visita.', 'Error al Guardar');
+                }
+            },
+            error: function () {
+                $btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Confirmar Agendamiento');
+                mostrarErrorSwal('Error de conexión con el servidor al guardar la visita.', 'Error de Conexión');
+            }
+        });
+    }
+
+    function cambiarEstadoRapido(visitaId, estOp, estCom) {
+        $.post('@Url.Action("ActualizarEstadoRapido", "VisitaMoodboard")', {
+            visitaId: visitaId,
+            estadoOperativo: estOp,
+            estadoComercial: estCom
+        }, function (res) {
+            if (res && res.success) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Estado Actualizado',
+                        text: res.message || 'La visita fue actualizada.',
+                        timer: 1600,
+                        showConfirmButton: false
+                    }).then(function () {
+                        var url = '@Url.Action("Index", "VisitaMoodboard")?' + $('#formFiltroVisitas').serialize();
+                        if ($('#workspace').length > 0) {
+                            $('#workspace').getView({ urlAction: url });
+                        } else {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    location.reload();
+                }
+            } else {
+                mostrarErrorSwal(res.message || 'No se pudo actualizar el estado.', 'Atención');
+            }
+        });
+    }
+
+    function marcarComoPerdida(visitaId) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Marcar Visita como Perdida',
+                text: 'Indique el motivo de pérdida (ej. Presupuesto alto, Proyecto cancelado, Eligió competidor):',
+                input: 'text',
+                inputPlaceholder: 'Escriba el motivo...',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Confirmar Pérdida',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#dc3545',
+                inputValidator: function (value) {
+                    if (!value || !value.trim()) {
+                        return 'Debe ingresar un motivo de pérdida.';
+                    }
+                }
+            }).then(function (result) {
+                if (result.isConfirmed && result.value) {
+                    $.post('@Url.Action("ActualizarEstadoRapido", "VisitaMoodboard")', {
+                        visitaId: visitaId,
+                        estadoComercial: 'PERDIDA',
+                        motivoPerdida: result.value.trim()
+                    }, function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Visita Marcada como Perdida',
+                                text: res.message || 'Se registró el motivo correctamente.',
+                                timer: 1800,
+                                showConfirmButton: false
+                            }).then(function () {
+                                var url = '@Url.Action("Index", "VisitaMoodboard")?' + $('#formFiltroVisitas').serialize();
+                                if ($('#workspace').length > 0) {
+                                    $('#workspace').getView({ urlAction: url });
+                                } else {
+                                    location.reload();
+                                }
+                            });
+                        } else {
+                            mostrarErrorSwal(res.message || 'No se pudo registrar como perdida.', 'Error');
+                        }
+                    });
+                }
+            });
+        } else {
+            var motivo = prompt('Por favor indique el motivo de pérdida:');
+            if (motivo !== null) {
+                $.post('@Url.Action("ActualizarEstadoRapido", "VisitaMoodboard")', {
+                    visitaId: visitaId,
+                    estadoComercial: 'PERDIDA',
+                    motivoPerdida: motivo
+                }, function (res) {
+                    if (res && res.success) {
+                        location.reload();
+                    } else {
+                        alert(res.message || 'No se pudo registrar como perdida.');
+                    }
+                });
+            }
+        }
+    }
+
+    var recCurrentWaPhone = "";
+    function abrirModalRecordatorio(visitaId) {
+        $('#recVisitaId').val(visitaId);
+        $.get('@Url.Action("ObtenerDatosRecordatorio", "VisitaMoodboard")', { visitaId: visitaId }, function (res) {
+            if (res && res.success && res.data) {
+                var d = res.data;
+                recCurrentWaPhone = d.waPhone;
+                $('#recNombreContacto').text(d.nombreContacto);
+                $('#recCelular').text('+' + d.waPhone);
+                $('#recFechaHora').text(d.fechaStr + ' ' + d.horaStr);
+                $('#recAsesor').text(d.asesor);
+                $('#recMensajeTexto').val(d.mensaje);
+
+                if (d.yaEnviado) {
+                    $('#recFechaPrevio').text(d.fechaEnviado);
+                    $('#recAlertaYaEnviado').removeClass('d-none');
+                } else {
+                    $('#recAlertaYaEnviado').addClass('d-none');
+                }
+
+                $('#modalRecordatorio').modal('show');
+            } else {
+                mostrarAlertaSwal(res ? res.message : 'No se pudieron cargar los datos de la visita.', 'Aviso');
+            }
+        });
+    }
+
+    function enviarRecordatorioWhatsApp() {
+        var visitaId = parseInt($('#recVisitaId').val()) || 0;
+        var txt = $('#recMensajeTexto').val();
+        if (!recCurrentWaPhone || recCurrentWaPhone.length < 9) {
+            mostrarAlertaSwal('El número de celular no es válido para WhatsApp.', 'Error');
+            return;
+        }
+
+        var url = 'https://wa.me/' + recCurrentWaPhone + '?text=' + encodeURIComponent(txt);
+        window.open(url, '_blank');
+
+        // Registrar en BD que el recordatorio fue enviado
+        $.post('@Url.Action("MarcarRecordatorio", "VisitaMoodboard")', { visitaId: visitaId }, function (res) {
+            $('#modalRecordatorio').modal('hide');
+            mostrarExitoSwal('Recordatorio abierto en WhatsApp y registrado exitosamente.', function () {
+                var refreshUrl = '@Url.Action("Index", "VisitaMoodboard")?' + $('#formFiltroVisitas').serialize();
+                if ($('#workspace').length > 0) {
+                    $('#workspace').getView({ urlAction: refreshUrl });
+                } else {
+                    location.reload();
+                }
+            });
+        });
+    }
+</script>

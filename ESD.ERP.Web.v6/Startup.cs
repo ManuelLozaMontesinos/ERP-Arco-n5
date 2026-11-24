@@ -64,6 +64,7 @@ namespace ESD.ERP.Web
          container.RegisterType<AppHelper, AppHelper>();
          container.RegisterType<IFacturacionService, FacturacionService>();
          container.RegisterType<INotifyService, NotifyService>();
+         container.RegisterType<IGeminiAgentService, GeminiAgentService>();
 
       }
       public void Configure(IApplicationBuilder app, IWebHostEnvironment env)

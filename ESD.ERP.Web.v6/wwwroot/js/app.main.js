@@ -1,7 +1,10 @@
-﻿function getBaseUrl() {
+function getBaseUrl() {
+   if (window.location && window.location.origin) {
+      return window.location.origin;
+   }
    var url = window.location.href;
    var lastIndex = url.lastIndexOf("/");
-   var result = url.substring(0, lastIndex)
+   var result = url.substring(0, lastIndex);
 
    return result;
 };

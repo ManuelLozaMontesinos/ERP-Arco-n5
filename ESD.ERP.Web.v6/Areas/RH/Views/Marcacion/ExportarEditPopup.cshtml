@@ -1,4 +1,4 @@
-﻿@using ESD.ERP.Web.Infrastructure;
+@using ESD.ERP.Web.Infrastructure;
 @model ESD.ERP.Web.Areas.RH.Models.MarcacionViewModel
 <div id="mp-edit-panel">
    <div class="card">
@@ -8,6 +8,15 @@
                <div class="form-group row">
                   <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaDesde" col-position="col-lg-4" label="Desde" col-label-position="col-lg-2" in-modal="true"></esd-datetimepicker>
                   <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaHasta" col-position="col-lg-4" label="Hasta" col-label-position="col-lg-2" in-modal="true"></esd-datetimepicker>
+               </div>
+               <div class="form-group row">
+                  <label class="col-lg-2 col-form-label font-weight-bold">Formato</label>
+                  <div class="col-lg-10">
+                     <select id="mp-TipoFormato" class="form-control">
+                        <option value="DETALLADO">Reporte Detallado de Asistencias (Día a Día)</option>
+                        <option value="RESUMEN_HORAS">Resumen de Horas por Empleado (Totales)</option>
+                     </select>
+                  </div>
                </div>
             </div>
          </div>

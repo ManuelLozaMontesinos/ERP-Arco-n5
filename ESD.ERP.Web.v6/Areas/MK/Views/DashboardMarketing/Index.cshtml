@@ -1,0 +1,568 @@
+@model ESD.ERP.Web.Areas.MK.Models.DashboardMarketingViewModel
+@{
+    ViewBag.Title = "Dashboard Gerencial de Marketing & Showroom";
+}
+
+<style>
+    .dashboard-header-banner {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border-radius: 12px;
+        color: #ffffff;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    .kpi-stat-card {
+        border-radius: 10px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border: none;
+        overflow: hidden;
+    }
+    .kpi-stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+    .kpi-stat-card .card-body {
+        padding: 16px 20px;
+    }
+    .kpi-stat-title {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        font-weight: 700;
+        margin-bottom: 4px;
+        opacity: 0.85;
+    }
+    .kpi-stat-value {
+        font-size: 1.85rem;
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 4px;
+    }
+    .kpi-stat-sub {
+        font-size: 0.78rem;
+        opacity: 0.85;
+    }
+    .chart-container-card {
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        margin-bottom: 20px;
+        background: #fff;
+    }
+    body.dark-mode .chart-container-card,
+    html.dark-mode .chart-container-card {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .chart-container-card .card-header,
+    html.dark-mode .chart-container-card .card-header {
+        border-bottom-color: #334155 !important;
+    }
+    body.dark-mode .chart-container-card .text-dark,
+    body.dark-mode .text-dark,
+    html.dark-mode .chart-container-card .text-dark,
+    html.dark-mode .text-dark {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .alert-light,
+    html.dark-mode .alert-light {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .alert-light strong,
+    html.dark-mode .alert-light strong {
+        color: #f8fafc !important;
+    }
+    body.dark-mode .badge-light,
+    html.dark-mode .badge-light {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .thead-light th,
+    html.dark-mode .thead-light th {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .table-striped tbody tr:nth-of-type(odd),
+    html.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+        background-color: #141e30 !important;
+    }
+    body.dark-mode .table-striped tbody tr:nth-of-type(even),
+    html.dark-mode .table-striped tbody tr:nth-of-type(even) {
+        background-color: #1e293b !important;
+    }
+    body.dark-mode .table-hover tbody tr:hover,
+    html.dark-mode .table-hover tbody tr:hover {
+        background-color: #273549 !important;
+    }
+    body.dark-mode .table td,
+    html.dark-mode .table td {
+        border-top-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode #filtroAnio,
+    body.dark-mode #filtroSedeId,
+    html.dark-mode #filtroAnio,
+    html.dark-mode #filtroSedeId {
+        background-color: #0f172a !important;
+        color: #f8fafc !important;
+        border: 1px solid #334155 !important;
+    }
+    .funnel-step-bar {
+        height: 38px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.84rem;
+        line-height: 1;
+        white-space: nowrap;
+        min-width: -webkit-fit-content;
+        min-width: -moz-fit-content;
+        min-width: fit-content;
+        box-sizing: border-box;
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        margin-bottom: 12px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .nav-pill-shortcut {
+        border-radius: 20px;
+        padding: 6px 16px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+</style>
+
+<div class="content-header p-2">
+    <div class="container-fluid">
+        <!-- Banner Superior Gerencial -->
+        <div class="dashboard-header-banner">
+            <div class="row align-items-center">
+                <div class="col-lg-7 mb-3 mb-lg-0">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-warning p-3 mr-3 text-dark">
+                            <i class="fas fa-chart-line fa-2x"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-weight-bold mb-1 text-white">Centro de Inteligencia Comercial & Marketing</h3>
+                            <p class="mb-0 text-light text-sm">
+                                Embudo de conversión comercial, showroom experiencial Moodboard, fidelización y control logístico en tiempo real.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <form method="get" action="@Url.Action("Index", "DashboardMarketing", new { Area = "MK" })" id="formFiltroDashboard" class="form-row justify-content-lg-end align-items-center" onsubmit="event.preventDefault(); aplicarFiltroDashboard();">
+                        <div class="col-auto mb-2 mb-sm-0">
+                            <select name="anio" id="filtroAnio" class="form-control form-control-sm font-weight-bold border-0 shadow-sm" onchange="aplicarFiltroDashboard()">
+                                @foreach (var y in Model.AniosDisponibles)
+                                {
+                                    <option value="@y" selected="@(Model.Anio == y)">Año @y</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto mb-2 mb-sm-0">
+                            <select name="sedeId" id="filtroSedeId" class="form-control form-control-sm font-weight-bold border-0 shadow-sm" onchange="aplicarFiltroDashboard()">
+                                <option value="" selected="@(!Model.SedeId.HasValue)">Todas las Sedes</option>
+                                @foreach (var s in Model.SedesDisponibles)
+                                {
+                                    <option value="@s.Value" selected="@(Model.SedeId?.ToString() == s.Value)">@s.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="button" class="btn btn-warning btn-sm font-weight-bold shadow-sm" onclick="aplicarFiltroDashboard()">
+                                <i class="fas fa-sync-alt mr-1"></i> Actualizar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Accesos Directos a Módulos de Marketing -->
+            <div class="row mt-3 pt-2 border-top border-secondary">
+                <div class="col-12 d-flex flex-wrap align-items-center">
+                    <span class="text-xs text-uppercase font-weight-bold text-muted mr-3 mb-1">Módulos Operativos:</span>
+                    <a href="javascript:void(0);" onclick="navegarAModulo('@Url.Action("Index", "Lead", new { Area = "MK" })', 'Leads y Prospección')" class="btn btn-sm btn-outline-light nav-pill-shortcut mr-2 mb-1">
+                        <i class="fas fa-bullseye mr-1 text-primary"></i> Leads & Prospección (@Model.TotalLeads)
+                    </a>
+                    <a href="javascript:void(0);" onclick="navegarAModulo('@Url.Action("Index", "VisitaMoodboard", new { Area = "MK" })', 'Visitas Moodboard')" class="btn btn-sm btn-outline-light nav-pill-shortcut mr-2 mb-1">
+                        <i class="fas fa-palette mr-1 text-warning"></i> Visitas Moodboard (@Model.TotalVisitasRealizadas)
+                    </a>
+                    <a href="javascript:void(0);" onclick="navegarAModulo('@Url.Action("Index", "EntregaCatalogo", new { Area = "MK" })', 'Entrega de Catálogos')" class="btn btn-sm btn-outline-light nav-pill-shortcut mr-2 mb-1">
+                        <i class="fas fa-book-open mr-1 text-info"></i> Entrega de Catálogos
+                    </a>
+                    <a href="javascript:void(0);" onclick="navegarAModulo('@Url.Action("Index", "Segmentacion", new { Area = "MK" })', 'Segmentación Dinámica')" class="btn btn-sm btn-outline-light nav-pill-shortcut mr-2 mb-1">
+                        <i class="fas fa-filter mr-1 text-success"></i> Segmentación 3D WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fila de Tarjetas de Métricas KPI -->
+        <div class="row">
+            <!-- 1. Total Leads -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card kpi-stat-card shadow-sm h-100" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;">
+                    <div class="card-body">
+                        <div class="kpi-stat-title"><i class="fas fa-bullseye mr-1"></i> Captación Leads</div>
+                        <div class="kpi-stat-value">@Model.TotalLeads</div>
+                        <div class="kpi-stat-sub">
+                            <span>@Model.TotalLeadsCalificados calificados</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Tasa Calificación -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card kpi-stat-card shadow-sm h-100" style="background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff;">
+                    <div class="card-body">
+                        <div class="kpi-stat-title"><i class="fas fa-filter mr-1"></i> Tasa Calificación</div>
+                        <div class="kpi-stat-value">@Model.TasaCalificacionLeads%</div>
+                        <div class="kpi-stat-sub">Calidad de prospección</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Visitas Moodboard -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card kpi-stat-card shadow-sm h-100" style="background: linear-gradient(135deg, #d97706, #b45309); color: #fff;">
+                    <div class="card-body">
+                        <div class="kpi-stat-title"><i class="fas fa-palette mr-1"></i> Showroom / Visitas</div>
+                        <div class="kpi-stat-value">@Model.TotalVisitasRealizadas</div>
+                        <div class="kpi-stat-sub">
+                            <span>@Model.TotalVisitasAgendadas agendadas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Tasa de Conversión Showroom -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card kpi-stat-card shadow-sm h-100" style="background: linear-gradient(135deg, #059669, #047857); color: #fff;">
+                    <div class="card-body">
+                        <div class="kpi-stat-title"><i class="fas fa-trophy mr-1"></i> Conversión Showroom</div>
+                        <div class="kpi-stat-value">@Model.TasaConversionMoodboard%</div>
+                        <div class="kpi-stat-sub">Visitas convertidas a venta</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Facturación Atribuida -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card kpi-stat-card shadow-sm h-100" style="background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff;">
+                    <div class="card-body">
+                        <div class="kpi-stat-title"><i class="fas fa-receipt mr-1"></i> Ventas Atribuidas</div>
+                        <div class="kpi-stat-value" style="font-size: 1.45rem;">S/ @Model.MontoTotalFacturado.ToString("N2")</div>
+                        <div class="kpi-stat-sub">Facturado por visitas</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Inversión en Catálogos -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card kpi-stat-card shadow-sm h-100" style="background: linear-gradient(135deg, #475569, #334155); color: #fff;">
+                    <div class="card-body">
+                        <div class="kpi-stat-title"><i class="fas fa-boxes mr-1"></i> Fidelización / Muestrarios</div>
+                        <div class="kpi-stat-value" style="font-size: 1.45rem;">S/ @Model.InversionCatalogosAnual.ToString("N2")</div>
+                        <div class="kpi-stat-sub">@Model.TotalCatalogosEntregadosAnual unidades entregadas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fila 1 de Gráficos: Embudo Comercial (Funnel) + Evolución Mensual -->
+        <div class="row">
+            <!-- Gráfico 1: Embudo Comercial del Showroom -->
+            <div class="col-lg-5 mb-4">
+                <div class="card chart-container-card h-100">
+                    <div class="card-header bg-transparent py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-dark">
+                            <i class="fas fa-filter text-primary mr-2"></i>Embudo de Conversión Moodboard (Funnel)
+                        </h6>
+                        <span class="badge badge-light border font-weight-bold">Año @Model.Anio</span>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-around p-4">
+                        @{
+                            int maxFunnel = Math.Max(1, Math.Max(Model.FunnelAgendadas, Model.FunnelRealizadas));
+                            int pctRealizadas = maxFunnel > 0 ? (int)Math.Round((double)Model.FunnelRealizadas / maxFunnel * 100) : 0;
+                            int pctCotizadas = Model.FunnelRealizadas > 0 ? (int)Math.Round((double)Model.FunnelCotizadas / Model.FunnelRealizadas * 100) : 0;
+                            int pctGanadas = Model.FunnelRealizadas > 0 ? (int)Math.Round((double)Model.FunnelGanadas / Model.FunnelRealizadas * 100) : 0;
+                        }
+
+                        <!-- Paso 1: Agendadas -->
+                        <div>
+                            <div class="d-flex justify-content-between font-weight-bold text-xs text-uppercase text-muted mb-1">
+                                <span>1. Visitas Agendadas (Total Proyectado)</span>
+                                <span>@Model.FunnelAgendadas (100%)</span>
+                            </div>
+                            <div class="funnel-step-bar" style="width: 100%; background: linear-gradient(90deg, #3b82f6, #2563eb);">
+                                <i class="far fa-calendar-check mr-2"></i> @Model.FunnelAgendadas @(Model.FunnelAgendadas == 1 ? "visita coordinada" : "visitas coordinadas")
+                            </div>
+                        </div>
+
+                        <!-- Paso 2: Realizadas -->
+                        <div>
+                            <div class="d-flex justify-content-between font-weight-bold text-xs text-uppercase text-muted mb-1">
+                                <span>2. Asistencia Efectiva al Showroom</span>
+                                <span>@Model.FunnelRealizadas (@pctRealizadas% de asistencia)</span>
+                            </div>
+                            <div class="funnel-step-bar" style="width: @Math.Max(50, pctRealizadas)%; background: linear-gradient(90deg, #0ea5e9, #0284c7);">
+                                <i class="fas fa-store mr-2"></i> @Model.FunnelRealizadas @(Model.FunnelRealizadas == 1 ? "asistencia presencial" : "asistencias presenciales")
+                            </div>
+                        </div>
+
+                        <!-- Paso 3: Cotizadas -->
+                        <div>
+                            <div class="d-flex justify-content-between font-weight-bold text-xs text-uppercase text-muted mb-1">
+                                <span>3. Cotizaciones Formales Emitidas</span>
+                                <span>@Model.FunnelCotizadas (@pctCotizadas% de cierre intermedio)</span>
+                            </div>
+                            <div class="funnel-step-bar" style="width: @Math.Max(38, pctCotizadas)%; background: linear-gradient(90deg, #f59e0b, #d97706);">
+                                <i class="fas fa-file-invoice mr-2"></i> @Model.FunnelCotizadas @(Model.FunnelCotizadas == 1 ? "cotización de proyecto" : "cotizaciones de proyecto")
+                            </div>
+                        </div>
+
+                        <!-- Paso 4: Ganadas / Facturadas -->
+                        <div>
+                            <div class="d-flex justify-content-between font-weight-bold text-xs text-uppercase text-muted mb-1">
+                                <span>4. Cierres Ganados & Facturados</span>
+                                <span class="text-success">@Model.FunnelGanadas (@pctGanadas% efectividad final)</span>
+                            </div>
+                            <div class="funnel-step-bar" style="width: @Math.Max(26, pctGanadas)%; background: linear-gradient(90deg, #10b981, #059669);">
+                                <i class="fas fa-check-circle mr-2"></i> @Model.FunnelGanadas @(Model.FunnelGanadas == 1 ? "venta ganada" : "ventas ganadas")
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border text-xs text-muted mb-0 py-2 mt-2">
+                            <i class="fas fa-lightbulb text-warning mr-1"></i>
+                            <strong>Insight Comercial:</strong> Las visitas que culminan en cotización formal tienen una probabilidad de conversión un <strong>80% superior</strong> al promedio de mostrador.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico 2: Evolución Mensual de Captación por Canal -->
+            <div class="col-lg-7 mb-4">
+                <div class="card chart-container-card h-100">
+                    <div class="card-header bg-transparent py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-dark">
+                            <i class="fas fa-chart-bar text-success mr-2"></i>Evolución Mensual de Leads por Canal de Captación
+                        </h6>
+                        <span class="badge badge-light border">Mes a Mes</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <div style="height: 320px; position: relative;">
+                            <canvas id="chartEvolucionLeads"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fila 2 de Gráficos: Distribución de Catálogos por Marca + Ranking de Asesores -->
+        <div class="row">
+            <!-- Gráfico 3: Distribución por Marca de Catálogos -->
+            <div class="col-lg-4 mb-4">
+                <div class="card chart-container-card h-100">
+                    <div class="card-header bg-transparent py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-dark">
+                            <i class="fas fa-chart-pie text-warning mr-2"></i>Catálogos por Marca
+                        </h6>
+                        <small class="text-muted">Pelíkano vs Vesto vs Masisa</small>
+                    </div>
+                    <div class="card-body p-3 d-flex flex-column align-items-center justify-content-center">
+                        <div style="height: 240px; width: 100%; position: relative;">
+                            <canvas id="chartMarcasCatalogos"></canvas>
+                        </div>
+                        <div class="text-center mt-3 text-xs text-muted">
+                            Muestrarios oficiales descargados desde Almacén Interno S09
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico 4: Rendimiento Comercial por Asesor Showroom -->
+            <div class="col-lg-8 mb-4">
+                <div class="card chart-container-card h-100">
+                    <div class="card-header bg-transparent py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-dark">
+                            <i class="fas fa-user-tie text-purple mr-2"></i>Rendimiento Comercial por Asesor en Showroom
+                        </h6>
+                        <span class="badge badge-light border font-weight-bold">Top Asesores</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped mb-0 text-sm align-middle">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Asesor Anfitrión</th>
+                                        <th class="text-center" style="width: 130px;">Visitas Atendidas</th>
+                                        <th class="text-center" style="width: 120px;">Cotizadas</th>
+                                        <th class="text-center" style="width: 110px;">Ventas Ganadas</th>
+                                        <th class="text-center" style="width: 110px;">Conversión</th>
+                                        <th class="text-right" style="width: 140px;">Monto Facturado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.TopAsesores == null || Model.TopAsesores.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">
+                                                <i class="fas fa-info-circle mr-1"></i>No hay registros de visitas atendidas para el periodo seleccionado.
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var a in Model.TopAsesores)
+                                        {
+                                            <tr>
+                                                <td class="font-weight-bold text-dark">
+                                                    <i class="fas fa-user-circle text-muted mr-2"></i>@a.AsesorNombre
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge badge-primary px-2 py-1">@a.VisitasAtendidas</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge badge-warning text-dark px-2 py-1">@a.Cotizaciones</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge badge-success px-2 py-1">@a.VentasCerradas</span>
+                                                </td>
+                                                <td class="text-center font-weight-bold text-dark">
+                                                    @a.TasaConversion%
+                                                </td>
+                                                <td class="text-right font-weight-bold text-success">
+                                                    S/ @a.MontoFacturado.ToString("N2")
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function navegarAModulo(url, breadcrumbTitle) {
+        if (breadcrumbTitle && window.updateNavbarBreadcrumb) {
+            window.updateNavbarBreadcrumb(['Marketing', breadcrumbTitle]);
+        }
+        var $target = $('#workspace');
+        if ($target.length > 0 && typeof $.fn.getView === 'function') {
+            $target.getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function aplicarFiltroDashboard() {
+        var anio = $('#filtroAnio').val();
+        var sede = $('#filtroSedeId').val();
+        var url = '@Url.Action("Index", "DashboardMarketing", new { Area = "MK" })' + '?anio=' + anio + (sede ? '&sedeId=' + sede : '');
+        navegarAModulo(url);
+    }
+
+    $(function () {
+        inicializarGraficosDashboard();
+    });
+
+    function inicializarGraficosDashboard() {
+        var isDarkMode = $('body').hasClass('dark-mode') || $('html').hasClass('dark-mode');
+        var fontColor = isDarkMode ? '#cbd5e1' : '#64748b';
+        var gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+
+        // 1. Gráfico de Evolución Mensual de Leads
+        var ctxLeads = document.getElementById('chartEvolucionLeads');
+        if (ctxLeads) {
+            if (window.chartEvolucionInstance) {
+                try { window.chartEvolucionInstance.destroy(); } catch (e) { }
+            }
+            var mesesLabels = @Html.Raw(Model.MesesLabelsJson);
+            var datasetsLeads = @Html.Raw(Model.LeadsCanalesSeriesJson);
+
+            window.chartEvolucionInstance = new Chart(ctxLeads, {
+                type: 'bar',
+                data: {
+                    labels: mesesLabels,
+                    datasets: datasetsLeads
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { boxWidth: 12, font: { size: 11 }, color: fontColor }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { color: fontColor }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: { precision: 0, color: fontColor },
+                            grid: { color: gridColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Gráfico de Marcas de Catálogos (Doughnut)
+        var ctxMarcas = document.getElementById('chartMarcasCatalogos');
+        if (ctxMarcas) {
+            if (window.chartMarcasInstance) {
+                try { window.chartMarcasInstance.destroy(); } catch (e) { }
+            }
+            var marcasLabels = @Html.Raw(Model.MarcasLabelsJson);
+            var marcasValores = @Html.Raw(Model.MarcasValoresJson);
+
+            window.chartMarcasInstance = new Chart(ctxMarcas, {
+                type: 'doughnut',
+                data: {
+                    labels: marcasLabels,
+                    datasets: [{
+                        data: marcasValores,
+                        backgroundColor: ['#6f42c1', '#28a745', '#fd7e14', '#17a2b8', '#6c757d'],
+                        borderColor: isDarkMode ? '#1e293b' : '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 11 }, color: fontColor }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+    }
+</script>

@@ -17,6 +17,7 @@
       userTheme = UserPreferenceHelper.ObtenerTemaUsuario(currentUserId, Context);
    }
    bool isUserDarkMode = (userTheme == "dark");
+   bool puedeUsarBowie = CopilotSecurityHelper.UsuarioTieneAccesoBowie(currentUserId, Context);
 }
 <!DOCTYPE html>
 <html lang="en" class="@(isUserDarkMode ? "dark-mode" : "")">
@@ -155,7 +156,7 @@
             <li class="nav-item d-none d-sm-inline-flex align-items-center mr-3" id="app-navbar-breadcrumb">
                <ol class="breadcrumb m-0 bg-transparent p-0 align-items-center" id="app-breadcrumb-list" style="font-size: 0.85rem;">
                   <li class="breadcrumb-item">
-                     <a href="@Url.Action("Index", "Home", new { cid = ViewBag.cid })" onclick="if (window.resetNavbarBreadcrumb) { window.resetNavbarBreadcrumb(); } window.location.href = '@Url.Action("Index", "Home")?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid'); return false;" style="cursor: pointer; text-decoration: none;">
+                     <a href="@Url.Action("Index", "Home", new { cid = ViewBag.cid, area = "" })" onclick="if (window.resetNavbarBreadcrumb) { window.resetNavbarBreadcrumb(); } window.location.href = '@Url.Action("Index", "Home", new { area = "" })?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid'); return false;" style="cursor: pointer; text-decoration: none;">
                         <i class="fas fa-home mr-1"></i>Inicio
                      </a>
                   </li>
@@ -218,7 +219,7 @@
                      <i class="fas fa-exchange-alt mr-2"></i> Cambiar Año y Empresa
                   </a>
                   <div class="dropdown-divider"></div>
-                  <a class="dropdown-item" href="@Url.Action("SignOut","Login")">
+                  <a class="dropdown-item" href="@Url.Action("SignOut", "Login", new { area = "" })">
                      <i class="fas fa-sign-out-alt mr-2"></i> Cerrar Sesión
                   </a>
                </div>
@@ -229,14 +230,14 @@
       <!-- Main Sidebar Container -->
       <aside class="main-sidebar sidebar-dark-primary elevation-4">
          <!-- Brand Logo: ARCO - Hazlo Realidad -->
-         <a href="@Url.Action("Index", "Home", new { cid = ViewBag.cid })" onclick="if (window.resetNavbarBreadcrumb) { window.resetNavbarBreadcrumb(); } window.location.href = '@Url.Action("Index", "Home")?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid'); return false;" class="brand-link brand-link-arco" style="cursor: pointer;" title="ARCO - Hazlo Realidad | Ir al Dashboard">
+         <a href="@Url.Action("Index", "Home", new { cid = ViewBag.cid, area = "" })" onclick="if (window.resetNavbarBreadcrumb) { window.resetNavbarBreadcrumb(); } window.location.href = '@Url.Action("Index", "Home", new { area = "" })?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid'); return false;" class="brand-link brand-link-arco" style="cursor: pointer;" title="ARCO - Hazlo Realidad | Ir al Dashboard">
             <!-- Collapsed Mini Sidebar Icon -->
-            <img src="~/img/logo-arco-circle.png" alt="ARCO" class="brand-logo-collapsed img-circle elevation-2">
+            <img src="~/img/logo-arco-circle.png" asp-append-version="true" alt="ARCO" class="brand-logo-collapsed img-circle elevation-2">
             
             <!-- Expanded Full Brand Header -->
             <div class="brand-logo-expanded">
-               <img src="~/img/logo-arco-light.png" alt="ARCO - Hazlo Realidad" class="brand-logo-light" style="height: 48px; width: auto; max-width: 195px; object-fit: contain;">
-               <img src="~/img/logo-arco-dark.png" alt="ARCO - Hazlo Realidad" class="brand-logo-dark" style="height: 48px; width: auto; max-width: 195px; object-fit: contain;">
+               <img src="~/img/logo-arco-light.png" asp-append-version="true" alt="ARCO - Hazlo Realidad" class="brand-logo-light" style="height: 48px; width: auto; max-width: 195px; object-fit: contain;">
+               <img src="~/img/logo-arco-dark.png" asp-append-version="true" alt="ARCO - Hazlo Realidad" class="brand-logo-dark" style="height: 48px; width: auto; max-width: 195px; object-fit: contain;">
             </div>
          </a>
 
@@ -245,7 +246,7 @@
             <!-- Sidebar user panel (optional) -->
             <div class="user-panel d-flex align-items-center">
                <div class="image">
-                  <img src="img/user.jpg" class="img-circle elevation-2" alt="Usuario">
+                  <img src="~/img/user.jpg" asp-append-version="true" class="img-circle elevation-2" alt="Usuario">
                </div>
                <div class="info">
                   <a class="d-block text-wrap">@ViewBag.Usuario</a>
@@ -334,7 +335,7 @@
 
          $ol.empty();
 
-         var homeUrl = '@Url.Action("Index", "Home")?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid');
+         var homeUrl = '@Url.Action("Index", "Home", new { area = "" })?cid=' + encodeURIComponent($('#__cid').val() || '@ViewBag.cid');
          var $homeLi = $('<li class="breadcrumb-item"></li>');
          var $homeLink = $('<a href="' + homeUrl + '" style="cursor: pointer; text-decoration: none;"><i class="fas fa-home mr-1"></i>Inicio</a>');
          $homeLink.on('click', function(e) {
@@ -546,7 +547,7 @@
          $('#workspace').removeAttr('style');
 
          $(this).getAction({
-            urlAction: '@Url.Action("ObtenerMenuAsignado", "Menu")',
+            urlAction: '@Url.Action("ObtenerMenuAsignado", "Menu", new { area = "" })',
             onSuccess: function (response) {
                 window.erpMenuTree = response;
                var ul = $('#main-menu');
@@ -768,6 +769,12 @@
          </div>
       </div>
    </div>
+
+   <!-- ArcoCopilot: Asistente IA Integrado (Fase de Pruebas: Exclusivo Administradores / Gestionado desde Dashboard) -->
+   @if (puedeUsarBowie)
+   {
+      <partial name="_ArcoCopilotWidget" />
+   }
 
 </body>
 </html>

@@ -1,4 +1,4 @@
-﻿using OfficeOpenXml;
+using OfficeOpenXml;
 using ExcelFillStyle = OfficeOpenXml.Style.ExcelFillStyle;
 using ExcelHorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment;
 using ExcelVerticalAlignment = OfficeOpenXml.Style.ExcelVerticalAlignment;
@@ -109,6 +109,7 @@ namespace ESD.ERP.Web.Infrastructure
                   ece.estado_entrega_id, ece.nombre AS estado_entrega_nombre, ece.color_badge,
                   ec.cliente_nombre, ISNULL(ec.cliente_ruc_dni, '') AS cliente_ruc_dni,
                   ec.vendedora_nombre,
+                  ec.mov_almacen_id, ISNULL(ma.mov_almacen, '') AS mov_almacen_codigo,
                   LTRIM(RTRIM(ISNULL(ec.comprobante_tipo, '') + ' ' + ISNULL(ec.comprobante_serie_num, ''))) AS comprobante,
                   ISNULL(ec.observaciones, '') AS observaciones,
                   ISNULL(u.usuario_logon, '') AS usuario_reg,
@@ -128,6 +129,7 @@ namespace ESD.ERP.Web.Infrastructure
                INNER JOIN dbo.entrega_catalogo_estado ece ON ec.estado_entrega_id = ece.estado_entrega_id
                INNER JOIN dbo.empresa_sede es ON ec.empresa_sede_id = es.empresa_sede_id
                INNER JOIN dbo.almacen a ON ec.almacen_id = a.almacen_id
+               LEFT JOIN dbo.mov_almacen ma ON ec.mov_almacen_id = ma.mov_almacen_id
                LEFT JOIN dbo.usuario u ON ec.usuario_creacion_id = u.usuario_id
                WHERE {where}
                ORDER BY ec.fecha_entrega DESC, ec.entrega_catalogo_id DESC
@@ -156,6 +158,8 @@ namespace ESD.ERP.Web.Infrastructure
                   {
                      EntregaCatalogoId = Convert.ToInt32(r["entrega_catalogo_id"]),
                      Codigo = r["codigo"].ToString(),
+                     MovAlmacenId = r["mov_almacen_id"] != DBNull.Value ? Convert.ToInt32(r["mov_almacen_id"]) : (int?)null,
+                     MovAlmacenCodigo = r["mov_almacen_codigo"]?.ToString(),
                      Fecha = Convert.ToDateTime(r["fecha_entrega"]).ToString("dd/MM/yyyy HH:mm"),
                      SedeNombre = r["sede_nombre"].ToString(),
                      AlmacenNombre = r["almacen_nombre"].ToString(),
@@ -431,12 +435,396 @@ namespace ESD.ERP.Web.Infrastructure
          return list;
       }
 
+      public static (bool Success, string Message, int ReglaId) GuardarReglaFidelizacion(string connStr, EntregaCatalogoReglaItem item, int usuarioId)
+      {
+         if (item == null) return (false, "Datos de la regla incompletos.", 0);
+         string tier = (item.TierCodigo ?? "").Trim().ToUpperInvariant();
+         string nombre = (item.NombreRegla ?? "").Trim();
+         if (string.IsNullOrWhiteSpace(tier)) return (false, "Debe indicar el código de Tier / Nivel (ej. PLATINO, ORO, PLATA).", 0);
+         if (string.IsNullOrWhiteSpace(nombre)) return (false, "Debe indicar el nombre de la regla.", 0);
+         if (item.MontoMinimoAnual < 0) return (false, "El monto mínimo anual no puede ser negativo.", 0);
+         if (item.MesesRecurrenciaMinima < 0 || item.MesesRecurrenciaMinima > 12) return (false, "La recurrencia mínima debe estar entre 0 y 12 meses.", 0);
+         if (item.CantidadMaxBonificada < 0) return (false, "La cuota gratuita no puede ser negativa.", 0);
+
+         string badgeColor = string.IsNullOrWhiteSpace(item.BadgeColor) ? "badge-secondary" : item.BadgeColor.Trim();
+
+         using var conn = new SqlConnection(connStr);
+         conn.Open();
+
+         try
+         {
+            // Evitar duplicados de Tier activo
+            using (var cmdDup = conn.CreateCommand())
+            {
+               cmdDup.CommandText = "SELECT COUNT(1) FROM dbo.entrega_catalogo_regla WHERE UPPER(tier_codigo) = @tier AND estado = 'A' AND regla_id <> @id";
+               cmdDup.Parameters.AddWithValue("@tier", tier);
+               cmdDup.Parameters.AddWithValue("@id", item.ReglaId);
+               if (Convert.ToInt32(cmdDup.ExecuteScalar()) > 0)
+                  return (false, $"Ya existe una regla activa con el código de Tier '{tier}'.", 0);
+            }
+
+            if (item.ReglaId <= 0)
+            {
+               using var cmdIns = conn.CreateCommand();
+               cmdIns.CommandText = @"
+                  INSERT INTO dbo.entrega_catalogo_regla (
+                     tier_codigo, nombre_regla, monto_minimo_anual, meses_recurrencia_minima,
+                     cantidad_max_bonificada, badge_color, descripcion, estado,
+                     usuario_creacion_id, fecha_creacion
+                  ) VALUES (
+                     @tier, @nombre, @monto, @meses, @cant, @badge, @desc, 'A', @usr, GETDATE()
+                  );
+                  SELECT SCOPE_IDENTITY();";
+               cmdIns.Parameters.AddWithValue("@tier", tier);
+               cmdIns.Parameters.AddWithValue("@nombre", nombre);
+               cmdIns.Parameters.AddWithValue("@monto", item.MontoMinimoAnual);
+               cmdIns.Parameters.AddWithValue("@meses", item.MesesRecurrenciaMinima);
+               cmdIns.Parameters.AddWithValue("@cant", item.CantidadMaxBonificada);
+               cmdIns.Parameters.AddWithValue("@badge", badgeColor);
+               cmdIns.Parameters.AddWithValue("@desc", (object)(item.Descripcion ?? "").Trim() ?? DBNull.Value);
+               cmdIns.Parameters.AddWithValue("@usr", usuarioId);
+               int newId = Convert.ToInt32(cmdIns.ExecuteScalar());
+               return (true, $"Regla '{tier}' creada correctamente.", newId);
+            }
+            else
+            {
+               using var cmdUpd = conn.CreateCommand();
+               cmdUpd.CommandText = @"
+                  UPDATE dbo.entrega_catalogo_regla
+                  SET tier_codigo = @tier,
+                      nombre_regla = @nombre,
+                      monto_minimo_anual = @monto,
+                      meses_recurrencia_minima = @meses,
+                      cantidad_max_bonificada = @cant,
+                      badge_color = @badge,
+                      descripcion = @desc,
+                      usuario_modifica_id = @usr,
+                      fecha_modifica = GETDATE()
+                  WHERE regla_id = @id";
+               cmdUpd.Parameters.AddWithValue("@id", item.ReglaId);
+               cmdUpd.Parameters.AddWithValue("@tier", tier);
+               cmdUpd.Parameters.AddWithValue("@nombre", nombre);
+               cmdUpd.Parameters.AddWithValue("@monto", item.MontoMinimoAnual);
+               cmdUpd.Parameters.AddWithValue("@meses", item.MesesRecurrenciaMinima);
+               cmdUpd.Parameters.AddWithValue("@cant", item.CantidadMaxBonificada);
+               cmdUpd.Parameters.AddWithValue("@badge", badgeColor);
+               cmdUpd.Parameters.AddWithValue("@desc", (object)(item.Descripcion ?? "").Trim() ?? DBNull.Value);
+               cmdUpd.Parameters.AddWithValue("@usr", usuarioId);
+               cmdUpd.ExecuteNonQuery();
+               return (true, $"Regla '{tier}' actualizada correctamente.", item.ReglaId);
+            }
+         }
+         catch (Exception ex)
+         {
+            return (false, "Error al guardar regla de fidelización: " + ex.Message, 0);
+         }
+      }
+
+      public static (bool Success, string Message) EliminarReglaFidelizacion(string connStr, int reglaId, int usuarioId)
+      {
+         if (reglaId <= 0) return (false, "ID de regla no válido.");
+         using var conn = new SqlConnection(connStr);
+         conn.Open();
+         try
+         {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+               UPDATE dbo.entrega_catalogo_regla
+               SET estado = 'I',
+                   usuario_modifica_id = @usr,
+                   fecha_modifica = GETDATE()
+               WHERE regla_id = @id";
+            cmd.Parameters.AddWithValue("@id", reglaId);
+            cmd.Parameters.AddWithValue("@usr", usuarioId);
+            cmd.ExecuteNonQuery();
+            return (true, "Regla de fidelización desactivada correctamente.");
+         }
+         catch (Exception ex)
+         {
+            return (false, "Error al eliminar regla: " + ex.Message);
+         }
+      }
+
+      /// <summary>
+      /// Ajusta cant_sal en dbo.mov_alm_saldo respetando periodo_emp_sede_id y mes_contable_id activos.
+      /// deltaCantidad > 0 descuenta stock (incrementa cant_sal); deltaCantidad < 0 devuelve stock (reduce cant_sal).
+      /// </summary>
+      private static void AjustarStockMovAlmSaldo(SqlConnection conn, SqlTransaction tran, int almacenId, int productoId, DateTime fecha, decimal deltaCantidad)
+      {
+         if (almacenId <= 0 || productoId <= 0 || deltaCantidad == 0) return;
+
+         int empresaSedeId = 1;
+         using (var cmdSede = conn.CreateCommand())
+         {
+            cmdSede.Transaction = tran;
+            cmdSede.CommandText = "SELECT ISNULL(empresa_sede_id, 1) FROM dbo.almacen WHERE almacen_id = @almId";
+            cmdSede.Parameters.AddWithValue("@almId", almacenId);
+            object obj = cmdSede.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) empresaSedeId = Convert.ToInt32(obj);
+         }
+
+         int periodoEmpSedeId = 0;
+         using (var cmdPes = conn.CreateCommand())
+         {
+            cmdPes.Transaction = tran;
+            cmdPes.CommandText = @"
+               SELECT TOP 1 pes.periodo_emp_sede_id
+               FROM dbo.periodo_emp_sede pes
+               INNER JOIN dbo.periodo p ON pes.periodo_id = p.periodo_id
+               WHERE pes.empresa_sede_id = @sedeId
+               ORDER BY CASE WHEN p.periodo = @anio THEN 0 ELSE 1 END, p.periodo DESC";
+            cmdPes.Parameters.AddWithValue("@sedeId", empresaSedeId);
+            cmdPes.Parameters.AddWithValue("@anio", fecha.Year);
+            object obj = cmdPes.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) periodoEmpSedeId = Convert.ToInt32(obj);
+         }
+
+         if (periodoEmpSedeId <= 0)
+         {
+            using var cmdFallback = conn.CreateCommand();
+            cmdFallback.Transaction = tran;
+            cmdFallback.CommandText = "SELECT TOP 1 periodo_emp_sede_id FROM dbo.periodo_emp_sede ORDER BY periodo_emp_sede_id DESC";
+            object obj = cmdFallback.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) periodoEmpSedeId = Convert.ToInt32(obj);
+         }
+
+         int mesContableId = 12;
+         string mesCod = fecha.ToString("MM");
+         using (var cmdMes = conn.CreateCommand())
+         {
+            cmdMes.Transaction = tran;
+            cmdMes.CommandText = "SELECT TOP 1 mes_contable_id FROM dbo.mes_contable WHERE mes_contable = @mesCod AND estado = 'A'";
+            cmdMes.Parameters.AddWithValue("@mesCod", mesCod);
+            object obj = cmdMes.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) mesContableId = Convert.ToInt32(obj);
+         }
+
+         using var cmdSaldo = conn.CreateCommand();
+         cmdSaldo.Transaction = tran;
+         cmdSaldo.CommandText = @"
+            IF EXISTS (
+               SELECT 1 FROM dbo.mov_alm_saldo
+               WHERE periodo_emp_sede_id = @pesId AND almacen_id = @almId AND producto_id = @prodId AND mes_contable_id = @mesId
+            )
+            BEGIN
+               UPDATE dbo.mov_alm_saldo
+               SET cant_sal = CASE WHEN ISNULL(cant_sal, 0) + @delta < 0 THEN 0 ELSE ISNULL(cant_sal, 0) + @delta END
+               WHERE periodo_emp_sede_id = @pesId AND almacen_id = @almId AND producto_id = @prodId AND mes_contable_id = @mesId;
+            END
+            ELSE IF @delta > 0
+            BEGIN
+               DECLARE @cantAnt DECIMAL(18,4) = 0;
+               DECLARE @valUnitAnt DECIMAL(18,4) = 0;
+               SELECT TOP 1
+                  @cantAnt = ISNULL(cant_ant, 0) + ISNULL(cant_ing, 0) - ISNULL(cant_sal, 0),
+                  @valUnitAnt = ISNULL(valor_unit, 0)
+               FROM dbo.mov_alm_saldo
+               WHERE almacen_id = @almId AND producto_id = @prodId
+               ORDER BY periodo_emp_sede_id DESC, mes_contable_id DESC;
+
+               DECLARE @newSaldoId INT = NEXT VALUE FOR dbo.mov_alm_saldo_seq;
+
+               INSERT INTO dbo.mov_alm_saldo (
+                  mov_alm_saldo_id, periodo_emp_sede_id, almacen_id, producto_id, mes_contable_id,
+                  cant_ant, valor_unit_ant, cant_ing, cant_sal, cant_reserva, valor_unit
+               )
+               VALUES (
+                  @newSaldoId, @pesId, @almId, @prodId, @mesId,
+                  ISNULL(@cantAnt, 0), ISNULL(@valUnitAnt, 0), 0, @delta, 0, ISNULL(@valUnitAnt, 0)
+               );
+            END";
+         cmdSaldo.Parameters.AddWithValue("@pesId", periodoEmpSedeId);
+         cmdSaldo.Parameters.AddWithValue("@almId", almacenId);
+         cmdSaldo.Parameters.AddWithValue("@prodId", productoId);
+         cmdSaldo.Parameters.AddWithValue("@mesId", mesContableId);
+         cmdSaldo.Parameters.AddWithValue("@delta", deltaCantidad);
+         cmdSaldo.ExecuteNonQuery();
+      }
+
+      private static int GenerarMovimientoAlmacenS09(
+         SqlConnection conn,
+         SqlTransaction tran,
+         int entregaCatalogoId,
+         string codigoEntrega,
+         int empresaSedeId,
+         int almacenId,
+         DateTime fecha,
+         string clienteNombre,
+         List<EntregaCatalogoDetalleItem> items,
+         int usuarioId)
+      {
+         if (entregaCatalogoId <= 0 || almacenId <= 0 || items == null || items.Count == 0) return 0;
+
+         // 1. Obtener periodo_emp_sede_id
+         int periodoEmpSedeId = 0;
+         using (var cmdPes = conn.CreateCommand())
+         {
+            cmdPes.Transaction = tran;
+            cmdPes.CommandText = @"
+               SELECT TOP 1 pes.periodo_emp_sede_id
+               FROM dbo.periodo_emp_sede pes
+               INNER JOIN dbo.periodo p ON pes.periodo_id = p.periodo_id
+               WHERE pes.empresa_sede_id = @sedeId
+               ORDER BY CASE WHEN p.periodo = @anio THEN 0 ELSE 1 END, p.periodo DESC";
+            cmdPes.Parameters.AddWithValue("@sedeId", empresaSedeId > 0 ? empresaSedeId : 1);
+            cmdPes.Parameters.AddWithValue("@anio", fecha.Year);
+            object obj = cmdPes.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) periodoEmpSedeId = Convert.ToInt32(obj);
+         }
+         if (periodoEmpSedeId <= 0)
+         {
+            using var cmdFallback = conn.CreateCommand();
+            cmdFallback.Transaction = tran;
+            cmdFallback.CommandText = "SELECT TOP 1 periodo_emp_sede_id FROM dbo.periodo_emp_sede ORDER BY periodo_emp_sede_id DESC";
+            object obj = cmdFallback.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) periodoEmpSedeId = Convert.ToInt32(obj);
+         }
+
+         // 2. Mes contable
+         int mesContableId = 12;
+         string mesCod = fecha.ToString("MM");
+         using (var cmdMes = conn.CreateCommand())
+         {
+            cmdMes.Transaction = tran;
+            cmdMes.CommandText = "SELECT TOP 1 mes_contable_id FROM dbo.mes_contable WHERE mes_contable = @mesCod AND estado = 'A'";
+            cmdMes.Parameters.AddWithValue("@mesCod", mesCod);
+            object obj = cmdMes.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) mesContableId = Convert.ToInt32(obj);
+         }
+
+         // 3. Correlativo mov_almacen
+         int correl = 1;
+         using (var cmdCorrel = conn.CreateCommand())
+         {
+            cmdCorrel.Transaction = tran;
+            cmdCorrel.CommandText = @"
+               SELECT ISNULL(MAX(CAST(SUBSTRING(mov_almacen, 2, 9) AS INT)), 0) + 1
+               FROM dbo.mov_almacen WITH (UPDLOCK, HOLDLOCK)
+               WHERE almacen_id = @almId AND tipo_mov_alma_id = 2 AND ISNUMERIC(SUBSTRING(mov_almacen, 2, 9)) = 1";
+            cmdCorrel.Parameters.AddWithValue("@almId", almacenId);
+            object obj = cmdCorrel.ExecuteScalar();
+            if (obj != null && obj != DBNull.Value) correl = Convert.ToInt32(obj);
+         }
+         string codMov = "S" + correl.ToString("D9");
+
+         // 4. Actualizar correla en mov_alm_corre
+         using (var cmdCorre = conn.CreateCommand())
+         {
+            cmdCorre.Transaction = tran;
+            cmdCorre.CommandText = @"
+               IF EXISTS (SELECT 1 FROM dbo.mov_alm_corre WHERE almacen_id = @almId AND tipo_mov_alma_id = 2)
+               BEGIN
+                  UPDATE dbo.mov_alm_corre
+                  SET correla = @correl, fecha_modifica = GETDATE()
+                  WHERE almacen_id = @almId AND tipo_mov_alma_id = 2;
+               END";
+            cmdCorre.Parameters.AddWithValue("@correl", correl);
+            cmdCorre.Parameters.AddWithValue("@almId", almacenId);
+            cmdCorre.ExecuteNonQuery();
+         }
+
+         // 5. Generar mov_almacen_id
+         int movId = 0;
+         using (var cmdSeq = conn.CreateCommand())
+         {
+            cmdSeq.Transaction = tran;
+            cmdSeq.CommandText = "SELECT NEXT VALUE FOR dbo.mov_almacen_seq";
+            movId = Convert.ToInt32(cmdSeq.ExecuteScalar());
+         }
+
+         // 6. Insertar cabecera mov_almacen
+         string obs = $"ENTREGA DE CATÁLOGOS {codigoEntrega} - {clienteNombre}".Trim();
+         if (obs.Length > 200) obs = obs.Substring(0, 200);
+
+         using (var cmdInsMov = conn.CreateCommand())
+         {
+            cmdInsMov.Transaction = tran;
+            cmdInsMov.CommandText = @"
+               INSERT INTO dbo.mov_almacen (
+                  mov_almacen_id, periodo_emp_sede_id, almacen_id, trans_alma_id, tipo_mov_alma_id,
+                  mov_almacen, fecha, mes_contable_id, orden_cs, nro_guia_rem, serie_doc, numero_doc,
+                  tiene_guia_rem, g_r_en_modi, centro_costo_id, orden_reclasi, observacion, estado_mov_alm_id,
+                  estado, afecta_saldo, es_editable, usuario_creacion_id, fecha_creacion
+               )
+               VALUES (
+                  @movId, @pesId, @almId, 9, 2,
+                  @codMov, @fecha, @mesId, '', '', '', '',
+                  'N', 'N', 1, 0, @obs, 1,
+                  'A', 'S', 'N', @usuarioId, GETDATE()
+               );";
+            cmdInsMov.Parameters.AddWithValue("@movId", movId);
+            cmdInsMov.Parameters.AddWithValue("@pesId", periodoEmpSedeId);
+            cmdInsMov.Parameters.AddWithValue("@almId", almacenId);
+            cmdInsMov.Parameters.AddWithValue("@codMov", codMov);
+            cmdInsMov.Parameters.AddWithValue("@fecha", fecha);
+            cmdInsMov.Parameters.AddWithValue("@mesId", mesContableId);
+            cmdInsMov.Parameters.AddWithValue("@obs", obs);
+            cmdInsMov.Parameters.AddWithValue("@usuarioId", usuarioId);
+            cmdInsMov.ExecuteNonQuery();
+         }
+
+         // 7. Insertar detalle mov_alm_prod
+         foreach (var it in items)
+         {
+            if (it.ProductoId <= 0 || it.Cantidad <= 0) continue;
+
+            using var cmdProd = conn.CreateCommand();
+            cmdProd.Transaction = tran;
+            cmdProd.CommandText = @"
+               DECLARE @pDesc VARCHAR(250) = 'CATÁLOGO/MUESTRARIO';
+               SELECT @pDesc = descripcion FROM dbo.producto WHERE producto_id = @prodId;
+
+               INSERT INTO dbo.mov_alm_prod (
+                  mov_alm_prod_id, mov_almacen_id, producto_id, descripcion,
+                  cant_docu, peso_n_docu, peso_b_docu, cantidad, peso_neto, peso_bruto,
+                  valor_unitario, cant_recla, estado,
+                  usuario_creacion_id, fecha_creacion
+               )
+               VALUES (
+                  NEXT VALUE FOR dbo.mov_alm_prod_seq, @movId, @prodId, ISNULL(@pDesc, 'CATÁLOGO/MUESTRARIO'),
+                  @cant, 0, 0, @cant, 0, 0,
+                  @precio, 0, 'A',
+                  @usuarioId, GETDATE()
+               );";
+            cmdProd.Parameters.AddWithValue("@movId", movId);
+            cmdProd.Parameters.AddWithValue("@prodId", it.ProductoId);
+            cmdProd.Parameters.AddWithValue("@cant", it.Cantidad);
+            cmdProd.Parameters.AddWithValue("@precio", it.PrecioUnitario);
+            cmdProd.Parameters.AddWithValue("@usuarioId", usuarioId);
+            cmdProd.ExecuteNonQuery();
+         }
+
+         // 8. Vincular en entrega_catalogo
+         using (var cmdLink = conn.CreateCommand())
+         {
+            cmdLink.Transaction = tran;
+            cmdLink.CommandText = "UPDATE dbo.entrega_catalogo SET mov_almacen_id = @movId WHERE entrega_catalogo_id = @id";
+            cmdLink.Parameters.AddWithValue("@movId", movId);
+            cmdLink.Parameters.AddWithValue("@id", entregaCatalogoId);
+            cmdLink.ExecuteNonQuery();
+         }
+
+         return movId;
+      }
+
       public static (bool Success, string Message, int EntregaCatalogoId, string Codigo) 
          Guardar(string connStr, EntregaCatalogoViewModel model, int usuarioId)
       {
          if (model == null) return (false, "Datos no válidos.", 0, "");
          if (string.IsNullOrWhiteSpace(model.ClienteNombre)) return (false, "Debe especificar el nombre del cliente o receptor.", 0, "");
+         if (model.AlmacenId <= 0) return (false, "Debe seleccionar un almacén interno de despacho.", 0, "");
          if (model.DetalleItems == null || model.DetalleItems.Count == 0) return (false, "Debe agregar al menos un catálogo o muestrario a la entrega.", 0, "");
+
+         string vendedoraNombre = (model.VendedoraNombre ?? "").Trim();
+         if (string.IsNullOrWhiteSpace(vendedoraNombre) || vendedoraNombre.StartsWith("--"))
+         {
+            return (false, "Debe seleccionar la vendedora o responsable de la entrega.", 0, "");
+         }
+
+         if (model.FechaEntrega < new DateTime(2000, 1, 1))
+         {
+            model.FechaEntrega = DateTime.Now;
+         }
 
          // Evaluar fidelización automática si hay cliente seleccionado
          if (model.ClienteProveedorId.HasValue && model.ClienteProveedorId.Value > 0)
@@ -512,7 +900,7 @@ namespace ESD.ERP.Web.Infrastructure
                   cmdIns.Parameters.AddWithValue("@telefono", (object)model.ClienteTelefono ?? DBNull.Value);
                   cmdIns.Parameters.AddWithValue("@correo", (object)model.ClienteCorreo ?? DBNull.Value);
                   cmdIns.Parameters.AddWithValue("@vendedorId", (object)model.VendedorId ?? DBNull.Value);
-                  cmdIns.Parameters.AddWithValue("@vendedoraNombre", model.VendedoraNombre.Trim());
+                  cmdIns.Parameters.AddWithValue("@vendedoraNombre", vendedoraNombre);
                   cmdIns.Parameters.AddWithValue("@compTipo", (object)model.ComprobanteTipo ?? DBNull.Value);
                   cmdIns.Parameters.AddWithValue("@compNum", (object)model.ComprobanteSerieNum ?? DBNull.Value);
                   cmdIns.Parameters.AddWithValue("@obs", (object)model.Observaciones ?? DBNull.Value);
@@ -527,6 +915,46 @@ namespace ESD.ERP.Web.Infrastructure
             }
             else
             {
+               // Leer estado, almacén, fecha y detalle anteriores para reconciliar Kardex correctamente
+               int prevAlmacenId = model.AlmacenId;
+               int prevEstadoId = 0;
+               DateTime prevFecha = model.FechaEntrega;
+               var prevItems = new List<(int ProductoId, int Cantidad)>();
+
+               using (var cmdPrev = conn.CreateCommand())
+               {
+                  cmdPrev.Transaction = tran;
+                  cmdPrev.CommandText = "SELECT codigo, almacen_id, estado_entrega_id, fecha_entrega FROM dbo.entrega_catalogo WHERE entrega_catalogo_id = @id";
+                  cmdPrev.Parameters.AddWithValue("@id", entregaId);
+                  using var rPrev = cmdPrev.ExecuteReader();
+                  if (!rPrev.Read()) return (false, "Registro de entrega no encontrado.", 0, "");
+                  codigo = rPrev["codigo"].ToString();
+                  prevAlmacenId = Convert.ToInt32(rPrev["almacen_id"]);
+                  prevEstadoId = Convert.ToInt32(rPrev["estado_entrega_id"]);
+                  prevFecha = Convert.ToDateTime(rPrev["fecha_entrega"]);
+               }
+
+               if (prevEstadoId == 1)
+               {
+                  using (var cmdPrevDet = conn.CreateCommand())
+                  {
+                     cmdPrevDet.Transaction = tran;
+                     cmdPrevDet.CommandText = "SELECT producto_id, cantidad FROM dbo.entrega_catalogo_detalle WHERE entrega_catalogo_id = @id AND estado = 'A'";
+                     cmdPrevDet.Parameters.AddWithValue("@id", entregaId);
+                     using var rPrevDet = cmdPrevDet.ExecuteReader();
+                     while (rPrevDet.Read())
+                     {
+                        prevItems.Add((Convert.ToInt32(rPrevDet["producto_id"]), Convert.ToInt32(rPrevDet["cantidad"])));
+                     }
+                  }
+
+                  // Revertir descargo previo antes de aplicar los nuevos ítems
+                  foreach (var prev in prevItems)
+                  {
+                     AjustarStockMovAlmSaldo(conn, tran, prevAlmacenId, prev.ProductoId, prevFecha, -prev.Cantidad);
+                  }
+               }
+
                // Actualizar cabecera
                using (var cmdUpd = conn.CreateCommand())
                {
@@ -568,7 +996,7 @@ namespace ESD.ERP.Web.Infrastructure
                   cmdUpd.Parameters.AddWithValue("@telefono", (object)model.ClienteTelefono ?? DBNull.Value);
                   cmdUpd.Parameters.AddWithValue("@correo", (object)model.ClienteCorreo ?? DBNull.Value);
                   cmdUpd.Parameters.AddWithValue("@vendedorId", (object)model.VendedorId ?? DBNull.Value);
-                  cmdUpd.Parameters.AddWithValue("@vendedoraNombre", model.VendedoraNombre.Trim());
+                  cmdUpd.Parameters.AddWithValue("@vendedoraNombre", vendedoraNombre);
                   cmdUpd.Parameters.AddWithValue("@compTipo", (object)model.ComprobanteTipo ?? DBNull.Value);
                   cmdUpd.Parameters.AddWithValue("@compNum", (object)model.ComprobanteSerieNum ?? DBNull.Value);
                   cmdUpd.Parameters.AddWithValue("@obs", (object)model.Observaciones ?? DBNull.Value);
@@ -612,32 +1040,21 @@ namespace ESD.ERP.Web.Infrastructure
                cmdDet.Parameters.AddWithValue("@obs", (object)item.Observacion ?? DBNull.Value);
                cmdDet.ExecuteNonQuery();
 
-               // Descargo automático de Kardex en dbo.mov_alm_saldo si está Entregado
                if (model.EstadoEntregaId == 1)
                {
-                  using var cmdSaldo = conn.CreateCommand();
-                  cmdSaldo.Transaction = tran;
-                  cmdSaldo.CommandText = @"
-                     IF EXISTS (SELECT 1 FROM dbo.mov_alm_saldo WHERE almacen_id = @almId AND producto_id = @prodId)
-                     BEGIN
-                        UPDATE dbo.mov_alm_saldo 
-                        SET cant_sal = cant_sal + @cant
-                        WHERE almacen_id = @almId AND producto_id = @prodId;
-                     END
-                     ELSE
-                     BEGIN
-                        INSERT INTO dbo.mov_alm_saldo (almacen_id, producto_id, mes_contable_id, cant_ant, cant_ing, cant_sal, estado)
-                        VALUES (@almId, @prodId, 1, 0, 0, @cant, 'A');
-                     END";
-                  cmdSaldo.Parameters.AddWithValue("@almId", model.AlmacenId);
-                  cmdSaldo.Parameters.AddWithValue("@prodId", item.ProductoId);
-                  cmdSaldo.Parameters.AddWithValue("@cant", item.Cantidad);
-                  cmdSaldo.ExecuteNonQuery();
+                  AjustarStockMovAlmSaldo(conn, tran, model.AlmacenId, item.ProductoId, model.FechaEntrega, item.Cantidad);
                }
             }
 
+            if (model.EstadoEntregaId == 1)
+            {
+               GenerarMovimientoAlmacenS09(conn, tran, entregaId, codigo, model.EmpresaSedeId, model.AlmacenId, model.FechaEntrega, model.ClienteNombre, model.DetalleItems, usuarioId);
+            }
+
             tran.Commit();
-            return (true, $"Entrega registrada exitosamente con código {codigo}.", entregaId, codigo);
+            return (true, model.EntregaCatalogoId > 0
+               ? $"Entrega {codigo} actualizada exitosamente."
+               : $"Entrega registrada exitosamente con código {codigo}.", entregaId, codigo);
          }
          catch (Exception ex)
          {
@@ -656,18 +1073,24 @@ namespace ESD.ERP.Web.Infrastructure
          {
             int almacenId = 0;
             int estadoActualId = 0;
+            DateTime fechaEntrega = DateTime.Today;
 
             using (var cmdInfo = conn.CreateCommand())
             {
                cmdInfo.Transaction = tran;
-               cmdInfo.CommandText = "SELECT almacen_id, estado_entrega_id FROM dbo.entrega_catalogo WHERE entrega_catalogo_id = @id";
+               cmdInfo.CommandText = "SELECT almacen_id, estado_entrega_id, fecha_entrega FROM dbo.entrega_catalogo WHERE entrega_catalogo_id = @id";
                cmdInfo.Parameters.AddWithValue("@id", entregaCatalogoId);
                using var r = cmdInfo.ExecuteReader();
-               if (r.Read())
-               {
-                  almacenId = Convert.ToInt32(r["almacen_id"]);
-                  estadoActualId = Convert.ToInt32(r["estado_entrega_id"]);
-               }
+               if (!r.Read()) return (false, "Registro de entrega no encontrado.");
+               almacenId = Convert.ToInt32(r["almacen_id"]);
+               estadoActualId = Convert.ToInt32(r["estado_entrega_id"]);
+               fechaEntrega = Convert.ToDateTime(r["fecha_entrega"]);
+            }
+
+            if (estadoActualId == nuevoEstadoId)
+            {
+               tran.Commit();
+               return (true, "El registro ya se encuentra en el estado solicitado.");
             }
 
             using (var cmd = conn.CreateCommand())
@@ -685,8 +1108,11 @@ namespace ESD.ERP.Web.Infrastructure
                cmd.ExecuteNonQuery();
             }
 
-            // Si pasa a 'Entregado' (1) desde 'Pendiente' (2), descargar Kardex en tiempo real
-            if (nuevoEstadoId == 1 && estadoActualId == 2)
+            // Reconciliar stock en Kardex según transición de estado
+            bool debeDescontar = (nuevoEstadoId == 1 && estadoActualId != 1);
+            bool debeDevolver = (estadoActualId == 1 && nuevoEstadoId != 1);
+
+            if (debeDescontar || debeDevolver)
             {
                var items = new List<(int ProductoId, int Cantidad)>();
                using (var cmdItems = conn.CreateCommand())
@@ -703,27 +1129,78 @@ namespace ESD.ERP.Web.Infrastructure
 
                foreach (var (pId, cant) in items)
                {
-                  using var cmdSaldo = conn.CreateCommand();
-                  cmdSaldo.Transaction = tran;
-                  cmdSaldo.CommandText = @"
-                     IF EXISTS (SELECT 1 FROM dbo.mov_alm_saldo WHERE almacen_id = @almId AND producto_id = @prodId)
-                     BEGIN
-                        UPDATE dbo.mov_alm_saldo SET cant_sal = cant_sal + @cant WHERE almacen_id = @almId AND producto_id = @prodId;
-                     END
-                     ELSE
-                     BEGIN
-                        INSERT INTO dbo.mov_alm_saldo (almacen_id, producto_id, mes_contable_id, cant_ant, cant_ing, cant_sal, estado)
-                        VALUES (@almId, @prodId, 1, 0, 0, @cant, 'A');
-                     END";
-                  cmdSaldo.Parameters.AddWithValue("@almId", almacenId);
-                  cmdSaldo.Parameters.AddWithValue("@prodId", pId);
-                  cmdSaldo.Parameters.AddWithValue("@cant", cant);
-                  cmdSaldo.ExecuteNonQuery();
+                  AjustarStockMovAlmSaldo(conn, tran, almacenId, pId, fechaEntrega, debeDescontar ? cant : -cant);
+               }
+
+               if (debeDescontar)
+               {
+                  var detalleList = new List<EntregaCatalogoDetalleItem>();
+                  string codigoEnt = "";
+                  int empSedeId = 1;
+                  string cliNombre = "";
+
+                  using (var cmdEntInfo = conn.CreateCommand())
+                  {
+                     cmdEntInfo.Transaction = tran;
+                     cmdEntInfo.CommandText = "SELECT codigo, empresa_sede_id, cliente_nombre FROM dbo.entrega_catalogo WHERE entrega_catalogo_id = @id";
+                     cmdEntInfo.Parameters.AddWithValue("@id", entregaCatalogoId);
+                     using var rEnt = cmdEntInfo.ExecuteReader();
+                     if (rEnt.Read())
+                     {
+                        codigoEnt = rEnt["codigo"]?.ToString();
+                        empSedeId = Convert.ToInt32(rEnt["empresa_sede_id"]);
+                        cliNombre = rEnt["cliente_nombre"]?.ToString();
+                     }
+                  }
+
+                  using (var cmdDetInfo = conn.CreateCommand())
+                  {
+                     cmdDetInfo.Transaction = tran;
+                     cmdDetInfo.CommandText = "SELECT producto_id, cantidad, precio_unitario, observacion FROM dbo.entrega_catalogo_detalle WHERE entrega_catalogo_id = @id AND estado = 'A'";
+                     cmdDetInfo.Parameters.AddWithValue("@id", entregaCatalogoId);
+                     using var rDet = cmdDetInfo.ExecuteReader();
+                     while (rDet.Read())
+                     {
+                        detalleList.Add(new EntregaCatalogoDetalleItem
+                        {
+                           ProductoId = Convert.ToInt32(rDet["producto_id"]),
+                           Cantidad = Convert.ToInt32(rDet["cantidad"]),
+                           PrecioUnitario = Convert.ToDecimal(rDet["precio_unitario"]),
+                           Observacion = rDet["observacion"]?.ToString()
+                        });
+                     }
+                  }
+
+                  GenerarMovimientoAlmacenS09(conn, tran, entregaCatalogoId, codigoEnt, empSedeId, almacenId, fechaEntrega, cliNombre, detalleList, usuarioId);
+               }
+            }
+
+            if (nuevoEstadoId == 3) // Anular movimiento si existe
+            {
+               using (var cmdAnulaMov = conn.CreateCommand())
+               {
+                  cmdAnulaMov.Transaction = tran;
+                  cmdAnulaMov.CommandText = @"
+                     UPDATE ma
+                     SET ma.estado_mov_alm_id = 3,
+                         ma.estado = 'I',
+                         ma.observacion = ma.observacion + ' [ANULADO]',
+                         ma.usuario_modifica_id = @usuarioId,
+                         ma.fecha_modifica = GETDATE()
+                     FROM dbo.mov_almacen ma
+                     INNER JOIN dbo.entrega_catalogo ec ON ec.mov_almacen_id = ma.mov_almacen_id
+                     WHERE ec.entrega_catalogo_id = @id";
+                  cmdAnulaMov.Parameters.AddWithValue("@usuarioId", usuarioId);
+                  cmdAnulaMov.Parameters.AddWithValue("@id", entregaCatalogoId);
+                  cmdAnulaMov.ExecuteNonQuery();
                }
             }
 
             tran.Commit();
-            return (true, "Estado de entrega y Kardex actualizados con éxito.");
+            string accionMsg = nuevoEstadoId == 3
+               ? "Entrega anulada correctamente" + (debeDevolver ? " y stock restituido en Kardex." : ".")
+               : "Estado de entrega y Kardex actualizados con éxito.";
+            return (true, accionMsg);
          }
          catch (Exception ex)
          {
@@ -735,17 +1212,38 @@ namespace ESD.ERP.Web.Infrastructure
       public static List<object> BuscarClientes(string connStr, string term)
       {
          var list = new List<object>();
+         string q = (term ?? "").Trim();
          using var conn = new SqlConnection(connStr);
          conn.Open();
          using var cmd = conn.CreateCommand();
-         cmd.CommandText = @"
-            SELECT TOP 20 
-               proveedor_id, razon_social, ISNULL(num_doc_iden, '') AS doc,
-               ISNULL(telefono, '') AS tel, ISNULL(correo, '') AS mail
-            FROM dbo.proveedor
-            WHERE estado = 'A' AND (razon_social LIKE @t OR num_doc_iden LIKE @t)
-            ORDER BY razon_social ASC";
-         cmd.Parameters.AddWithValue("@t", $"%{term.Trim()}%");
+         if (string.IsNullOrEmpty(q))
+         {
+            cmd.CommandText = @"
+               SELECT TOP 25
+                  proveedor_id, razon_social, ISNULL(num_doc_iden, '') AS doc,
+                  ISNULL(telefono, '') AS tel, ISNULL(email, '') AS mail
+               FROM dbo.proveedor
+               WHERE estado = 'A' AND LTRIM(RTRIM(ISNULL(razon_social, ''))) <> ''
+               ORDER BY razon_social ASC";
+         }
+         else
+         {
+            cmd.CommandText = @"
+               SELECT TOP 25
+                  proveedor_id, razon_social, ISNULL(num_doc_iden, '') AS doc,
+                  ISNULL(telefono, '') AS tel, ISNULL(email, '') AS mail
+               FROM dbo.proveedor
+               WHERE estado = 'A' AND (razon_social LIKE @t OR num_doc_iden LIKE @t)
+               ORDER BY
+                  CASE WHEN num_doc_iden = @exact THEN 0
+                       WHEN razon_social LIKE @prefix THEN 1
+                       WHEN num_doc_iden LIKE @prefix THEN 2
+                       ELSE 3 END,
+                  razon_social ASC";
+            cmd.Parameters.AddWithValue("@exact", q);
+            cmd.Parameters.AddWithValue("@prefix", $"{q}%");
+            cmd.Parameters.AddWithValue("@t", $"%{q}%");
+         }
 
          using var r = cmd.ExecuteReader();
          while (r.Read())
@@ -762,37 +1260,53 @@ namespace ESD.ERP.Web.Infrastructure
          return list;
       }
 
-      public static List<object> ObtenerCatalogosDisponibles(string connStr, int almacenId)
+      public static List<CatalogoDisponibleDTO> ObtenerCatalogosDisponiblesTipados(string connStr, int almacenId)
       {
-         var list = new List<object>();
+         var list = new List<CatalogoDisponibleDTO>();
          using var conn = new SqlConnection(connStr);
          conn.Open();
          using var cmd = conn.CreateCommand();
          cmd.CommandText = @"
             SELECT 
                p.producto_id, p.producto, p.descripcion,
-               ISNULL((
-                  SELECT SUM(cant_ant + cant_ing - cant_sal)
-                  FROM dbo.mov_alm_saldo mas
-                  WHERE mas.producto_id = p.producto_id AND mas.almacen_id = @almId
-               ), 0) AS stock_disponible
+               ISNULL(st.stock_disponible, 0) AS stock_disponible
             FROM dbo.producto p
-            WHERE p.familia_producto_id = 244 AND p.estado = 'A'
+            INNER JOIN dbo.familia_producto fp ON p.familia_producto_id = fp.familia_producto_id
+            OUTER APPLY (
+               SELECT TOP 1 (mas.cant_ant + mas.cant_ing - mas.cant_sal) AS stock_disponible
+               FROM dbo.mov_alm_saldo mas
+               WHERE mas.producto_id = p.producto_id AND mas.almacen_id = @almId
+               ORDER BY mas.periodo_emp_sede_id DESC, mas.mes_contable_id DESC
+            ) st
+            WHERE (fp.clase_producto_id = 80 OR p.producto LIKE 'INTMKT%') AND p.estado = 'A'
             ORDER BY p.descripcion ASC";
          cmd.Parameters.AddWithValue("@almId", almacenId);
 
          using var r = cmd.ExecuteReader();
          while (r.Read())
          {
-            list.Add(new
+            list.Add(new CatalogoDisponibleDTO
             {
-               productoId = Convert.ToInt32(r["producto_id"]),
-               codigo = r["producto"].ToString().Trim(),
-               descripcion = r["descripcion"].ToString().Trim(),
-               stockDisponible = Convert.ToDecimal(r["stock_disponible"])
+               ProductoId = Convert.ToInt32(r["producto_id"]),
+               Codigo = r["producto"].ToString().Trim(),
+               Descripcion = r["descripcion"].ToString().Trim(),
+               StockDisponible = Convert.ToDecimal(r["stock_disponible"])
             });
          }
          return list;
+      }
+
+      public static List<object> ObtenerCatalogosDisponibles(string connStr, int almacenId)
+      {
+         return ObtenerCatalogosDisponiblesTipados(connStr, almacenId)
+            .Select(c => (object)new
+            {
+               productoId = c.ProductoId,
+               codigo = c.Codigo,
+               descripcion = c.Descripcion,
+               stockDisponible = c.StockDisponible
+            })
+            .ToList();
       }
 
       public static byte[] GenerarCargoPdf(string connStr, int entregaCatalogoId, string webRootPath)
@@ -824,6 +1338,7 @@ namespace ESD.ERP.Web.Infrastructure
                INNER JOIN dbo.entrega_catalogo_estado ece ON ec.estado_entrega_id = ece.estado_entrega_id
                INNER JOIN dbo.empresa_sede es ON ec.empresa_sede_id = es.empresa_sede_id
                INNER JOIN dbo.almacen a ON ec.almacen_id = a.almacen_id
+               LEFT JOIN dbo.mov_almacen ma ON ec.mov_almacen_id = ma.mov_almacen_id
                LEFT JOIN dbo.usuario u ON ec.usuario_creacion_id = u.usuario_id
                WHERE ec.entrega_catalogo_id = @id";
             cmd.Parameters.AddWithValue("@id", entregaCatalogoId);
@@ -1052,20 +1567,20 @@ namespace ESD.ERP.Web.Infrastructure
          using var conn = new SqlConnection(connStr);
          conn.Open();
 
-         // 1. Métricas de Inversión y Totales
+         // 1. Métricas de Inversión y Totales (excluye anulados)
          using (var cmd = conn.CreateCommand())
          {
             cmd.CommandText = @"
                SELECT 
-                  ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio THEN ecd.cantidad * 35.00 ELSE 0 END), 0) AS InversionMes,
-                  ISNULL(SUM(CASE WHEN YEAR(ec.fecha_entrega) = @anio THEN ecd.cantidad * 35.00 ELSE 0 END), 0) AS InversionAnual,
+                  ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio AND ec.estado_entrega_id = 1 THEN ecd.cantidad * 35.00 ELSE 0 END), 0) AS InversionMes,
+                  ISNULL(SUM(CASE WHEN YEAR(ec.fecha_entrega) = @anio AND ec.estado_entrega_id = 1 THEN ecd.cantidad * 35.00 ELSE 0 END), 0) AS InversionAnual,
                   ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio AND ec.estado_entrega_id = 1 THEN ecd.cantidad ELSE 0 END), 0) AS EntregadosMes,
                   ISNULL(SUM(CASE WHEN YEAR(ec.fecha_entrega) = @anio AND ec.estado_entrega_id = 1 THEN ecd.cantidad ELSE 0 END), 0) AS EntregadosAnual,
-                  ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio AND ec.tipo_entrega_id = 1 THEN ecd.cantidad ELSE 0 END), 0) AS VentasMes,
-                  ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio AND ec.tipo_entrega_id = 2 THEN ecd.cantidad ELSE 0 END), 0) AS ObsequiosMes
+                  ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio AND ec.estado_entrega_id <> 3 AND ec.tipo_entrega_id = 1 THEN ecd.cantidad ELSE 0 END), 0) AS VentasMes,
+                  ISNULL(SUM(CASE WHEN MONTH(ec.fecha_entrega) = MONTH(GETDATE()) AND YEAR(ec.fecha_entrega) = @anio AND ec.estado_entrega_id <> 3 AND ec.tipo_entrega_id = 2 THEN ecd.cantidad ELSE 0 END), 0) AS ObsequiosMes
                FROM dbo.entrega_catalogo ec
-               INNER JOIN dbo.entrega_catalogo_detalle ecd ON ecd.entrega_catalogo_id = ec.entrega_catalogo_id
-               WHERE ec.estado = 'A'";
+               INNER JOIN dbo.entrega_catalogo_detalle ecd ON ecd.entrega_catalogo_id = ec.entrega_catalogo_id AND ecd.estado = 'A'
+               WHERE ec.estado = 'A' AND ec.estado_entrega_id <> 3";
             if (sedeId > 0)
             {
                cmd.CommandText += " AND ec.empresa_sede_id = @sedeId";
@@ -1188,7 +1703,25 @@ namespace ESD.ERP.Web.Infrastructure
             }
          }
 
-         // 7. Semáforo de Reposición de Inventario (44 Catálogos)
+         // 7. Semáforo de Reposición de Inventario (44 Catálogos) en Almacenes de Marketing (Central=5, Ilo=6)
+         int almMktCentralId = 5;
+         int almMktIloId = 6;
+         using (var cmdAlm = conn.CreateCommand())
+         {
+            cmdAlm.CommandText = @"
+               SELECT almacen_id, empresa_sede_id, UPPER(nombre) AS nombre
+               FROM dbo.almacen
+               WHERE estado = 'A' AND UPPER(nombre) LIKE '%MARKETING%'";
+            using var rAlm = cmdAlm.ExecuteReader();
+            while (rAlm.Read())
+            {
+               int aId = Convert.ToInt32(rAlm["almacen_id"]);
+               int sId = Convert.ToInt32(rAlm["empresa_sede_id"]);
+               if (sId == 1) almMktCentralId = aId;
+               else if (sId == 2) almMktIloId = aId;
+            }
+         }
+
          using (var cmd = conn.CreateCommand())
          {
             cmd.CommandText = @"
@@ -1196,13 +1729,25 @@ namespace ESD.ERP.Web.Infrastructure
                   p.producto_id,
                   p.producto as codigo,
                   p.descripcion,
-                  ISNULL(s_cen.cant_ant + s_cen.cant_ing - s_cen.cant_sal, 0) as stock_central,
-                  ISNULL(s_ilo.cant_ant + s_ilo.cant_ing - s_ilo.cant_sal, 0) as stock_ilo
+                  ISNULL(s_cen.stock, 0) as stock_central,
+                  ISNULL(s_ilo.stock, 0) as stock_ilo
                FROM dbo.producto p
-               LEFT JOIN dbo.mov_alm_saldo s_cen ON s_cen.producto_id = p.producto_id AND s_cen.almacen_id = 1
-               LEFT JOIN dbo.mov_alm_saldo s_ilo ON s_ilo.producto_id = p.producto_id AND s_ilo.almacen_id = 2
+               OUTER APPLY (
+                  SELECT TOP 1 (mas.cant_ant + mas.cant_ing - mas.cant_sal) AS stock
+                  FROM dbo.mov_alm_saldo mas
+                  WHERE mas.producto_id = p.producto_id AND mas.almacen_id = @almCen
+                  ORDER BY mas.periodo_emp_sede_id DESC, mas.mes_contable_id DESC
+               ) s_cen
+               OUTER APPLY (
+                  SELECT TOP 1 (mas.cant_ant + mas.cant_ing - mas.cant_sal) AS stock
+                  FROM dbo.mov_alm_saldo mas
+                  WHERE mas.producto_id = p.producto_id AND mas.almacen_id = @almIlo
+                  ORDER BY mas.periodo_emp_sede_id DESC, mas.mes_contable_id DESC
+               ) s_ilo
                WHERE p.familia_producto_id = 244 AND p.estado = 'A'
-               ORDER BY (ISNULL(s_cen.cant_ant + s_cen.cant_ing - s_cen.cant_sal, 0) + ISNULL(s_ilo.cant_ant + s_ilo.cant_ing - s_ilo.cant_sal, 0)) ASC, p.descripcion ASC";
+               ORDER BY (ISNULL(s_cen.stock, 0) + ISNULL(s_ilo.stock, 0)) ASC, p.descripcion ASC";
+            cmd.Parameters.AddWithValue("@almCen", almMktCentralId);
+            cmd.Parameters.AddWithValue("@almIlo", almMktIloId);
 
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -1271,13 +1816,18 @@ namespace ESD.ERP.Web.Infrastructure
                ecd.producto_id,
                p.descripcion as catalogo_nombre,
                ecd.cantidad as cantidad_solicitada,
-               ISNULL(s.cant_ant + s.cant_ing - s.cant_sal, 0) as stock_actual,
+               ISNULL(st.stock_actual, 0) as stock_actual,
                ec.observaciones
             FROM dbo.entrega_catalogo ec
-            INNER JOIN dbo.entrega_catalogo_detalle ecd ON ecd.entrega_catalogo_id = ec.entrega_catalogo_id
+            INNER JOIN dbo.entrega_catalogo_detalle ecd ON ecd.entrega_catalogo_id = ec.entrega_catalogo_id AND ecd.estado = 'A'
             INNER JOIN dbo.producto p ON p.producto_id = ecd.producto_id
-            LEFT JOIN dbo.mov_alm_saldo s ON s.producto_id = ecd.producto_id AND s.almacen_id = ec.almacen_id
-            LEFT JOIN dbo.entrega_catalogo_regla r ON r.tier_codigo = ec.tier_cliente
+            OUTER APPLY (
+               SELECT TOP 1 (s.cant_ant + s.cant_ing - s.cant_sal) AS stock_actual
+               FROM dbo.mov_alm_saldo s
+               WHERE s.producto_id = ecd.producto_id AND s.almacen_id = ec.almacen_id
+               ORDER BY s.periodo_emp_sede_id DESC, s.mes_contable_id DESC
+            ) st
+            LEFT JOIN dbo.entrega_catalogo_regla r ON r.tier_codigo = ec.tier_cliente AND r.estado = 'A'
             WHERE ec.estado = 'A' AND ec.estado_entrega_id = 2";
          if (sedeId.HasValue && sedeId.Value > 0)
          {
@@ -1325,48 +1875,53 @@ namespace ESD.ERP.Web.Infrastructure
 
          try
          {
-            int almacenId = 1;
+            string codigo = "";
+            string clienteNombre = "";
+            int empresaSedeId = 1;
+            int almacenId = 5;
+            DateTime fechaEntrega = DateTime.Today;
+
             using (var cmdChk = conn.CreateCommand())
             {
                cmdChk.Transaction = tx;
-               cmdChk.CommandText = "SELECT almacen_id, estado_entrega_id FROM dbo.entrega_catalogo WHERE entrega_catalogo_id = @id";
+               cmdChk.CommandText = "SELECT codigo, empresa_sede_id, almacen_id, cliente_nombre, estado_entrega_id, fecha_entrega FROM dbo.entrega_catalogo WHERE entrega_catalogo_id = @id";
                cmdChk.Parameters.AddWithValue("@id", entregaCatalogoId);
                using var r = cmdChk.ExecuteReader();
                if (!r.Read()) return (false, "Entrega no encontrada.");
                if (Convert.ToInt32(r["estado_entrega_id"]) != 2) return (false, "La entrega no se encuentra en estado Pendiente / En Espera.");
+               codigo = r["codigo"]?.ToString() ?? "";
+               empresaSedeId = Convert.ToInt32(r["empresa_sede_id"]);
                almacenId = Convert.ToInt32(r["almacen_id"]);
+               clienteNombre = r["cliente_nombre"]?.ToString() ?? "";
+               fechaEntrega = Convert.ToDateTime(r["fecha_entrega"]);
             }
 
-            // Descargar stock en Kardex para cada ítem
-            var items = new List<(int ProductoId, int Cantidad)>();
+            // Descargar stock en Kardex para cada ítem y preparar lista para movimiento oficial S09
+            var detalleList = new List<EntregaCatalogoDetalleItem>();
             using (var cmdIt = conn.CreateCommand())
             {
                cmdIt.Transaction = tx;
-               cmdIt.CommandText = "SELECT producto_id, cantidad FROM dbo.entrega_catalogo_detalle WHERE entrega_catalogo_id = @id";
+               cmdIt.CommandText = "SELECT producto_id, cantidad, precio_unitario FROM dbo.entrega_catalogo_detalle WHERE entrega_catalogo_id = @id AND estado = 'A'";
                cmdIt.Parameters.AddWithValue("@id", entregaCatalogoId);
                using var r = cmdIt.ExecuteReader();
-               while (r.Read()) items.Add((Convert.ToInt32(r["producto_id"]), Convert.ToInt32(r["cantidad"])));
+               while (r.Read())
+               {
+                  detalleList.Add(new EntregaCatalogoDetalleItem
+                  {
+                     ProductoId = Convert.ToInt32(r["producto_id"]),
+                     Cantidad = Convert.ToInt32(r["cantidad"]),
+                     PrecioUnitario = r["precio_unitario"] != DBNull.Value ? Convert.ToDecimal(r["precio_unitario"]) : 0m
+                  });
+               }
             }
 
-            foreach (var it in items)
+            foreach (var it in detalleList)
             {
-               var cmdStock = conn.CreateCommand();
-               cmdStock.Transaction = tx;
-               cmdStock.CommandText = @"
-                  UPDATE dbo.mov_alm_saldo
-                  SET cant_sal = ISNULL(cant_sal, 0) + @cant
-                  WHERE almacen_id = @almId AND producto_id = @prodId;
-
-                  IF @@ROWCOUNT = 0
-                  BEGIN
-                     INSERT INTO dbo.mov_alm_saldo (almacen_id, producto_id, cant_ant, cant_ing, cant_sal, costo_prom_mo, costo_prom_mn)
-                     VALUES (@almId, @prodId, 0, 0, @cant, 0, 0);
-                  END";
-               cmdStock.Parameters.AddWithValue("@cant", (decimal)it.Cantidad);
-               cmdStock.Parameters.AddWithValue("@almId", almacenId);
-               cmdStock.Parameters.AddWithValue("@prodId", it.ProductoId);
-               cmdStock.ExecuteNonQuery();
+               AjustarStockMovAlmSaldo(conn, tx, almacenId, it.ProductoId, DateTime.Today, it.Cantidad);
             }
+
+            // Generar movimiento oficial de almacén S09
+            GenerarMovimientoAlmacenS09(conn, tx, entregaCatalogoId, codigo, empresaSedeId, almacenId, DateTime.Today, clienteNombre, detalleList, usuarioId);
 
             // Actualizar estado a Entregado (1)
             using (var cmdUpd = conn.CreateCommand())
@@ -1384,7 +1939,7 @@ namespace ESD.ERP.Web.Infrastructure
             }
 
             tx.Commit();
-            return (true, "Entrega atendida exitosamente: Stock descargado de Almacén y marcado como Entregado.");
+            return (true, "Entrega atendida exitosamente: Stock descargado de Almacén, movimiento S09 generado y marcado como Entregado.");
          }
          catch (Exception ex)
          {
@@ -1421,12 +1976,14 @@ namespace ESD.ERP.Web.Infrastructure
                u.cantidad,
                CONVERT(VARCHAR(10), u.fecha_entrega, 103) as fecha_entrega,
                CONVERT(VARCHAR(10), u.fecha_renovacion, 103) as fecha_renovacion,
+               CONVERT(VARCHAR(10), u.fecha_entrega, 23) as fecha_entrega_iso,
+               CONVERT(VARCHAR(10), u.fecha_renovacion, 23) as fecha_renovacion_iso,
                u.estado_entrega_id,
                ISNULL(DATEDIFF(day, GETDATE(), u.fecha_renovacion), 999) as dias_para_renovacion,
                u.observaciones
             FROM dbo.entrega_uniforme_epp u
             LEFT JOIN dbo.empresa_sede s ON s.empresa_sede_id = u.empresa_sede_id
-            WHERE 1=1";
+            WHERE u.estado_entrega_id <> 3";
 
          if (sedeId.HasValue && sedeId.Value > 0)
          {
@@ -1446,14 +2003,14 @@ namespace ESD.ERP.Web.Infrastructure
             cmd.Parameters.AddWithValue("@filtro", $"%{filtro.Trim()}%");
          }
 
-         sql += " ORDER BY u.fecha_entrega DESC";
+         sql += " ORDER BY u.fecha_entrega DESC, u.entrega_uniforme_id DESC";
          cmd.CommandText = sql;
 
          using var r = cmd.ExecuteReader();
          while (r.Read())
          {
             int diasRenovacion = Convert.ToInt32(r["dias_para_renovacion"]);
-            bool requiereRenovacion = diasRenovacion <= 30; // Alerta si faltan 30 días o ya venció
+            bool requiereRenovacion = diasRenovacion <= 30;
 
             list.Add(new EntregaUniformeItem
             {
@@ -1471,6 +2028,8 @@ namespace ESD.ERP.Web.Infrastructure
                Cantidad = Convert.ToInt32(r["cantidad"]),
                FechaEntrega = r["fecha_entrega"].ToString(),
                FechaRenovacion = r["fecha_renovacion"] != DBNull.Value ? r["fecha_renovacion"].ToString() : "-",
+               FechaEntregaIso = r["fecha_entrega_iso"] != DBNull.Value ? r["fecha_entrega_iso"].ToString() : "",
+               FechaRenovacionIso = r["fecha_renovacion_iso"] != DBNull.Value ? r["fecha_renovacion_iso"].ToString() : "",
                EstadoEntregaId = Convert.ToInt32(r["estado_entrega_id"]),
                EstadoEntregaNombre = Convert.ToInt32(r["estado_entrega_id"]) == 1 ? "Entregado" : "Pendiente",
                EstadoBadge = Convert.ToInt32(r["estado_entrega_id"]) == 1 ? "badge-success" : "badge-warning",
@@ -1483,21 +2042,13 @@ namespace ESD.ERP.Web.Infrastructure
          return list;
       }
 
-      public static (bool Success, string Message, string Codigo) GuardarEntregaUniforme(string connStr, EntregaUniformeItem item, int usuarioId)
+      public static (bool Success, string Message, string Codigo) GuardarEntregaUniforme(string connStr, EntregaUniformeItem item, int usuarioId, int sedeDefecto = 1)
       {
          using var conn = new SqlConnection(connStr);
          conn.Open();
 
          try
          {
-            string codigo = item.Codigo;
-            if (string.IsNullOrWhiteSpace(codigo))
-            {
-               using var cmdCode = conn.CreateCommand();
-               cmdCode.CommandText = "SELECT 'UNI-2026-' + RIGHT('0000' + CAST(ISNULL(MAX(entrega_uniforme_id), 0) + 1 AS VARCHAR), 4) FROM dbo.entrega_uniforme_epp";
-               codigo = cmdCode.ExecuteScalar()?.ToString() ?? "UNI-2026-0001";
-            }
-
             DateTime fechaEntrega = DateTime.TryParse(item.FechaEntrega, out var fe) ? fe : DateTime.Today;
             DateTime? fechaRenovacion = null;
             if (!string.IsNullOrWhiteSpace(item.FechaRenovacion) && DateTime.TryParse(item.FechaRenovacion, out var fr))
@@ -1506,70 +2057,176 @@ namespace ESD.ERP.Web.Infrastructure
             }
             else
             {
-               // Por defecto 6 meses para uniformes / EPPs reglamentarios
                fechaRenovacion = fechaEntrega.AddMonths(6);
             }
 
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = @"
-               INSERT INTO dbo.entrega_uniforme_epp (
-                  codigo, empresa_sede_id, personal_id, colaborador_nombre, colaborador_doc, cargo,
-                  tipo_articulo, descripcion_articulo, talla, cantidad, fecha_entrega, fecha_renovacion,
-                  estado_entrega_id, observaciones, usuario_creacion_id, fecha_creacion
-               ) VALUES (
-                  @codigo, @sedeId, @personalId, @colaboradorNombre, @colaboradorDoc, @cargo,
-                  @tipoArticulo, @descArticulo, @talla, @cantidad, @fechaEntrega, @fechaRenovacion,
-                  1, @obs, @usr, GETDATE()
-               )";
+            if (item.EntregaUniformeId <= 0)
+            {
+               int anio = fechaEntrega.Year;
+               string codigo = item.Codigo;
+               if (string.IsNullOrWhiteSpace(codigo))
+               {
+                  using var cmdCode = conn.CreateCommand();
+                  cmdCode.CommandText = @"
+                     SELECT ISNULL(MAX(CAST(RIGHT(codigo, 4) AS INT)), 0) + 1
+                     FROM dbo.entrega_uniforme_epp WITH (TABLOCKX)
+                     WHERE codigo LIKE 'UNI-' + CAST(@anio AS VARCHAR) + '-%'";
+                  cmdCode.Parameters.AddWithValue("@anio", anio);
+                  int correl = Convert.ToInt32(cmdCode.ExecuteScalar());
+                  codigo = $"UNI-{anio}-{correl:D4}";
+               }
 
-            cmd.Parameters.AddWithValue("@codigo", codigo);
-            cmd.Parameters.AddWithValue("@sedeId", item.EmpresaSedeId > 0 ? item.EmpresaSedeId : 1);
-            cmd.Parameters.AddWithValue("@personalId", (object)item.PersonalId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@colaboradorNombre", item.ColaboradorNombre?.Trim() ?? "");
-            cmd.Parameters.AddWithValue("@colaboradorDoc", (object)item.ColaboradorDoc?.Trim() ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@cargo", (object)item.Cargo?.Trim() ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@tipoArticulo", item.TipoArticulo?.Trim() ?? "Uniforme");
-            cmd.Parameters.AddWithValue("@descArticulo", item.DescripcionArticulo?.Trim() ?? "");
-            cmd.Parameters.AddWithValue("@talla", item.Talla?.Trim() ?? "M");
-            cmd.Parameters.AddWithValue("@cantidad", item.Cantidad > 0 ? item.Cantidad : 1);
-            cmd.Parameters.AddWithValue("@fechaEntrega", fechaEntrega);
-            cmd.Parameters.AddWithValue("@fechaRenovacion", (object)fechaRenovacion ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@obs", (object)item.Observaciones?.Trim() ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@usr", usuarioId);
+               using var cmd = conn.CreateCommand();
+               cmd.CommandText = @"
+                  INSERT INTO dbo.entrega_uniforme_epp (
+                     codigo, empresa_sede_id, personal_id, colaborador_nombre, colaborador_doc, cargo,
+                     tipo_articulo, descripcion_articulo, talla, cantidad, fecha_entrega, fecha_renovacion,
+                     estado_entrega_id, observaciones, usuario_creacion_id, fecha_creacion
+                  ) VALUES (
+                     @codigo, @sedeId, @personalId, @colaboradorNombre, @colaboradorDoc, @cargo,
+                     @tipoArticulo, @descArticulo, @talla, @cantidad, @fechaEntrega, @fechaRenovacion,
+                     1, @obs, @usr, GETDATE()
+                  )";
 
-            cmd.ExecuteNonQuery();
+               cmd.Parameters.AddWithValue("@codigo", codigo);
+               cmd.Parameters.AddWithValue("@sedeId", item.EmpresaSedeId > 0 ? item.EmpresaSedeId : (sedeDefecto > 0 ? sedeDefecto : 1));
+               cmd.Parameters.AddWithValue("@personalId", (object)item.PersonalId ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@colaboradorNombre", item.ColaboradorNombre?.Trim() ?? "");
+               cmd.Parameters.AddWithValue("@colaboradorDoc", (object)item.ColaboradorDoc?.Trim() ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@cargo", (object)item.Cargo?.Trim() ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@tipoArticulo", item.TipoArticulo?.Trim() ?? "Uniforme");
+               cmd.Parameters.AddWithValue("@descArticulo", item.DescripcionArticulo?.Trim() ?? "");
+               cmd.Parameters.AddWithValue("@talla", item.Talla?.Trim() ?? "M");
+               cmd.Parameters.AddWithValue("@cantidad", item.Cantidad > 0 ? item.Cantidad : 1);
+               cmd.Parameters.AddWithValue("@fechaEntrega", fechaEntrega);
+               cmd.Parameters.AddWithValue("@fechaRenovacion", (object)fechaRenovacion ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@obs", (object)item.Observaciones?.Trim() ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@usr", usuarioId);
 
-            return (true, "Entrega de uniforme/EPP registrada correctamente.", codigo);
+               cmd.ExecuteNonQuery();
+               return (true, $"Entrega de uniforme/EPP registrada correctamente ({codigo}).", codigo);
+            }
+            else
+            {
+               using var cmd = conn.CreateCommand();
+               cmd.CommandText = @"
+                  UPDATE dbo.entrega_uniforme_epp
+                  SET personal_id = @personalId,
+                      colaborador_nombre = @colaboradorNombre,
+                      colaborador_doc = @colaboradorDoc,
+                      cargo = @cargo,
+                      tipo_articulo = @tipoArticulo,
+                      descripcion_articulo = @descArticulo,
+                      talla = @talla,
+                      cantidad = @cantidad,
+                      fecha_entrega = @fechaEntrega,
+                      fecha_renovacion = @fechaRenovacion,
+                      observaciones = @obs,
+                      usuario_modifica_id = @usr,
+                      fecha_modifica = GETDATE()
+                  WHERE entrega_uniforme_id = @id";
+
+               cmd.Parameters.AddWithValue("@id", item.EntregaUniformeId);
+               cmd.Parameters.AddWithValue("@personalId", (object)item.PersonalId ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@colaboradorNombre", item.ColaboradorNombre?.Trim() ?? "");
+               cmd.Parameters.AddWithValue("@colaboradorDoc", (object)item.ColaboradorDoc?.Trim() ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@cargo", (object)item.Cargo?.Trim() ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@tipoArticulo", item.TipoArticulo?.Trim() ?? "Uniforme");
+               cmd.Parameters.AddWithValue("@descArticulo", item.DescripcionArticulo?.Trim() ?? "");
+               cmd.Parameters.AddWithValue("@talla", item.Talla?.Trim() ?? "M");
+               cmd.Parameters.AddWithValue("@cantidad", item.Cantidad > 0 ? item.Cantidad : 1);
+               cmd.Parameters.AddWithValue("@fechaEntrega", fechaEntrega);
+               cmd.Parameters.AddWithValue("@fechaRenovacion", (object)fechaRenovacion ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@obs", (object)item.Observaciones?.Trim() ?? DBNull.Value);
+               cmd.Parameters.AddWithValue("@usr", usuarioId);
+
+               cmd.ExecuteNonQuery();
+               return (true, "Registro de uniforme/EPP actualizado correctamente.", item.Codigo);
+            }
          }
          catch (Exception ex)
          {
-            return (false, "Error al registrar entrega de uniforme/EPP: " + ex.Message, null);
+            return (false, "Error al guardar entrega de uniforme/EPP: " + ex.Message, null);
+         }
+      }
+
+      public static (bool Success, string Message) EliminarEntregaUniforme(string connStr, int entregaUniformeId, int usuarioId)
+      {
+         if (entregaUniformeId <= 0) return (false, "ID de registro inválido.");
+         using var conn = new SqlConnection(connStr);
+         conn.Open();
+         try
+         {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+               UPDATE dbo.entrega_uniforme_epp
+               SET estado_entrega_id = 3,
+                   usuario_modifica_id = @usr,
+                   fecha_modifica = GETDATE()
+               WHERE entrega_uniforme_id = @id";
+            cmd.Parameters.AddWithValue("@id", entregaUniformeId);
+            cmd.Parameters.AddWithValue("@usr", usuarioId);
+            cmd.ExecuteNonQuery();
+            return (true, "Registro de uniforme/EPP anulado correctamente.");
+         }
+         catch (Exception ex)
+         {
+            return (false, "Error al anular registro de uniforme/EPP: " + ex.Message);
          }
       }
 
       public static List<object> BuscarColaboradores(string connStr, string term)
       {
          var list = new List<object>();
+         string q = (term ?? "").Trim();
 
          using var conn = new SqlConnection(connStr);
          conn.Open();
 
          using var cmd = conn.CreateCommand();
-         cmd.CommandText = @"
-            SELECT TOP 15
-               per.personal_id,
-               p.razon_social,
-               ISNULL(p.numero_documento, '') as num_doc,
-               ISNULL(per.num_fotocheck, '') as fotocheck
-            FROM dbo.personal per
-            INNER JOIN dbo.proveedor p ON p.proveedor_id = per.proveedor_id
-            WHERE per.estado = 'A' AND (
-               p.razon_social LIKE @term OR 
-               p.numero_documento LIKE @term OR 
-               per.num_fotocheck LIKE @term
-            )
-            ORDER BY p.razon_social ASC";
-         cmd.Parameters.AddWithValue("@term", $"%{term.Trim()}%");
+         if (string.IsNullOrEmpty(q))
+         {
+            cmd.CommandText = @"
+               SELECT TOP 25
+                  per.personal_id,
+                  p.razon_social,
+                  ISNULL(p.num_doc_iden, '') as num_doc,
+                  ISNULL(per.num_fotocheck, '') as fotocheck,
+                  ISNULL(cp.nombre, '') as cargo_nombre
+               FROM dbo.personal per
+               INNER JOIN dbo.proveedor p ON p.proveedor_id = per.proveedor_id
+               LEFT JOIN dbo.cargo_perso cp ON cp.cargo_perso_id = per.cargo_perso_id
+               WHERE per.estado = 'A'
+               ORDER BY p.razon_social ASC";
+         }
+         else
+         {
+            cmd.CommandText = @"
+               SELECT TOP 25
+                  per.personal_id,
+                  p.razon_social,
+                  ISNULL(p.num_doc_iden, '') as num_doc,
+                  ISNULL(per.num_fotocheck, '') as fotocheck,
+                  ISNULL(cp.nombre, '') as cargo_nombre
+               FROM dbo.personal per
+               INNER JOIN dbo.proveedor p ON p.proveedor_id = per.proveedor_id
+               LEFT JOIN dbo.cargo_perso cp ON cp.cargo_perso_id = per.cargo_perso_id
+               WHERE per.estado = 'A' AND (
+                  p.razon_social LIKE @term OR
+                  p.num_doc_iden LIKE @term OR
+                  per.num_fotocheck LIKE @term OR
+                  cp.nombre LIKE @term
+               )
+               ORDER BY
+                  CASE WHEN p.num_doc_iden = @exact THEN 0
+                       WHEN p.razon_social LIKE @prefix THEN 1
+                       WHEN p.num_doc_iden LIKE @prefix THEN 2
+                       ELSE 3 END,
+                  p.razon_social ASC";
+            cmd.Parameters.AddWithValue("@exact", q);
+            cmd.Parameters.AddWithValue("@prefix", $"{q}%");
+            cmd.Parameters.AddWithValue("@term", $"%{q}%");
+         }
 
          using var r = cmd.ExecuteReader();
          while (r.Read())
@@ -1577,9 +2234,10 @@ namespace ESD.ERP.Web.Infrastructure
             list.Add(new
             {
                id = Convert.ToInt32(r["personal_id"]),
-               nombre = r["razon_social"].ToString(),
-               doc = r["num_doc"].ToString(),
-               fotocheck = r["fotocheck"].ToString()
+               nombre = r["razon_social"].ToString().Trim(),
+               doc = r["num_doc"].ToString().Trim(),
+               fotocheck = r["fotocheck"].ToString().Trim(),
+               cargo = r["cargo_nombre"].ToString().Trim()
             });
          }
 

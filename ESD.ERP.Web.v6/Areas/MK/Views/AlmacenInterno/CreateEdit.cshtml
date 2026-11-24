@@ -291,8 +291,11 @@
       $('#productoListPopup').setDialog({
          onShow: function () {
             $(this).getView({
-               urlAction: '@Url.Action("ListPopup", "Producto", new { Area = "MG" })',
-               viewModel: [{ name: "ProductoDTO.FamiliaProductoDTO.ClaseProductoDTO.GrupoProductoDTO.TipoProductoDTO.Codigo", value: '@TipoProductoConstante.PRODUCTO' }],
+               urlAction: '@Url.Action("ProductoListPopup", "AlmacenInterno", new { Area = "MK" })',
+               viewModel: [
+                  { name: "almacenId", value: $('#AlmacenId').val() || 0, type: 'int' },
+                  { name: "soloConStock", value: false, type: 'bool' }
+               ],
                container: 'productoListPopupContent',
                showLoading: false, hideLoading: false
             });
@@ -303,10 +306,10 @@
       $('#saldoListPopup').setDialog({
          onShow: function () {
             $(this).getView({
-               urlAction: '@Url.Action("ListPopup", "MovAlmacenSaldo", new { Area = "IV" })',
+               urlAction: '@Url.Action("ProductoListPopup", "AlmacenInterno", new { Area = "MK" })',
                viewModel: [
-                  { name: "MovimientoAlmacenSaldoDTO.AlmacenId", value: $('#AlmacenId').val(), type: 'int' },
-                  { name: "MovimientoAlmacenSaldoDTO.MesContableId", value: $('#MesContableId').val(), type: 'int' }
+                  { name: "almacenId", value: $('#AlmacenId').val() || 0, type: 'int' },
+                  { name: "soloConStock", value: true, type: 'bool' }
                ],
                container: 'saldoListPopupContent',
                showLoading: false, hideLoading: false

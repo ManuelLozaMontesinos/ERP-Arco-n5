@@ -1,4 +1,4 @@
-﻿using ESD.Core.Web;
+using ESD.Core.Web;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System;
 using System.Collections.Generic;
@@ -22,11 +22,14 @@ namespace ESD.ERP.Web.Areas.MK.Models
          Dashboard = new DashboardGerencialDTO();
          ClientesEnEsperaList = new List<ClienteEnEsperaDTO>();
          UniformesList = new List<EntregaUniformeItem>();
+         CatalogosDisponiblesList = new List<CatalogoDisponibleDTO>();
       }
 
       // Identificadores de cabecera
       public int EntregaCatalogoId { get; set; }
       public string Codigo { get; set; }
+      public int? MovAlmacenId { get; set; }
+      public string MovAlmacenCodigo { get; set; }
       public int EmpresaSedeId { get; set; }
       public int AlmacenId { get; set; }
       public int TipoEntregaId { get; set; }
@@ -88,6 +91,15 @@ namespace ESD.ERP.Web.Areas.MK.Models
       public List<SelectListItem> EstadosEntregaList { get; set; }
       public List<SelectListItem> VendedoresList { get; set; }
       public List<SelectListItem> CatalogosList { get; set; }
+      public List<CatalogoDisponibleDTO> CatalogosDisponiblesList { get; set; }
+   }
+
+   public class CatalogoDisponibleDTO
+   {
+      public int ProductoId { get; set; }
+      public string Codigo { get; set; }
+      public string Descripcion { get; set; }
+      public decimal StockDisponible { get; set; }
    }
 
    public class EntregaCatalogoDetalleItem
@@ -106,6 +118,8 @@ namespace ESD.ERP.Web.Areas.MK.Models
    {
       public int EntregaCatalogoId { get; set; }
       public string Codigo { get; set; }
+      public int? MovAlmacenId { get; set; }
+      public string MovAlmacenCodigo { get; set; }
       public string Fecha { get; set; }
       public string SedeNombre { get; set; }
       public string AlmacenNombre { get; set; }
@@ -170,6 +184,8 @@ namespace ESD.ERP.Web.Areas.MK.Models
    {
       public int EntregaCatalogoId { get; set; }
       public string Codigo { get; set; }
+      public int? MovAlmacenId { get; set; }
+      public string MovAlmacenCodigo { get; set; }
       public string FechaSolicitud { get; set; }
       public int DiasEnEspera { get; set; }
       public string ClienteNombre { get; set; }
@@ -236,6 +252,8 @@ namespace ESD.ERP.Web.Areas.MK.Models
    {
       public int EntregaUniformeId { get; set; }
       public string Codigo { get; set; }
+      public int? MovAlmacenId { get; set; }
+      public string MovAlmacenCodigo { get; set; }
       public int EmpresaSedeId { get; set; }
       public string SedeNombre { get; set; }
       public int? PersonalId { get; set; }
@@ -248,6 +266,8 @@ namespace ESD.ERP.Web.Areas.MK.Models
       public int Cantidad { get; set; }
       public string FechaEntrega { get; set; }
       public string FechaRenovacion { get; set; }
+      public string FechaEntregaIso { get; set; }
+      public string FechaRenovacionIso { get; set; }
       public int EstadoEntregaId { get; set; }
       public string EstadoEntregaNombre { get; set; }
       public string EstadoBadge { get; set; }

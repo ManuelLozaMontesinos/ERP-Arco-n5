@@ -74,7 +74,15 @@ try {
 }
 
 # 3. Ejecutar Migración Consolidada
-$scriptPath = "Migracion_Consolidada_Produccion_20261117.sql"
+$candidates = @(
+    (Join-Path $PSScriptRoot "..\Migraciones_SQL\Pase_Maestro_Produccion_Consolidado.sql"),
+    (Join-Path $PSScriptRoot "Pase_Maestro_Produccion_Consolidado.sql"),
+    "Pase_Maestro_Produccion_Consolidado.sql"
+)
+$scriptPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $scriptPath) {
+    $scriptPath = Join-Path $PSScriptRoot "..\Migraciones_SQL\Pase_Maestro_Produccion_Consolidado.sql"
+}
 Write-Host ""
 Write-Host "[2/3] Ejecutando Script de Migración Consolidada..." -ForegroundColor Cyan
 Write-Host "  Archivo SQL: $scriptPath" -ForegroundColor Gray

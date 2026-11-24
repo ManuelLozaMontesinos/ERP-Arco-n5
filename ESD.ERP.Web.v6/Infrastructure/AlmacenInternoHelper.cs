@@ -48,7 +48,7 @@ namespace ESD.ERP.Web.Infrastructure
       /// Si <paramref name="empresaSedeId"/> es mayor a 0 filtra por sede; si es null o 0 lista todas las sedes de la empresa.
       /// </summary>
       public static List<AlmacenInternoItem> ObtenerAlmacenesInternosAutorizados(
-         string connStr, int empresaId, int? empresaSedeId, int usuarioId, bool esAdmin)
+         string connStr, int empresaId, int? empresaSedeId, int usuarioId, bool esAdmin, bool soloMarketing = true)
       {
          var list = new List<AlmacenInternoItem>();
          using var conn = new SqlConnection(connStr);
@@ -62,6 +62,7 @@ namespace ESD.ERP.Web.Infrastructure
               AND a.es_venta = 'I'
               AND es.empresa_id = @empresaId
               AND (@empresaSedeId IS NULL OR @empresaSedeId = 0 OR a.empresa_sede_id = @empresaSedeId)
+              AND (@soloMarketing = 0 OR (a.nombre LIKE '%MARKET%' OR a.abrev LIKE '%MK%'))
               AND (
                     @esAdmin = 1
                     OR EXISTS (
@@ -74,6 +75,7 @@ namespace ESD.ERP.Web.Infrastructure
             ORDER BY es.empresa_sede_id ASC, a.nombre ASC";
          cmd.Parameters.AddWithValue("@empresaId", empresaId);
          cmd.Parameters.AddWithValue("@empresaSedeId", empresaSedeId ?? 0);
+         cmd.Parameters.AddWithValue("@soloMarketing", soloMarketing ? 1 : 0);
          cmd.Parameters.AddWithValue("@esAdmin", esAdmin ? 1 : 0);
          cmd.Parameters.AddWithValue("@usuarioId", usuarioId);
 
@@ -614,7 +616,9 @@ namespace ESD.ERP.Web.Infrastructure
             LEFT JOIN dbo.clase_producto cp ON fp.clase_producto_id = cp.clase_producto_id
             WHERE a.estado = 'A'
               AND a.es_venta = 'I'
+              AND (a.nombre LIKE '%MARKET%' OR a.abrev LIKE '%MK%')
               AND p.estado = 'A'
+              AND (cp.clase_producto_id = 80 OR cp.nombre LIKE '%MARKET%' OR fp.clase_producto_id = 80 OR p.producto LIKE 'INTMKT%')
               AND es.empresa_id = @empresaId
               AND (@empresaSedeId IS NULL OR @empresaSedeId = 0 OR a.empresa_sede_id = @empresaSedeId)
               AND (@periodoEmpSedeId = 0 OR pes.periodo_id = (SELECT TOP 1 periodo_id FROM dbo.periodo_emp_sede WHERE periodo_emp_sede_id = @periodoEmpSedeId))
@@ -787,6 +791,8 @@ namespace ESD.ERP.Web.Infrastructure
             WHERE ma.estado = 'A'
               AND a.estado = 'A'
               AND a.es_venta = 'I'
+              AND (a.nombre LIKE '%MARKET%' OR a.abrev LIKE '%MK%')
+              AND (cp.clase_producto_id = 80 OR cp.nombre LIKE '%MARKET%' OR fp.clase_producto_id = 80 OR p.producto LIKE 'INTMKT%')
               AND es.empresa_id = @empresaId
               AND (@empresaSedeId IS NULL OR @empresaSedeId = 0 OR a.empresa_sede_id = @empresaSedeId)
               AND ma.fecha >= @fechaDesde AND ma.fecha < DATEADD(DAY, 1, @fechaHasta)
@@ -995,8 +1001,9 @@ namespace ESD.ERP.Web.Infrastructure
 
       /// <summary>
       /// Lista las categorías/clases activas bajo el grupo PRODUCTOS INTERNOS (grupo_producto_id = 11).
+      /// Por defecto filtra exclusivamente la clase MARKETING (clase_producto_id = 80).
       /// </summary>
-      public static List<(int ClaseProductoId, string Codigo, string Nombre)> ObtenerClasesInternas(string connStr)
+      public static List<(int ClaseProductoId, string Codigo, string Nombre)> ObtenerClasesInternas(string connStr, bool soloMarketing = true)
       {
          var list = new List<(int, string, string)>();
          using var conn = new SqlConnection(connStr);
@@ -1005,8 +1012,11 @@ namespace ESD.ERP.Web.Infrastructure
          cmd.CommandText = @"
             SELECT clase_producto_id, clase_producto, nombre
             FROM dbo.clase_producto
-            WHERE grupo_producto_id = 11 AND estado = 'A'
+            WHERE grupo_producto_id = 11 
+              AND estado = 'A'
+              AND (@soloMarketing = 0 OR clase_producto_id = 80 OR nombre LIKE '%MARKET%')
             ORDER BY clase_producto_id ASC";
+         cmd.Parameters.AddWithValue("@soloMarketing", soloMarketing ? 1 : 0);
          using var r = cmd.ExecuteReader();
          while (r.Read())
          {

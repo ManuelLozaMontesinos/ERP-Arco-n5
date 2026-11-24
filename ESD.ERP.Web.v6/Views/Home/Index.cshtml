@@ -2685,6 +2685,29 @@
                         </div>
                     </label>
                     }
+
+                    <!-- 13. Asistente IA BOWIE -->
+                    @if (esAdmin || (permisosDashboardRol.ContainsKey("bowie-ai") && permisosDashboardRol["bowie-ai"]))
+                    {
+                    <label class="dashboard-area-card d-flex align-items-center justify-content-between p-3 m-0 rounded bg-white border shadow-sm" for="chk-area-bowie-ai" style="cursor: pointer; transition: all 0.2s ease; border-left: 4px solid #f59e0b !important;">
+                        <div class="d-flex align-items-center mr-3">
+                            <div class="icon-box-area mr-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; border-radius: 8px; background-color: rgba(245, 158, 11, 0.12); color: #f59e0b; flex-shrink: 0;">
+                                <i class="fas fa-robot fa-lg"></i>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <div class="font-weight-600 text-dark mb-0" style="font-size: 0.95rem;">Asistente Inteligente BOWIE</div>
+                                    <span class="badge badge-warning text-dark ml-2 font-weight-bold" style="font-size: 0.68rem;">Gemini IA</span>
+                                </div>
+                                <small class="text-muted">Mostrar u ocultar el bot&oacute;n flotante de chat del asistente en pantalla</small>
+                            </div>
+                        </div>
+                        <div class="custom-control custom-switch custom-switch-md" style="flex-shrink: 0;">
+                            <input type="checkbox" class="custom-control-input chk-dashboard-area" id="chk-area-bowie-ai" data-area="bowie-ai" checked>
+                            <label class="custom-control-label" for="chk-area-bowie-ai"></label>
+                        </div>
+                    </label>
+                    }
                 </div>
             </div>
             <div class="modal-footer bg-light py-2 px-4 border-top d-flex justify-content-between align-items-center">
@@ -2836,7 +2859,7 @@
 
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="text-xs text-uppercase font-weight-bold text-muted" style="letter-spacing: 0.05em;">
-                        &Aacute;reas Visibles para este Rol (<span id="modal-rol-conteo-areas-activas" class="text-primary font-weight-bold">12</span> de 12)
+                        &Aacute;reas Visibles para este Rol (<span id="modal-rol-conteo-areas-activas" class="text-primary font-weight-bold">14</span> de <span id="modal-rol-conteo-areas-totales">14</span>)
                     </span>
                     <div class="btn-group btn-group-sm">
                         <button type="button" class="btn btn-outline-primary btn-xs font-weight-600 px-2" id="btn-modal-rol-marcar-todos">Marcar Todos</button>
@@ -3197,6 +3220,28 @@
                             <div class="custom-control custom-switch custom-switch-lg m-0" style="flex-shrink: 0;">
                                 <input type="checkbox" class="custom-control-input chk-dashboard-rol-area" id="chk-rol-area-agenda-calendario" data-area="agenda-calendario" checked>
                                 <label class="custom-control-label" for="chk-rol-area-agenda-calendario"></label>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- 13. Asistente IA BOWIE -->
+                    <div class="col-12 mb-3">
+                        <label class="dashboard-area-card d-flex align-items-center justify-content-between p-3 m-0 rounded bg-white border shadow-sm" for="chk-rol-area-bowie-ai" style="cursor: pointer; transition: all 0.2s ease; border-left: 4px solid #f59e0b !important;">
+                            <div class="d-flex align-items-center mr-3">
+                                <div class="area-icon-box mr-3 d-flex align-items-center justify-content-center rounded" style="width: 38px; height: 38px; background-color: rgba(245, 158, 11, 0.12); color: #f59e0b; flex-shrink: 0;">
+                                    <i class="fas fa-robot"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center">
+                                        <span class="d-block font-weight-600 text-dark" style="font-size: 0.95rem;">Asistente IA BOWIE (Gemini 3.5)</span>
+                                        <span class="badge badge-warning text-dark ml-2 font-weight-bold" style="font-size: 0.68rem;">ADMINS</span>
+                                    </div>
+                                    <small class="text-muted">Habilitar el asistente inteligente interactivo, consultas operativas, an&aacute;lisis de documentos y generaci&oacute;n de reportes para este rol</small>
+                                </div>
+                            </div>
+                            <div class="custom-control custom-switch custom-switch-lg m-0" style="flex-shrink: 0;">
+                                <input type="checkbox" class="custom-control-input chk-dashboard-rol-area" id="chk-rol-area-bowie-ai" data-area="bowie-ai" checked>
+                                <label class="custom-control-label" for="chk-rol-area-bowie-ai"></label>
                             </div>
                         </label>
                     </div>
@@ -4508,7 +4553,8 @@
             'top-pedidos': { selector: '#area-top-pedidos', visible: true },
             'clientes-inactivos': { selector: '#area-clientes-inactivos', visible: true },
             'stock-insumos': { selector: '#row-stock-insumos', visible: true },
-            'top-menor-stock': { selector: '#row-top-menor-stock', visible: true }
+            'top-menor-stock': { selector: '#row-top-menor-stock', visible: true },
+            'bowie-ai': { selector: '#arco-copilot-btn', visible: true }
         };
 
         // Configuracion de los 9 controles de tarjetas individuales de KPIs
@@ -4549,7 +4595,8 @@
             'top-pedidos': true,
             'clientes-inactivos': true,
             'stock-insumos': true,
-            'top-menor-stock': true
+            'top-menor-stock': true,
+            'bowie-ai': true
         };
 
         var nonAdminDefaultPreset = {
@@ -4574,7 +4621,8 @@
             'top-pedidos': false,
             'clientes-inactivos': false,
             'stock-insumos': false,
-            'top-menor-stock': false
+            'top-menor-stock': false,
+            'bowie-ai': false
         };
 
         var defaultRolePresets = {
@@ -5122,7 +5170,7 @@
             $('.chk-rol-sub-kpi').prop('checked', true);
             $('#rol-sub-kpis-container').slideDown(250);
             guardarConfiguracionRolActualEnModal();
-            $('#modal-rol-conteo-areas-activas').text(12);
+            $('#modal-rol-conteo-areas-activas').text($('.chk-dashboard-rol-area').length);
         });
 
         $('#btn-modal-rol-desmarcar-todos').on('click', function () {

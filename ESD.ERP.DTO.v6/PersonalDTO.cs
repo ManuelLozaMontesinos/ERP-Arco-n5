@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ESD.Core.Service.DTO;
 
 namespace ESD.ERP.DTO
@@ -36,6 +36,7 @@ namespace ESD.ERP.DTO
 		public int RegimenLaboralId { get; set; }
 		public int? SituacionEducativaId { get; set; }
 		public int CargoPersonalId { get; set; }
+		public int? AreaId { get; set; }
 		public int OcupacionId { get; set; }
 		public int RegimenSaludId { get; set; }
 		public int? EPSId { get; set; }
@@ -86,6 +87,7 @@ namespace ESD.ERP.DTO
 		public RegimenLaboralDTO RegimenLaboralDTO { get; set; }
 		public SituacionEducativaDTO SituacionEducativaDTO { get; set; }
 		public CargoPersonalDTO CargoPersonalDTO { get; set; }
+		public AreaDTO AreaDTO { get; set; }
 		public OcupacionDTO OcupacionDTO { get; set; }
 		public RegimenSaludDTO RegimenSaludDTO { get; set; }
 		public RegimenPensionarioDTO RegimenPensionarioDTO { get; set; }

@@ -1,0 +1,1411 @@
+@model ESD.ERP.Web.Areas.MK.Models.LeadViewModel
+@{
+    ViewBag.Title = "Gestión de Leads & Prospectos Comerciales";
+}
+
+<style>
+    .tabla-scroll-fijo {
+        max-height: 560px;
+        overflow-y: auto;
+        overflow-x: auto;
+        position: relative;
+        background-color: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px 4px 0 0;
+    }
+    .tabla-scroll-fijo table {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100%;
+        margin-bottom: 0;
+    }
+    .tabla-scroll-fijo thead th {
+        position: sticky !important;
+        top: 0 !important;
+        background-color: #f1f4f9 !important;
+        color: #334155 !important;
+        font-weight: 700 !important;
+        font-size: 0.8rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-top: none !important;
+        border-bottom: 2px solid #94a3b8 !important;
+        border-right: 1px solid #cbd5e1 !important;
+        border-left: none !important;
+        box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.15) !important;
+        z-index: 20 !important;
+        white-space: nowrap !important;
+        user-select: none;
+        padding: 9px 12px !important;
+        position: relative;
+    }
+    .tabla-scroll-fijo thead th.th-sortable {
+        cursor: pointer;
+    }
+    .tabla-scroll-fijo thead th.th-sortable:hover {
+        background-color: #e2e8f0 !important;
+    }
+    .tabla-scroll-fijo thead th .sort-icon {
+        font-size: 0.75rem;
+        margin-left: 6px;
+        opacity: 0.45;
+    }
+    .tabla-scroll-fijo thead th.th-sort-asc .sort-icon {
+        opacity: 1;
+        color: #007bff;
+    }
+    .tabla-scroll-fijo thead th.th-sort-desc .sort-icon {
+        opacity: 1;
+        color: #007bff;
+    }
+    .col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 6px;
+        cursor: col-resize;
+        user-select: none;
+        height: 100%;
+        z-index: 30;
+    }
+    .col-resizer:hover, .col-resizer.resizing {
+        background-color: #007bff;
+        opacity: 0.85;
+    }
+    .tabla-scroll-fijo tbody td {
+        border-right: 1px solid #f1f5f9 !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        white-space: nowrap;
+        vertical-align: middle !important;
+        padding: 7px 10px !important;
+        background-color: #fff;
+    }
+    .tabla-scroll-fijo tbody tr:nth-of-type(odd) td {
+        background-color: #fbfcfd;
+    }
+    .tabla-scroll-fijo tbody tr:hover td {
+        background-color: #f0f7ff !important;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 4px;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover {
+        background-color: #94a3b8;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-track {
+        background: #f8fafc;
+    }
+
+    /* ==========================================================
+       MODO OSCURO - GESTIÓN DE LEADS & PROSPECTOS
+       ========================================================== */
+    body.dark-mode .tabla-scroll-fijo,
+    html.dark-mode .tabla-scroll-fijo {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo thead th,
+    html.dark-mode .tabla-scroll-fijo thead th {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-bottom: 2px solid #475569 !important;
+        border-right: 1px solid #334155 !important;
+        box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.45) !important;
+    }
+    body.dark-mode .tabla-scroll-fijo thead th.th-sortable:hover,
+    html.dark-mode .tabla-scroll-fijo thead th.th-sortable:hover {
+        background-color: #334155 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td,
+    html.dark-mode .tabla-scroll-fijo tbody td {
+        background-color: #1e293b !important;
+        border-right: 1px solid #334155 !important;
+        border-bottom: 1px solid #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody tr:nth-of-type(odd) td,
+    html.dark-mode .tabla-scroll-fijo tbody tr:nth-of-type(odd) td {
+        background-color: #141e30 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody tr:hover td,
+    html.dark-mode .tabla-scroll-fijo tbody tr:hover td {
+        background-color: #273549 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td .text-dark,
+    body.dark-mode .text-dark,
+    html.dark-mode .tabla-scroll-fijo tbody td .text-dark,
+    html.dark-mode .text-dark {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td .text-muted,
+    body.dark-mode .tabla-scroll-fijo tbody td small.text-muted,
+    html.dark-mode .tabla-scroll-fijo tbody td .text-muted,
+    html.dark-mode .tabla-scroll-fijo tbody td small.text-muted {
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .card,
+    html.dark-mode .card {
+        background-color: #1e293b;
+        border-color: #334155;
+    }
+    body.dark-mode .card-header.bg-white,
+    body.dark-mode .card-footer.bg-white,
+    html.dark-mode .card-header.bg-white,
+    html.dark-mode .card-footer.bg-white {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .card-header span.text-secondary,
+    html.dark-mode .card-header span.text-secondary {
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .text-gray-800,
+    html.dark-mode .text-gray-800 {
+        color: #f8fafc !important;
+    }
+    body.dark-mode .badge-light,
+    html.dark-mode .badge-light {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .form-control,
+    html.dark-mode .form-control {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .input-group-text,
+    html.dark-mode .input-group-text {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .modal-content,
+    html.dark-mode .modal-content {
+        background-color: #1e293b !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .modal-footer,
+    html.dark-mode .modal-footer {
+        background-color: #1e293b !important;
+        border-top-color: #334155 !important;
+    }
+    body.dark-mode .page-link,
+    html.dark-mode .page-link {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #cbd5e1;
+    }
+    body.dark-mode .page-item.active .page-link,
+    html.dark-mode .page-item.active .page-link {
+        background-color: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+    body.dark-mode .page-item.disabled .page-link,
+    html.dark-mode .page-item.disabled .page-link {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #64748b;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb {
+        background-color: #475569;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover {
+        background-color: #64748b;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-track,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-track {
+        background: #0f172a;
+    }
+</style>
+
+<div class="content-header p-2">
+    <div class="container-fluid">
+        <div class="row align-items-center mb-2">
+            <div class="col-sm-6">
+                <h4 class="m-0 text-dark font-weight-bold">
+                    <i class="fas fa-bullseye text-primary mr-2"></i>Gestión de Leads & Prospectos Comerciales
+                </h4>
+                <small class="text-muted">Captación omnicanal, enriquecimiento con SUNAT, prevención anti-duplicados y seguimiento comercial.</small>
+            </div>
+            <div class="col-sm-6 text-right">
+                <button type="button" class="btn btn-outline-primary font-weight-bold mr-2" onclick="if(window.updateNavbarBreadcrumb) { window.updateNavbarBreadcrumb(['Marketing', 'Dashboard Marketing']); } $(this).getView({ urlAction: '@Url.Action("Index", "DashboardMarketing", new { Area = "MK" })' });">
+                    <i class="fas fa-chart-pie mr-1"></i> Dashboard Marketing
+                </button>
+                <button type="button" class="btn btn-outline-success mr-2" onclick="abrirModalImportarExcel()">
+                    <i class="fas fa-file-excel mr-1"></i> Importación Masiva Excel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="abrirModalNuevoLead()">
+                    <i class="fas fa-user-plus mr-1"></i> Nuevo Lead
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <!-- Tarjetas de Métricas (KPIs) -->
+        <div class="row">
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-primary h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Prospectos</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-800">@Model.Metricas.TotalLeads</div>
+                        <small class="text-muted">Base general activa</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-info h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Nuevos por Contactar</div>
+                        <div class="h4 mb-0 font-weight-bold text-info">@Model.Metricas.TotalNuevos</div>
+                        <small class="text-muted">Ingresos recientes</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-warning h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Calificados</div>
+                        <div class="h4 mb-0 font-weight-bold text-warning">@Model.Metricas.TotalCalificados</div>
+                        <small class="text-muted">Interés validado</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-secondary h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">En Cotización</div>
+                        <div class="h4 mb-0 font-weight-bold text-secondary">@Model.Metricas.TotalCotizando</div>
+                        <small class="text-muted">Propuesta enviada</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-success h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Convertidos a Cliente</div>
+                        <div class="h4 mb-0 font-weight-bold text-success">@Model.Metricas.TotalConvertidos</div>
+                        <small class="text-success font-weight-bold"><i class="fas fa-percentage mr-1"></i>@Model.Metricas.TasaConversionPorcentaje% conversión</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-dark h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Facturación Atribuida</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">S/ @Model.Metricas.MontoTotalFacturado.ToString("N2")</div>
+                        <small class="text-muted">Impacto comercial ERP</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtros de Bandeja -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-body p-3">
+                <form id="formFiltroLeads" method="get" action="@Url.Action("Index", "Lead")">
+                    <input type="hidden" name="page" id="filtroPage" value="@Model.Page" />
+                    <input type="hidden" name="pageSize" id="filtroPageSize" value="@Model.PageSize" />
+                    <div class="form-row align-items-end">
+                        <div class="col-md-3 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Búsqueda rápida</label>
+                            <div class="input-group input-group-sm">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                </div>
+                                <input type="text" name="filtroTexto" id="filtroTexto" class="form-control" placeholder="Buscar por Nombre, DNI/RUC, Celular o Código..." value="@Model.FiltroTexto" />
+                            </div>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Línea de Negocio</label>
+                            <select name="lineaNegocio" id="filtroLineaNegocio" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.LineaNegocio == "TODOS")">-- Todas las Líneas --</option>
+                                @foreach (var lin in Model.LineasNegocioDisponibles)
+                                {
+                                    <option value="@lin" selected="@(Model.LineaNegocio == lin)">@lin</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Perfil / Rubro</label>
+                            <select name="rubroPerfil" id="filtroRubroPerfil" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.RubroPerfil == "TODOS")">-- Todos los Rubros --</option>
+                                @foreach (var rub in Model.RubrosPerfilDisponibles)
+                                {
+                                    <option value="@rub" selected="@(Model.RubroPerfil == rub)">@rub</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Canal de Origen</label>
+                            <select name="canalOrigen" id="filtroCanalOrigen" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.CanalOrigen == "TODOS")">-- Todos los Canales --</option>
+                                @foreach (var can in Model.CanalesOrigenDisponibles)
+                                {
+                                    <option value="@can" selected="@(Model.CanalOrigen == can)">@can</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="small font-weight-bold text-muted mb-1">Estado</label>
+                            <select name="estadoLead" id="filtroEstadoLead" class="form-control form-control-sm">
+                                <option value="TODOS" selected="@(Model.EstadoLead == "TODOS")">-- Todos los Estados --</option>
+                                @foreach (var est in Model.EstadosLeadDisponibles)
+                                {
+                                    <option value="@est" selected="@(Model.EstadoLead == est)">@est</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-1 mb-2 text-right">
+                            <button type="submit" class="btn btn-sm btn-primary btn-block">
+                                <i class="fas fa-filter"></i> Filtrar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tabla de Resultados -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <span class="font-weight-bold text-secondary">
+                    <i class="fas fa-list mr-1"></i> Listado de Prospectos (@Model.TotalRegistros registros)
+                </span>
+                <span class="badge badge-light border">Página @Model.Page de @Model.TotalPaginas</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive tabla-scroll-fijo">
+                    <table id="tablaBandejaLeads" class="table table-hover table-striped mb-0 text-sm align-middle">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 100px;">Código</th>
+                                <th style="width: 110px;">Documento</th>
+                                <th>Contacto / Empresa</th>
+                                <th style="width: 130px;">Celular / WhatsApp</th>
+                                <th>Perfil & Línea</th>
+                                <th>Canal Origen</th>
+                                <th>Asesor Asignado</th>
+                                <th style="width: 130px;" class="text-center">Estado Lead</th>
+                                <th class="text-right" style="width: 100px;">Cotizado</th>
+                                <th class="text-right" style="width: 110px;">Facturado</th>
+                                <th class="text-center no-sort" style="width: 110px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Items == null || Model.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="11" class="text-center py-4 text-muted">
+                                        <i class="fas fa-inbox fa-3x mb-2 text-light"></i>
+                                        <p class="mb-0">No se encontraron prospectos con los filtros seleccionados.</p>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in Model.Items)
+                                {
+                                    string badgeClass = item.EstadoLead switch
+                                    {
+                                        "NUEVO" => "badge-info",
+                                        "CONTACTADO" => "badge-secondary",
+                                        "CALIFICADO" => "badge-primary",
+                                        "COTIZANDO" => "badge-warning text-dark",
+                                        "CONVERTIDO_CLIENTE" => "badge-success",
+                                        "DESCARTADO" => "badge-danger",
+                                        _ => "badge-light"
+                                    };
+
+                                    string cleanCelular = System.Text.RegularExpressions.Regex.Replace(item.Celular ?? "", @"[^\d]", "");
+                                    string waNumber = cleanCelular.StartsWith("51") ? cleanCelular : (cleanCelular.Length == 9 ? "51" + cleanCelular : cleanCelular);
+
+                                    <tr>
+                                        <td>
+                                            <span class="badge badge-light border text-muted font-weight-bold">@item.Codigo</span>
+                                        </td>
+                                        <td>
+                                            <span class="font-weight-bold">@item.NumDocumento</span>
+                                            <small class="d-block text-muted">@item.TipoDocumentoNombre</small>
+                                        </td>
+                                        <td>
+                                            <div class="font-weight-bold text-dark">@item.ContactoPrincipal</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.Correo))
+                                            {
+                                                <small class="text-muted"><i class="far fa-envelope mr-1"></i>@item.Correo</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(item.Celular))
+                                            {
+                                                <a href="https://wa.me/@waNumber" target="_blank" class="btn btn-xs btn-outline-success font-weight-bold py-0" title="Chatear por WhatsApp">
+                                                    <i class="fab fa-whatsapp mr-1"></i>@item.Celular
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">--</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-light">@item.RubroPerfil</span>
+                                            <small class="d-block text-muted">@item.LineaNegocio</small>
+                                        </td>
+                                        <td>
+                                            <small class="text-secondary font-weight-bold">@item.CanalOrigen</small>
+                                            @if (!string.IsNullOrWhiteSpace(item.CodigoCampana))
+                                            {
+                                                <span class="badge badge-light border text-xs">@item.CodigoCampana</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <small class="text-dark"><i class="fas fa-user-tie text-muted mr-1"></i>@item.AsesorNombre</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge @badgeClass px-2 py-1">@item.EstadoLead.Replace("_", " ")</span>
+                                        </td>
+                                        <td class="text-right text-muted font-weight-bold">
+                                            S/ @item.TotalCotizado.ToString("N2")
+                                        </td>
+                                        <td class="text-right font-weight-bold text-success">
+                                            S/ @item.TotalFacturado.ToString("N2")
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-primary" title="Editar Lead" onclick='editarLead(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item)))'>
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-outline-warning" title="Agendar Visita Moodboard" onclick="agendarVisitaParaLead(@item.LeadId, '@item.ContactoPrincipal.Replace("'", "\\'")', '@item.NumDocumento', '@item.Celular', '@item.Correo')">
+                                                    <i class="fas fa-calendar-plus"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Paginación y Selector de Filas -->
+            <div class="card-footer bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center border-top">
+                <div class="d-flex align-items-center my-1">
+                    <label class="small text-muted mb-0 mr-2 font-weight-bold">Mostrar:</label>
+                    <select class="custom-select custom-select-sm" style="width: 80px;" onchange="cambiarPageSizeLeads(this.value)">
+                        <option value="50" selected="@(Model.PageSize == 50)">50</option>
+                        <option value="100" selected="@(Model.PageSize == 100)">100</option>
+                        <option value="250" selected="@(Model.PageSize == 250)">250</option>
+                        <option value="500" selected="@(Model.PageSize == 500)">500</option>
+                    </select>
+                    <span class="small text-muted ml-3">
+                        @{
+                            int desde = Model.TotalRegistros == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+                            int hasta = Math.Min(Model.Page * Model.PageSize, Model.TotalRegistros);
+                            int totalPags = Math.Max(1, Model.TotalPaginas);
+                        }
+                        Mostrando <strong>@desde</strong> - <strong>@hasta</strong> de <strong>@Model.TotalRegistros</strong> registros
+                    </span>
+                </div>
+
+                <nav aria-label="Paginación de leads" class="my-1">
+                    <ul class="pagination pagination-sm m-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")" title="Primera Página">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(1); return false;">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")" title="Página Anterior">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(@(Model.Page - 1)); return false;">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        @{
+                            int startPage = Math.Max(1, Model.Page - 2);
+                            int endPage = Math.Min(totalPags, startPage + 4);
+                            if (endPage - startPage < 4)
+                            {
+                                startPage = Math.Max(1, endPage - 4);
+                            }
+                        }
+
+                        @if (startPage > 1)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(1); return false;">1</a>
+                            </li>
+                            @if (startPage > 2)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                        }
+
+                        @for (int p = startPage; p <= endPage; p++)
+                        {
+                            <li class="page-item @(Model.Page == p ? "active" : "")">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(@p); return false;">@p</a>
+                            </li>
+                        }
+
+                        @if (endPage < totalPags)
+                        {
+                            @if (endPage < totalPags - 1)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                            <li class="page-item">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(@totalPags); return false;">@totalPags</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.Page >= totalPags ? "disabled" : "")" title="Página Siguiente">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(@(Model.Page + 1)); return false;">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(Model.Page >= totalPags ? "disabled" : "")" title="Última Página">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaLeads(@totalPags); return false;">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal: Agendar Visita Moodboard Directa desde Lead -->
+<div class="modal fade" id="modalAgendarVisitaLead" tabindex="-1" role="dialog" aria-labelledby="modalAgendarVisitaLeadLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-warning text-dark py-2">
+                <h5 class="modal-title font-weight-bold" id="modalAgendarVisitaLeadLabel">
+                    <i class="fas fa-calendar-plus mr-2"></i>Agendar Visita Moodboard & Showroom
+                </h5>
+                <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <form id="formAgendarVisitaLead">
+                    <input type="hidden" id="agendarLeadId" value="0" />
+                    
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Nombre / Contacto (*)</label>
+                            <input type="text" id="agendarContacto" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-3 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">N° Documento</label>
+                            <input type="text" id="agendarNumDoc" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-3 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Celular / WhatsApp (*)</label>
+                            <input type="text" id="agendarCelular" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Correo Electrónico</label>
+                            <input type="email" id="agendarCorreo" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Fecha y Hora de la Visita (*)</label>
+                            <input type="datetime-local" id="agendarFechaHora" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Tipo de Recorrido</label>
+                            <select id="agendarTipoRecorrido" class="form-control form-control-sm">
+                                <option value="Espacios de Materiales / Moodboard" selected>Espacios de Materiales / Moodboard</option>
+                                <option value="Taller / Capacitación">Taller / Capacitación</option>
+                                <option value="Asesoría Técnica de Producto">Asesoría Técnica de Producto</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Asesor Asignado</label>
+                            <select id="agendarAsesorId" class="form-control form-control-sm">
+                                @foreach (var asesor in Model.AsesoresDisponibles)
+                                {
+                                    <option value="@asesor.UsuarioId">@asesor.NombreCompleto</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold mb-1">Notas / Interés del Proyecto</label>
+                        <textarea id="agendarNotas" class="form-control form-control-sm" rows="2" placeholder="Materiales de interés (tableros Kaindl, perfiles, herrajes), proyectos en curso..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer py-2 bg-light d-flex justify-content-between">
+                <div>
+                    <button type="button" class="btn btn-outline-info btn-sm" id="btnIrABandejaVisitas" onclick="navegarDesdeModalLead()">
+                        <i class="fas fa-external-link-alt mr-1"></i> Ir a Bandeja de Visitas
+                    </button>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-warning btn-sm font-weight-bold px-4" id="btnConfirmarAgendarLead" onclick="guardarVisitaDesdeLead()">
+                        <i class="fas fa-save mr-1"></i> Confirmar Agendamiento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Registro / Edición de Lead -->
+<div class="modal fade" id="modalLead" tabindex="-1" role="dialog" aria-labelledby="modalLeadLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-primary text-white py-2">
+                <h5 class="modal-title font-weight-bold" id="modalLeadLabel">
+                    <i class="fas fa-user-circle mr-2"></i>Registrar Nuevo Lead
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <form id="formLead">
+                    <input type="hidden" id="LeadId" name="LeadId" value="0" />
+                    <input type="hidden" id="EmpresaSedeId" name="EmpresaSedeId" value="1" />
+
+                    <!-- Alerta de validación anti-duplicados -->
+                    <div id="alertaDuplicadoLead" class="alert alert-danger py-2 px-3 small d-none" role="alert">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>
+                        <span id="mensajeAlertaDuplicado"></span>
+                    </div>
+
+                    <!-- Fila 1: Documento y Consulta SUNAT -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-3">
+                            <label class="small font-weight-bold mb-1">Tipo Documento <span class="text-danger">*</span></label>
+                            <select id="TipoDocumentoId" name="TipoDocumentoId" class="form-control form-control-sm">
+                                <option value="2">R.U.C. (Empresa)</option>
+                                <option value="1">D.N.I. (Persona)</option>
+                                <option value="3">Carnet Extranjería</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="small font-weight-bold mb-1">Número Documento <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="NumDocumento" name="NumDocumento" class="form-control" placeholder="Ingrese RUC o DNI" maxlength="11" required />
+                                <div class="input-group-append">
+                                    <button class="btn btn-outline-info" type="button" id="btnConsultarSunat" onclick="consultarSunatLead()">
+                                        <i class="fas fa-sync-alt mr-1"></i> SUNAT
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Código Asignado</label>
+                            <input type="text" id="Codigo" name="Codigo" class="form-control form-control-sm bg-light" placeholder="Autogenerado (LEAD-2026-XXXX)" readonly />
+                        </div>
+                    </div>
+
+                    <!-- Fila 2: Razón Social / Nombres y Apellidos -->
+                    <div class="form-row mb-2" id="divPersonaJuridica">
+                        <div class="col-md-7">
+                            <label class="small font-weight-bold mb-1">Razón Social</label>
+                            <input type="text" id="RazonSocial" name="RazonSocial" class="form-control form-control-sm" placeholder="Nombre legal de la empresa" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="small font-weight-bold mb-1">Nombre Comercial</label>
+                            <input type="text" id="NombreComercial" name="NombreComercial" class="form-control form-control-sm" placeholder="Marca o nombre comercial" />
+                        </div>
+                    </div>
+
+                    <div class="form-row mb-2">
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold mb-1">Nombres de Contacto</label>
+                            <input type="text" id="Nombres" name="Nombres" class="form-control form-control-sm" placeholder="Ej. Carlos / Valeria" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small font-weight-bold mb-1">Apellidos de Contacto</label>
+                            <input type="text" id="Apellidos" name="Apellidos" class="form-control form-control-sm" placeholder="Ej. Ramos Mendoza" />
+                        </div>
+                    </div>
+
+                    <!-- Fila 3: Celular, Teléfono y Correo -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Celular / WhatsApp <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fab fa-whatsapp text-success"></i></span>
+                                </div>
+                                <input type="text" id="Celular" name="Celular" class="form-control" placeholder="Ej. 987654321" maxlength="15" required />
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small font-weight-bold mb-1">Teléfono Fijo</label>
+                            <input type="text" id="TelefonoFijo" name="TelefonoFijo" class="form-control form-control-sm" placeholder="Opcional" maxlength="15" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="small font-weight-bold mb-1">Correo Electrónico</label>
+                            <input type="email" id="Correo" name="Correo" class="form-control form-control-sm" placeholder="cliente@dominio.com" />
+                        </div>
+                    </div>
+
+                    <!-- Fila 4: Segmentación y Perfil -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Línea de Negocio <span class="text-danger">*</span></label>
+                            <select id="LineaNegocio" name="LineaNegocio" class="form-control form-control-sm">
+                                @foreach (var lin in Model.LineasNegocioDisponibles)
+                                {
+                                    <option value="@lin">@lin</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Perfil / Rubro <span class="text-danger">*</span></label>
+                            <select id="RubroPerfil" name="RubroPerfil" class="form-control form-control-sm">
+                                @foreach (var rub in Model.RubrosPerfilDisponibles)
+                                {
+                                    <option value="@rub">@rub</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Canal de Origen <span class="text-danger">*</span></label>
+                            <select id="CanalOrigen" name="CanalOrigen" class="form-control form-control-sm">
+                                @foreach (var can in Model.CanalesOrigenDisponibles)
+                                {
+                                    <option value="@can">@can</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Fila 5: Asesor, Campaña y Estado -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Asesor Asignado</label>
+                            <select id="AsesorUsuarioId" name="AsesorUsuarioId" class="form-control form-control-sm">
+                                <option value="">-- Sin Asignar --</option>
+                                @foreach (var asesor in Model.AsesoresDisponibles)
+                                {
+                                    <option value="@asesor.UsuarioId">@asesor.NombreCompleto</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Código de Campaña</label>
+                            <input type="text" id="CodigoCampana" name="CodigoCampana" class="form-control form-control-sm" placeholder="Ej. MOOD-NOV-26 / CAP-2026" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Estado del Lead</label>
+                            <select id="EstadoLead" name="EstadoLead" class="form-control form-control-sm">
+                                @foreach (var est in Model.EstadosLeadDisponibles)
+                                {
+                                    <option value="@est">@est.Replace("_", " ")</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Fila 6: Dirección y Requerimiento -->
+                    <div class="form-row mb-2">
+                        <div class="col-md-8">
+                            <label class="small font-weight-bold mb-1">Dirección / Ubicación</label>
+                            <input type="text" id="Direccion" name="Direccion" class="form-control form-control-sm" placeholder="Dirección del proyecto o taller" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold mb-1">Total Estimado Cotizado (S/)</label>
+                            <input type="number" step="0.01" id="TotalCotizado" name="TotalCotizado" class="form-control form-control-sm" value="0.00" />
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold mb-1">Notas / Requerimiento Técnico</label>
+                        <textarea id="Notas" name="Notas" class="form-control form-control-sm" rows="2" placeholder="Detalles de tableros, acabados o intereses del contacto..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer py-2 bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm px-4" id="btnGuardarLead" onclick="guardarLead()">
+                    <i class="fas fa-save mr-1"></i> Guardar Prospecto
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Importación Masiva Excel -->
+<div class="modal fade" id="modalImportarExcel" tabindex="-1" role="dialog" aria-labelledby="modalImportarExcelLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-success text-white py-2">
+                <h5 class="modal-title font-weight-bold" id="modalImportarExcelLabel">
+                    <i class="fas fa-file-excel mr-2"></i>Importación Masiva de Leads
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-3">
+                <p class="small text-muted mb-3">
+                    Suba una lista en formato Excel (.xlsx). El sistema normalizará números telefónicos a formato WhatsApp (<code>519XXXXXXXX</code>) y omitirá duplicados automáticamente.
+                </p>
+
+                <div class="text-center mb-3">
+                    <a href="@Url.Action("DescargarPlantilla", "Lead")" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-download mr-1"></i> Descargar Plantilla Oficial Excel
+                    </a>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label class="small font-weight-bold mb-1">Seleccionar archivo Excel (.xlsx)</label>
+                    <input type="file" id="archivoExcelLeads" accept=".xlsx, .xls" class="form-control-file border p-2 rounded" />
+                </div>
+
+                <div id="resumenImportacion" class="d-none">
+                    <div class="alert alert-info py-2 px-3 small" id="boxResumen"></div>
+                    <ul class="small text-danger pl-3" id="listaErroresImportacion"></ul>
+                </div>
+            </div>
+            <div class="modal-footer py-2 bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-success btn-sm px-4" id="btnSubirExcel" onclick="subirArchivoExcel()">
+                    <i class="fas fa-upload mr-1"></i> Procesar Archivo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function mostrarExitoSwal(msg, callback) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'success',
+                title: '¡Operación Exitosa!',
+                text: msg,
+                confirmButtonColor: '#007bff',
+                confirmButtonText: 'Aceptar',
+                timer: 2200,
+                timerProgressBar: true
+            }).then(function () {
+                if (typeof callback === 'function') callback();
+            });
+        } else {
+            alert(msg);
+            if (typeof callback === 'function') callback();
+        }
+    }
+
+    function mostrarAlertaSwal(msg, titulo) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: titulo || 'Atención',
+                text: msg,
+                confirmButtonColor: '#ffc107',
+                confirmButtonText: 'Entendido'
+            });
+        } else {
+            alert(msg);
+        }
+    }
+
+    function mostrarErrorSwal(msg, titulo) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'error',
+                title: titulo || 'Error',
+                text: msg,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Aceptar'
+            });
+        } else {
+            alert(msg);
+        }
+    }
+
+    function abrirModalNuevoLead() {
+        $('#formLead')[0].reset();
+        $('#LeadId').val(0);
+        $('#Codigo').val('');
+        $('#alertaDuplicadoLead').addClass('d-none');
+        $('#modalLeadLabel').html('<i class="fas fa-user-plus mr-2"></i>Registrar Nuevo Lead');
+        $('#modalLead').modal('show');
+    }
+
+    function editarLead(lead) {
+        if (!lead) return;
+        $('#LeadId').val(lead.LeadId || lead.leadId);
+        $('#Codigo').val(lead.Codigo || lead.codigo);
+        $('#TipoDocumentoId').val(lead.TipoDocumentoId || lead.tipoDocumentoId);
+        $('#NumDocumento').val(lead.NumDocumento || lead.numDocumento);
+        $('#RazonSocial').val(lead.RazonSocial || lead.razonSocial);
+        $('#NombreComercial').val(lead.NombreComercial || lead.nombreComercial);
+        $('#Nombres').val(lead.Nombres || lead.nombres);
+        $('#Apellidos').val(lead.Apellidos || lead.apellidos);
+        $('#Celular').val(lead.Celular || lead.celular);
+        $('#TelefonoFijo').val(lead.TelefonoFijo || lead.telefonoFijo);
+        $('#Correo').val(lead.Correo || lead.correo);
+        $('#LineaNegocio').val(lead.LineaNegocio || lead.lineaNegocio);
+        $('#RubroPerfil').val(lead.RubroPerfil || lead.rubroPerfil);
+        $('#CanalOrigen').val(lead.CanalOrigen || lead.canalOrigen);
+        $('#CodigoCampana').val(lead.CodigoCampana || lead.codigoCampana);
+        $('#AsesorUsuarioId').val(lead.AsesorUsuarioId || lead.asesorUsuarioId || '');
+        $('#EstadoLead').val(lead.EstadoLead || lead.estadoLead);
+        $('#Direccion').val(lead.Direccion || lead.direccion);
+        $('#TotalCotizado').val(lead.TotalCotizado || lead.totalCotizado || 0);
+        $('#Notas').val(lead.Notas || lead.notas);
+
+        $('#alertaDuplicadoLead').addClass('d-none');
+        $('#modalLeadLabel').html('<i class="fas fa-edit mr-2"></i>Editar Lead - ' + (lead.Codigo || lead.codigo));
+        $('#modalLead').modal('show');
+    }
+
+    function consultarSunatLead() {
+        var ruc = $('#NumDocumento').val().trim();
+        if (ruc.length !== 11) {
+            mostrarAlertaSwal('Para consultar SUNAT, debe ingresar un RUC válido de 11 dígitos.', 'RUC Inválido');
+            return;
+        }
+
+        var $btn = $('#btnConsultarSunat');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+
+        $.get('@Url.Action("ConsultarRucSunat", "Lead")', { ruc: ruc }, function (res) {
+            $btn.prop('disabled', false).html('<i class="fas fa-sync-alt mr-1"></i> SUNAT');
+            if (res && res.success && res.data) {
+                var d = res.data;
+                $('#RazonSocial').val(d.RazonSocial || '');
+                $('#Direccion').val(d.Direccion || '');
+                $('#TipoDocumentoId').val(2); // RUC
+                if (d.Estado && d.Condicion) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Datos SUNAT Encontrados',
+                            html: '<div class="text-left"><p class="mb-1"><strong>Razón Social:</strong> ' + (d.RazonSocial || '') + '</p><p class="mb-1"><strong>Estado:</strong> <span class="badge badge-success">' + (d.Estado || '') + '</span></p><p class="mb-0"><strong>Condición:</strong> <span class="badge badge-info">' + (d.Condicion || '') + '</span></p></div>',
+                            confirmButtonColor: '#007bff'
+                        });
+                    } else {
+                        alert('SUNAT: ' + d.RazonSocial + '\nEstado: ' + d.Estado + ' | Condición: ' + d.Condicion);
+                    }
+                }
+            } else {
+                mostrarAlertaSwal(res.message || 'No se pudo obtener información de SUNAT para este RUC.', 'Consulta SUNAT');
+            }
+        }).fail(function () {
+            $btn.prop('disabled', false).html('<i class="fas fa-sync-alt mr-1"></i> SUNAT');
+            mostrarErrorSwal('Error de conexión al consultar SUNAT.');
+        });
+    }
+
+    function guardarLead() {
+        var doc = $('#NumDocumento').val().trim();
+        var cel = $('#Celular').val().trim();
+
+        if (!doc) {
+            mostrarAlertaSwal('Por favor ingrese el número de documento (DNI o RUC).');
+            $('#NumDocumento').focus();
+            return;
+        }
+        if (!cel) {
+            mostrarAlertaSwal('Por favor ingrese el número de celular de contacto.');
+            $('#Celular').focus();
+            return;
+        }
+
+        var data = {
+            LeadId: parseInt($('#LeadId').val()) || 0,
+            EmpresaSedeId: parseInt($('#EmpresaSedeId').val()) || 1,
+            TipoDocumentoId: parseInt($('#TipoDocumentoId').val()) || 1,
+            NumDocumento: doc,
+            RazonSocial: $('#RazonSocial').val().trim(),
+            NombreComercial: $('#NombreComercial').val().trim(),
+            Nombres: $('#Nombres').val().trim(),
+            Apellidos: $('#Apellidos').val().trim(),
+            Celular: cel,
+            TelefonoFijo: $('#TelefonoFijo').val().trim(),
+            Correo: $('#Correo').val().trim(),
+            LineaNegocio: $('#LineaNegocio').val(),
+            RubroPerfil: $('#RubroPerfil').val(),
+            CanalOrigen: $('#CanalOrigen').val(),
+            CodigoCampana: $('#CodigoCampana').val().trim(),
+            AsesorUsuarioId: parseInt($('#AsesorUsuarioId').val()) || null,
+            EstadoLead: $('#EstadoLead').val(),
+            Direccion: $('#Direccion').val().trim(),
+            TotalCotizado: parseFloat($('#TotalCotizado').val()) || 0,
+            Notas: $('#Notas').val().trim()
+        };
+
+        var $btn = $('#btnGuardarLead');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Guardando...');
+
+        $.ajax({
+            url: '@Url.Action("Guardar", "Lead")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function (res) {
+                $btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Guardar Prospecto');
+                if (res && res.success) {
+                    $('#modalLead').modal('hide');
+                    mostrarExitoSwal(res.message || 'Prospecto actualizado con éxito.', function () {
+                        var url = '@Url.Action("Index", "Lead")?' + $('#formFiltroLeads').serialize();
+                        if ($('#workspace').length > 0) {
+                            $('#workspace').getView({ urlAction: url });
+                        } else {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    $('#mensajeAlertaDuplicado').text(res.message || 'Error al guardar.');
+                    $('#alertaDuplicadoLead').removeClass('d-none');
+                    mostrarAlertaSwal(res.message || 'No se pudo guardar el prospecto.', 'Validación de Prospecto');
+                }
+            },
+            error: function () {
+                $btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Guardar Prospecto');
+                mostrarErrorSwal('Ocurrió un error inesperado en el servidor al guardar el prospecto.');
+            }
+        });
+    }
+
+    function abrirModalImportarExcel() {
+        $('#archivoExcelLeads').val('');
+        $('#resumenImportacion').addClass('d-none');
+        $('#listaErroresImportacion').empty();
+        $('#modalImportarExcel').modal('show');
+    }
+
+    function subirArchivoExcel() {
+        var fileInput = document.getElementById('archivoExcelLeads');
+        if (!fileInput.files || fileInput.files.length === 0) {
+            mostrarAlertaSwal('Por favor seleccione un archivo Excel (.xlsx).', 'Archivo Requerido');
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('archivoExcel', fileInput.files[0]);
+
+        var $btn = $('#btnSubirExcel');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Procesando...');
+
+        $.ajax({
+            url: '@Url.Action("ImportarExcel", "Lead")',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (res) {
+                $btn.prop('disabled', false).html('<i class="fas fa-upload mr-1"></i> Procesar Archivo');
+                if (res) {
+                    $('#resumenImportacion').removeClass('d-none');
+                    var resumenHtml = '<strong>Resultado:</strong> ' + res.insertados + ' insertados, ' +
+                        res.duplicadosOmitidos + ' duplicados omitidos, ' + res.errores + ' errores de ' + res.totalFilas + ' filas totales.';
+                    $('#boxResumen').html(resumenHtml);
+
+                    var $lista = $('#listaErroresImportacion').empty();
+                    if (res.mensajesDetalle && res.mensajesDetalle.length > 0) {
+                        res.mensajesDetalle.forEach(function (msg) {
+                            $lista.append('<li>' + msg + '</li>');
+                        });
+                    }
+
+                    if (res.insertados > 0) {
+                        mostrarExitoSwal('Se importaron ' + res.insertados + ' prospectos correctamente.', function () {
+                            $('#modalImportarExcel').modal('hide');
+                            var url = '@Url.Action("Index", "Lead")?' + $('#formFiltroLeads').serialize();
+                            if ($('#workspace').length > 0) {
+                                $('#workspace').getView({ urlAction: url });
+                            } else {
+                                location.reload();
+                            }
+                        });
+                    }
+                }
+            },
+            error: function () {
+                $btn.prop('disabled', false).html('<i class="fas fa-upload mr-1"></i> Procesar Archivo');
+                mostrarErrorSwal('Error al procesar el archivo Excel.');
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        $('#formFiltroLeads').on('submit', function (e) {
+            if ($('#workspace').length > 0) {
+                e.preventDefault();
+                $('#filtroPage').val(1);
+                var params = $(this).serialize();
+                var url = '@Url.Action("Index", "Lead")?' + params;
+                $('#workspace').getView({ urlAction: url });
+            }
+        });
+
+        habilitarAjusteYOrdenamientoTabla('#tablaBandejaLeads');
+    });
+
+    // Inicializar inmediatamente para navegación SPA via getView
+    setTimeout(function () {
+        habilitarAjusteYOrdenamientoTabla('#tablaBandejaLeads');
+    }, 50);
+
+    function habilitarAjusteYOrdenamientoTabla(tableSelector) {
+        var $table = $(tableSelector);
+        if ($table.length === 0) return;
+
+        var $headers = $table.find('thead th');
+
+        $headers.each(function () {
+            var $th = $(this);
+
+            // 1. Column Resizer (Ajuste interactivo de ancho de columna)
+            if ($th.find('.col-resizer').length === 0) {
+                var $resizer = $('<div class="col-resizer"></div>');
+                $th.append($resizer);
+
+                $resizer.on('mousedown', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    var startX = e.pageX;
+                    var startWidth = $th.outerWidth();
+                    $resizer.addClass('resizing');
+
+                    $(document).on('mousemove.colResize', function (eMove) {
+                        var newWidth = Math.max(50, startWidth + (eMove.pageX - startX));
+                        $th.css({
+                            'width': newWidth + 'px',
+                            'min-width': newWidth + 'px',
+                            'max-width': newWidth + 'px'
+                        });
+                    });
+
+                    $(document).on('mouseup.colResize', function () {
+                        $resizer.removeClass('resizing');
+                        $(document).off('.colResize');
+                    });
+                });
+            }
+
+            // 2. Column Sorting (Ordenamiento clickeable ascendente/descendente)
+            if (!$th.hasClass('no-sort') && $th.text().trim() !== 'Acciones' && $th.find('.sort-icon').length === 0) {
+                $th.addClass('th-sortable');
+                $th.append('<i class="fas fa-sort sort-icon"></i>');
+
+                $th.on('click', function (e) {
+                    if ($(e.target).hasClass('col-resizer')) return;
+
+                    var colIdx = $th.index();
+                    var asc = !$th.hasClass('th-sort-asc');
+
+                    $headers.removeClass('th-sort-asc th-sort-desc');
+                    $headers.find('.sort-icon').removeClass('fa-sort-up fa-sort-down text-primary').addClass('fa-sort');
+
+                    if (asc) {
+                        $th.addClass('th-sort-asc');
+                        $th.find('.sort-icon').removeClass('fa-sort').addClass('fa-sort-up text-primary');
+                    } else {
+                        $th.addClass('th-sort-desc');
+                        $th.find('.sort-icon').removeClass('fa-sort').addClass('fa-sort-down text-primary');
+                    }
+
+                    ordenarFilasTabla($table, colIdx, asc);
+                });
+            }
+        });
+    }
+
+    function ordenarFilasTabla($table, colIdx, asc) {
+        var $tbody = $table.find('tbody');
+        var rows = $tbody.find('tr').get();
+
+        if (rows.length <= 1 && $(rows[0]).find('td[colspan]').length > 0) return;
+
+        rows.sort(function (a, b) {
+            var valA = $(a).children('td').eq(colIdx).text().trim();
+            var valB = $(b).children('td').eq(colIdx).text().trim();
+
+            // Detección de montos monetarios (ej. S/ 28,500.00 o S/ 0.00)
+            if (valA.indexOf('S/') >= 0 || valB.indexOf('S/') >= 0) {
+                var numA = parseFloat(valA.replace(/[^\d.-]/g, '')) || 0;
+                var numB = parseFloat(valB.replace(/[^\d.-]/g, '')) || 0;
+                return asc ? (numA - numB) : (numB - numA);
+            }
+
+            // Detección de fechas (dd/MM/yyyy)
+            var dateRegex = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+            var matchA = valA.match(dateRegex);
+            var matchB = valB.match(dateRegex);
+            if (matchA && matchB) {
+                var timeA = new Date(parseInt(matchA[3]), parseInt(matchA[2]) - 1, parseInt(matchA[1])).getTime();
+                var timeB = new Date(parseInt(matchB[3]), parseInt(matchB[2]) - 1, parseInt(matchB[1])).getTime();
+                return asc ? (timeA - timeB) : (timeB - timeA);
+            }
+
+            // Comparación de texto y números naturales
+            return asc ? valA.localeCompare(valB, 'es', { numeric: true }) : valB.localeCompare(valA, 'es', { numeric: true });
+        });
+
+        $.each(rows, function (idx, row) {
+            $tbody.append(row);
+        });
+    }
+
+    function cambiarPageSizeLeads(size) {
+        $('#filtroPageSize').val(size);
+        $('#filtroPage').val(1);
+        var params = $('#formFiltroLeads').serialize();
+        var url = '@Url.Action("Index", "Lead")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function cambiarPaginaLeads(page) {
+        var totalPags = @Math.Max(1, Model.TotalPaginas);
+        if (page < 1 || page > totalPags) return;
+        $('#filtroPage').val(page);
+        var params = $('#formFiltroLeads').serialize();
+        var url = '@Url.Action("Index", "Lead")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function agendarVisitaParaLead(leadId, contacto, numDoc, celular, correo) {
+        $('#formAgendarVisitaLead')[0].reset();
+        $('#agendarLeadId').val(leadId || 0);
+        $('#agendarContacto').val(contacto || '');
+        $('#agendarNumDoc').val(numDoc || '');
+        $('#agendarCelular').val(celular || '');
+        $('#agendarCorreo').val(correo || '');
+        $('#agendarNotas').val('');
+
+        var manana = new Date();
+        manana.setDate(manana.getDate() + 1);
+        manana.setHours(10, 0, 0, 0);
+        var y = manana.getFullYear();
+        var m = ('0' + (manana.getMonth() + 1)).slice(-2);
+        var d = ('0' + manana.getDate()).slice(-2);
+        var hh = ('0' + manana.getHours()).slice(-2);
+        var mm = ('0' + manana.getMinutes()).slice(-2);
+        $('#agendarFechaHora').val(y + '-' + m + '-' + d + 'T' + hh + ':' + mm);
+
+        $('#modalAgendarVisitaLeadLabel').html('<i class="fas fa-calendar-plus mr-2"></i>Agendar Visita Moodboard - ' + (contacto || 'Lead'));
+        $('#modalAgendarVisitaLead').modal('show');
+    }
+
+    function guardarVisitaDesdeLead() {
+        var contacto = $('#agendarContacto').val().trim();
+        var cel = $('#agendarCelular').val().trim();
+        var fec = $('#agendarFechaHora').val();
+
+        if (!contacto) {
+            mostrarAlertaSwal('Por favor ingrese el nombre del contacto o cliente.', 'Nombre Requerido');
+            $('#agendarContacto').focus();
+            return;
+        }
+        if (!cel) {
+            mostrarAlertaSwal('Por favor ingrese el número de celular de contacto.', 'Celular Requerido');
+            $('#agendarCelular').focus();
+            return;
+        }
+        if (!fec) {
+            mostrarAlertaSwal('Por favor seleccione la fecha y hora de la visita.', 'Fecha Requerida');
+            $('#agendarFechaHora').focus();
+            return;
+        }
+
+        var leadIdVal = parseInt($('#agendarLeadId').val()) || null;
+        var data = {
+            VisitaId: 0,
+            EmpresaSedeId: 1,
+            LeadId: leadIdVal,
+            ClienteId: null,
+            NombreContacto: contacto,
+            TipoDocumentoId: 1,
+            NumDocumento: $('#agendarNumDoc').val().trim(),
+            Celular: cel,
+            Correo: $('#agendarCorreo').val().trim(),
+            FechaHoraVisita: fec,
+            TipoRecorrido: $('#agendarTipoRecorrido').val(),
+            AsesorUsuarioId: parseInt($('#agendarAsesorId').val()) || 26,
+            EstadoOperativo: 'AGENDADA',
+            EstadoComercial: 'SIN_COTIZAR',
+            MontoFacturado: 0,
+            Notas: $('#agendarNotas').val().trim()
+        };
+
+        var $btn = $('#btnConfirmarAgendarLead');
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Agendando...');
+
+        $.ajax({
+            url: '@Url.Action("Guardar", "VisitaMoodboard")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function (res) {
+                $btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Confirmar Agendamiento');
+                if (res && res.success) {
+                    $('#modalAgendarVisitaLead').modal('hide');
+                    mostrarExitoSwal(res.message || 'Visita agendada con éxito.', function () {
+                        // Recargar bandeja de leads sin salir del flujo
+                        var url = '@Url.Action("Index", "Lead")?' + $('#formFiltroLeads').serialize();
+                        if ($('#workspace').length > 0) {
+                            $('#workspace').getView({ urlAction: url });
+                        } else {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    mostrarErrorSwal(res.message || 'Error al agendar la visita.', 'Error al Agendar');
+                }
+            },
+            error: function () {
+                $btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Confirmar Agendamiento');
+                mostrarErrorSwal('Error de conexión al servidor al agendar la visita.', 'Error de Red');
+            }
+        });
+    }
+
+    function navegarDesdeModalLead() {
+        var leadId = $('#agendarLeadId').val();
+        var contacto = $('#agendarContacto').val();
+        var numDoc = $('#agendarNumDoc').val();
+        var cel = $('#agendarCelular').val();
+        var mail = $('#agendarCorreo').val();
+
+        $('#modalAgendarVisitaLead').modal('hide');
+        var params = 'preLeadId=' + leadId + '&preContacto=' + encodeURIComponent(contacto) + '&preDoc=' + encodeURIComponent(numDoc) + '&preCel=' + encodeURIComponent(cel) + '&preMail=' + encodeURIComponent(mail) + '&openNew=1';
+        var url = '@Url.Action("Index", "VisitaMoodboard")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+</script>

@@ -1,0 +1,1845 @@
+@*
+    =============================================================================
+    BOWIE - Asistente Ag&eacute;ntico Inteligente para ERP-Arco v6 (SIGANET 6)
+    Impulsado por Google Gemini 3.5 Flash-Lite y Motor Local
+    Dise&ntilde;o Ultra Moderno, Cyber-Luxury Glassmorphic
+    =============================================================================
+*@
+
+<style>
+   /* ========================================================================= */
+   /* 1. BOTON LAUNCHER FLOTANTE (BOWIE ORB)                                    */
+   /* ========================================================================= */
+   #arco-copilot-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9990;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 35%, #2563eb 70%, #7c3aed 100%);
+      background-size: 200% 200%;
+      animation: bowie-gradient-shift 6s ease infinite;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 10px 28px -4px rgba(79, 70, 229, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+      outline: none;
+   }
+   #arco-copilot-btn:hover {
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 16px 36px -4px rgba(79, 70, 229, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+   }
+   #arco-copilot-btn:active {
+      cursor: grabbing;
+   }
+   #arco-copilot-btn.bowie-is-dragging {
+      cursor: grabbing !important;
+      transition: none !important;
+      transform: scale(1.12) !important;
+      box-shadow: 0 20px 42px -4px rgba(79, 70, 229, 0.8), 0 0 0 2px rgba(255, 255, 255, 0.6) inset !important;
+      opacity: 0.96;
+   }
+   @@keyframes bowie-gradient-shift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+   }
+
+   #arco-copilot-btn .pulse-ring {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      border: 2px solid rgba(99, 102, 241, 0.6);
+      animation: bowie-pulse-halo 2.4s infinite cubic-bezier(0.24, 0, 0.38, 1);
+      pointer-events: none;
+   }
+   @@keyframes bowie-pulse-halo {
+      0% { transform: scale(1); opacity: 0.85; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+   }
+
+   .bowie-btn-icon {
+      font-size: 23px;
+      background: linear-gradient(135deg, #a5f3fc 0%, #ffffff 50%, #e0e7ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+      transition: transform 0.3s ease;
+   }
+   #arco-copilot-btn:hover .bowie-btn-icon {
+      transform: rotate(15deg) scale(1.1);
+   }
+
+   .bowie-online-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+   }
+
+   /* ========================================================================= */
+   /* 2. VENTANA DE CHAT (BOWIE GLASS DOCK)                                     */
+   /* ========================================================================= */
+   #arco-copilot-box {
+      position: fixed;
+      bottom: 92px;
+      right: 24px;
+      z-index: 9991;
+      width: 430px;
+      max-width: calc(100vw - 28px);
+      height: 610px;
+      max-height: calc(100vh - 110px);
+      border-radius: 22px;
+      background: #ffffff;
+      box-shadow: 0 25px 60px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(226, 232, 240, 0.9);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      border: none;
+      transform-origin: bottom right;
+   }
+   .bowie-anim-in {
+      animation: bowie-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+   }
+   .bowie-anim-out {
+      animation: bowie-pop-out 0.18s ease forwards;
+   }
+   @@keyframes bowie-pop-in {
+      from { opacity: 0; transform: scale(0.92) translateY(18px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+   }
+   @@keyframes bowie-pop-out {
+      from { opacity: 1; transform: scale(1) translateY(0); }
+      to { opacity: 0; transform: scale(0.92) translateY(18px); }
+   }
+
+   body.dark-mode #arco-copilot-box {
+      background: #0f172a;
+      box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(51, 65, 85, 0.85);
+   }
+
+   /* ========================================================================= */
+   /* 3. HEADER ULTRA MODERNO (CYBER-LUXURY)                                    */
+   /* ========================================================================= */
+   .copilot-header {
+      background: linear-gradient(135deg, #090d16 0%, #0f172a 45%, #1e1b4b 100%);
+      color: #ffffff;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      cursor: move;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+   }
+   .copilot-header-actions button {
+      cursor: pointer !important;
+   }
+   .copilot-header::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.5), rgba(59, 130, 246, 0.5), transparent);
+   }
+
+   .copilot-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+   }
+   .copilot-avatar-orb {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 60%, #ec4899 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+      color: #ffffff;
+      font-size: 19px;
+   }
+   .copilot-avatar-status {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 6px #10b981;
+   }
+
+   .copilot-title-box {
+      display: flex;
+      flex-direction: column;
+   }
+   .copilot-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+   }
+   .copilot-title-name {
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: 0.8px;
+      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+   }
+   .copilot-badge-ai {
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: rgba(99, 102, 241, 0.22);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+      letter-spacing: 0.2px;
+   }
+   .copilot-badge-admin {
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      letter-spacing: 0.3px;
+   }
+   .copilot-subtitle {
+      font-size: 0.69rem;
+      color: #94a3b8;
+      margin-top: 2px;
+      letter-spacing: 0.1px;
+   }
+
+   .copilot-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+   }
+   .copilot-btn-icon-action {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.18s;
+   }
+   .copilot-btn-icon-action:hover {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      transform: scale(1.08);
+   }
+
+   /* ========================================================================= */
+   /* 4. SUBHEADER CONTEXTUAL (FROSTED BREADCRUMB)                              */
+   /* ========================================================================= */
+   .copilot-subheader {
+      padding: 6px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+   }
+   body.dark-mode .copilot-subheader {
+      background: #1e293b;
+      border-color: #334155;
+      color: #94a3b8;
+   }
+   .copilot-context-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #475569;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 2px 8px;
+      max-width: 250px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+   }
+   body.dark-mode .copilot-context-pill {
+      background: #0f172a;
+      border-color: #334155;
+      color: #cbd5e1;
+   }
+
+   /* ========================================================================= */
+   /* 5. CUERPO DE CHAT Y BURBUJAS DE MENSAJE                                  */
+   /* ========================================================================= */
+   .copilot-body {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.83rem;
+      background-color: #f8fafc;
+   }
+   body.dark-mode .copilot-body {
+      background-color: #0b0f19;
+      color: #e2e8f0;
+   }
+
+   /* Scrollbar Minimalista */
+   .copilot-body::-webkit-scrollbar {
+      width: 5px;
+   }
+   .copilot-body::-webkit-scrollbar-track {
+      background: transparent;
+   }
+   .copilot-body::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+   }
+   body.dark-mode .copilot-body::-webkit-scrollbar-thumb {
+      background: #334155;
+   }
+
+   /* Mensaje de Bowie (IA) */
+   .copilot-msg-ai {
+      align-self: flex-start;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      padding: 12px 15px;
+      border-radius: 18px 18px 18px 4px;
+      max-width: 90%;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      line-height: 1.5;
+      position: relative;
+   }
+   body.dark-mode .copilot-msg-ai {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+   }
+
+   /* Mensaje del Usuario */
+   .copilot-msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 18px 18px 4px 18px;
+      max-width: 86%;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+      line-height: 1.45;
+      font-size: 0.84rem;
+   }
+
+   /* Mensaje de Bienvenida Destacado */
+   .copilot-welcome-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #6366f1;
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+   }
+   body.dark-mode .copilot-welcome-card {
+      background: #1e293b;
+      border-color: #334155;
+      border-left-color: #818cf8;
+   }
+
+   /* Indicador de Pensando con Ondas (Wave Dots) */
+   .copilot-thinking-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px 18px 18px 4px;
+      padding: 10px 15px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+   }
+   body.dark-mode .copilot-thinking-card {
+      background: #1e293b;
+      border-color: #334155;
+   }
+   .copilot-wave-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+   }
+   .copilot-wave-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6366f1;
+      animation: copilot-wave 1.4s infinite ease-in-out both;
+   }
+   .copilot-wave-dots span:nth-child(1) { animation-delay: -0.32s; }
+   .copilot-wave-dots span:nth-child(2) { animation-delay: -0.16s; }
+   .copilot-wave-dots span:nth-child(3) { animation-delay: 0s; }
+   @@keyframes copilot-wave {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+      40% { transform: scale(1.1); opacity: 1; }
+   }
+   .copilot-thinking-text {
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: #6366f1;
+      letter-spacing: 0.1px;
+   }
+
+   /* Chips de Atajos Rapidos */
+   .copilot-chips-group {
+      margin-top: 6px;
+   }
+   .copilot-chips-header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+   }
+   body.dark-mode .copilot-chips-header {
+      color: #94a3b8;
+   }
+   .copilot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 18px;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      cursor: pointer;
+      margin: 3px 2px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+   }
+   .copilot-chip:hover {
+      background: #fbfbfe;
+      color: #4338ca;
+      border-color: #6366f1;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.16);
+   }
+   body.dark-mode .copilot-chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border-color: #334155;
+   }
+   body.dark-mode .copilot-chip:hover {
+      background: #283040;
+      color: #a5b4fc;
+      border-color: #818cf8;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+   }
+
+   /* ========================================================================= */
+   /* 6. TARJETAS DE ARCHIVOS DESCARGABLES Y DATA VIZ                          */
+   /* ========================================================================= */
+   .copilot-file-card {
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-top: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s ease;
+   }
+   .copilot-file-card:hover {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
+   }
+
+   .copilot-chart-card {
+      width: 100%;
+      min-width: 270px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin: 10px 0 4px 0;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+   }
+   .copilot-chart-card:hover {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+   }
+   body.dark-mode .copilot-chart-card {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+   }
+   .copilot-chart-container {
+      position: relative;
+      height: 190px;
+      width: 100%;
+   }
+
+   /* ========================================================================= */
+   /* 7. FOOTER INPUT CAPSULE (DOCK FLOTANTE)                                  */
+   /* ========================================================================= */
+   .copilot-footer {
+      padding: 10px 14px 8px 14px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+   }
+   body.dark-mode .copilot-footer {
+      background: #0f172a;
+      border-color: #1e293b;
+   }
+
+   .copilot-input-capsule {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 26px;
+      padding: 4px 6px 4px 10px;
+      transition: all 0.2s ease;
+   }
+   .copilot-input-capsule:focus-within {
+      background: #ffffff;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+   }
+   body.dark-mode .copilot-input-capsule {
+      background: #1e293b;
+      border-color: #334155;
+   }
+   body.dark-mode .copilot-input-capsule:focus-within {
+      background: #1e293b;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+   }
+
+   .copilot-btn-attach {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+   }
+   .copilot-btn-attach:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+   }
+   body.dark-mode .copilot-btn-attach:hover {
+      background: #334155;
+      color: #f1f5f9;
+   }
+
+   #copilot-user-input {
+      border: none;
+      background: transparent;
+      font-size: 0.83rem;
+      color: #1e293b;
+      outline: none;
+      flex: 1;
+      padding: 6px 8px;
+   }
+   body.dark-mode #copilot-user-input {
+      color: #f1f5f9;
+   }
+   #copilot-user-input::placeholder {
+      color: #94a3b8;
+   }
+
+   .copilot-btn-send {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+      border: none;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+   }
+   .copilot-btn-send:hover {
+      transform: scale(1.08);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.55);
+   }
+   .copilot-btn-send:active {
+      transform: scale(0.95);
+   }
+
+   .copilot-footer-hints {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.67rem;
+      color: #94a3b8;
+      padding: 4px 8px 0 8px;
+   }
+</style>
+
+<!-- ========================================================================= -->
+<!-- BOTON FLOTANTE LAUNCHER (BOWIE ORB)                                       -->
+<!-- ========================================================================= -->
+<button type="button" id="arco-copilot-btn" title="BOWIE IA (Clic para abrir / Arrastra a cualquier lugar de la pantalla)" onclick="toggleArcoCopilot();">
+   <div class="pulse-ring"></div>
+   <div class="bowie-online-dot"></div>
+   <i class="fas fa-sparkles bowie-btn-icon"></i>
+</button>
+
+<!-- ========================================================================= -->
+<!-- VENTANA DE CHAT FLOTANTE (BOWIE GLASS DOCK)                               -->
+<!-- ========================================================================= -->
+<div id="arco-copilot-box">
+   <!-- Header Ultra Moderno -->
+   <div class="copilot-header">
+      <div class="copilot-header-brand">
+         <div class="copilot-avatar-orb">
+            <i class="fas fa-robot"></i>
+            <div class="copilot-avatar-status"></div>
+         </div>
+         <div class="copilot-title-box">
+            <div class="copilot-title-row">
+               <span class="copilot-title-name">BOWIE</span>
+               <span class="copilot-badge-admin" title="Acceso de Administrador">
+                  Admin
+               </span>
+            </div>
+            <span class="copilot-subtitle">
+               <i class="fas fa-brain mr-1 text-info"></i> Asistente ERP-Arco
+            </span>
+         </div>
+      </div>
+      <div class="copilot-header-actions">
+         <button type="button" class="copilot-btn-icon-action" onclick="resetearPosicionBowie();" title="Restablecer posición inicial">
+            <i class="fas fa-arrows-alt"></i>
+         </button>
+         <button type="button" class="copilot-btn-icon-action" onclick="limpiarChatCopilot();" title="Limpiar historial">
+            <i class="fas fa-trash-alt"></i>
+         </button>
+         <button type="button" class="copilot-btn-icon-action" onclick="toggleArcoCopilot();" title="Cerrar">
+            <i class="fas fa-times"></i>
+         </button>
+      </div>
+   </div>
+
+   <!-- Subheader Contextual Frosted -->
+   <div class="copilot-subheader">
+      <span class="copilot-context-pill" id="copilot-context-path">
+         <i class="fas fa-map-marker-alt text-primary"></i> Pantalla: <strong>Inicio</strong>
+      </span>
+      <span class="badge badge-success px-2 py-0.5" style="border-radius: 12px; font-weight: 600; font-size: 0.65rem;">
+         <i class="fas fa-check-circle mr-1"></i>En l&iacute;nea
+      </span>
+   </div>
+
+   <!-- Cuerpo de Mensajes -->
+   <div id="copilot-chat-body" class="copilot-body">
+      <!-- Tarjeta de Bienvenida -->
+      <div class="copilot-welcome-card">
+         <div class="d-flex align-items-center mb-1.5" style="gap: 7px;">
+            <div class="badge badge-primary px-2 py-1" style="border-radius: 8px; background: linear-gradient(135deg, #2563eb, #7c3aed);">
+               <i class="fas fa-sparkles mr-1"></i> &iexcl;Hola! Soy BOWIE
+            </div>
+            <span class="text-muted" style="font-size: 0.72rem;">Tu asistente del sistema</span>
+         </div>
+         <p class="mb-2" style="font-size: 0.82rem; line-height: 1.45; color: inherit;">
+            Estoy conectado a <strong>ERP-Arco</strong> para asistirte en tus consultas, guiarte en procesos operativos, consultar m&eacute;tricas al instante, llevarte directo a cualquier pantalla o <strong>generar reportes descargables en Excel, PDF y Word</strong>.
+         </p>
+         <div class="text-muted font-weight-bold" style="font-size: 0.74rem;">&iquest;En qu&eacute; te puedo ayudar hoy?</div>
+      </div>
+   </div>
+
+   <!-- Barra de Archivo Adjunto en Espera -->
+   <div id="copilot-attachment-bar" class="px-3 py-1.5 bg-white border-top align-items-center justify-content-between" style="display: none; font-size: 0.74rem; z-index: 10;">
+      <div class="d-flex align-items-center text-truncate mr-2" style="min-width: 0;">
+         <i id="copilot-attach-icon" class="fas fa-paperclip text-primary mr-1.5"></i>
+         <span id="copilot-attach-name" class="font-weight-bold text-truncate text-dark" style="max-width: 220px;"></span>
+         <span id="copilot-attach-size" class="text-muted ml-1" style="font-size: 0.68rem;"></span>
+      </div>
+      <button type="button" class="btn btn-xs btn-link text-danger p-0 ml-1" onclick="quitarAdjuntoCopilot();" title="Quitar archivo">
+         <i class="fas fa-times-circle fa-lg"></i>
+      </button>
+   </div>
+
+   <!-- Footer con Dock Flotante -->
+   <div class="copilot-footer">
+      <input type="file" id="copilot-file-input" style="display: none;" onchange="manejarArchivoInputCopilot(this.files);" accept="image/*,application/pdf,.xlsx,.xls,.docx,.txt,.csv" />
+      <div class="copilot-input-capsule">
+         <button type="button" class="copilot-btn-attach" onclick="$('#copilot-file-input').click();" title="Adjuntar foto, captura, PDF, Excel o Word">
+            <i class="fas fa-paperclip"></i>
+         </button>
+         <input type="text" id="copilot-user-input" placeholder="Pregunta algo o pega una captura con Ctrl+V..." onkeydown="if(event.key==='Enter') enviarMensajeCopilot();" />
+         <button type="button" id="copilot-btn-send" class="copilot-btn-send" onclick="enviarMensajeCopilot();" title="Enviar mensaje">
+            <i class="fas fa-paper-plane"></i>
+         </button>
+      </div>
+      <div class="copilot-footer-hints">
+         <span><i class="fas fa-keyboard mr-1"></i> Enter para enviar</span>
+         <span><i class="fas fa-file-image mr-1"></i> Pega capturas con Ctrl+V</span>
+      </div>
+   </div>
+</div>
+
+<script type="text/javascript">
+   var copilotHistorial = [];
+   var copilotAdjuntoActual = null; // { base64: '...', nombre: '...', mime: '...', tamanoFormateado: '...', isImage: bool }
+
+   function manejarArchivoInputCopilot(files) {
+      if (!files || files.length === 0) return;
+      var file = files[0];
+
+      // Validar tamano maximo (12 MB)
+      var maxBytes = 12 * 1024 * 1024;
+      if (file.size > maxBytes) {
+         alert('El archivo supera el limite permitido de 12 MB.');
+         $('#copilot-file-input').val('');
+         return;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function (e) {
+         var base64 = e.target.result;
+         var isImg = file.type.indexOf('image') !== -1;
+
+         // Formatear tamano
+         var kb = (file.size / 1024).toFixed(1);
+         var sizeStr = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB';
+
+         // Configurar icono segun extension / tipo
+         var iconClass = 'fa-paperclip text-primary';
+         if (isImg) iconClass = 'fa-file-image text-success';
+         else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) iconClass = 'fa-file-pdf text-danger';
+         else if (file.name.toLowerCase().endsWith('.xlsx') || file.name.toLowerCase().endsWith('.xls')) iconClass = 'fa-file-excel text-success';
+         else if (file.name.toLowerCase().endsWith('.docx') || file.name.toLowerCase().endsWith('.doc')) iconClass = 'fa-file-word text-primary';
+
+         copilotAdjuntoActual = {
+            base64: base64,
+            nombre: file.name,
+            mime: file.type || 'application/octet-stream',
+            tamanoFormateado: sizeStr,
+            isImage: isImg
+         };
+
+         $('#copilot-attach-icon').attr('class', 'fas ' + iconClass + ' mr-1');
+         $('#copilot-attach-name').text(file.name);
+         $('#copilot-attach-size').text('(' + sizeStr + ')');
+         $('#copilot-attachment-bar').css('display', 'flex');
+         $('#copilot-user-input').focus();
+      };
+      reader.readAsDataURL(file);
+   }
+
+   function quitarAdjuntoCopilot() {
+      copilotAdjuntoActual = null;
+      $('#copilot-file-input').val('');
+      $('#copilot-attachment-bar').hide();
+   }
+
+   function toggleArcoCopilot() {
+      var btn = document.getElementById('arco-copilot-btn');
+      if (btn && btn.getAttribute('data-was-dragged') === 'true') {
+         return;
+      }
+      var box = $('#arco-copilot-box');
+      if (box.is(':visible')) {
+         box.removeClass('bowie-anim-in').addClass('bowie-anim-out');
+         setTimeout(function () {
+            box.hide().removeClass('bowie-anim-out');
+         }, 180);
+      } else {
+         if (typeof posicionarVentanaSegunBoton === 'function') {
+            posicionarVentanaSegunBoton();
+         }
+         box.show().removeClass('bowie-anim-out').addClass('bowie-anim-in').css('display', 'flex');
+         actualizarContextoPantalla();
+         $('#copilot-user-input').focus();
+         var body = document.getElementById('copilot-chat-body');
+         if (body) body.scrollTop = body.scrollHeight;
+      }
+   }
+
+   var ultimoContextoPantalla = '';
+
+   function obtenerNombrePantallaActual() {
+      // 1. Breadcrumb activo del layout
+      var breadcrumbActive = $('#app-breadcrumb-active').text().trim();
+      
+      // 2. Si no hay breadcrumb-active o dice 'Inicio', revisar los items del breadcrumb list
+      if (!breadcrumbActive || breadcrumbActive.toLowerCase() === 'inicio') {
+         var items = $('#app-breadcrumb-list li.breadcrumb-item');
+         if (items.length > 1) {
+            breadcrumbActive = $(items[items.length - 1]).text().trim();
+         }
+      }
+
+      // 3. Revisar título o encabezado de pantalla en workspace
+      if (!breadcrumbActive || breadcrumbActive.toLowerCase() === 'dashboard') {
+         var workspaceHeader = $('#workspace .content-header h1, #workspace h1, #workspace .card-title').first().text().trim();
+         if (workspaceHeader && workspaceHeader.toLowerCase() !== 'dashboard') {
+            return workspaceHeader.replace(/\s+/g, ' ').trim();
+         }
+         return breadcrumbActive || 'Dashboard';
+      }
+
+      return breadcrumbActive.replace(/\s+/g, ' ').trim();
+   }
+
+   function actualizarContextoPantalla() {
+      var label = obtenerNombrePantallaActual() || document.title || 'Inicio';
+      label = label.replace(/\s+/g, ' ').trim();
+
+      if (label !== ultimoContextoPantalla) {
+         ultimoContextoPantalla = label;
+         $('#copilot-context-path').html('<i class="fas fa-map-marker-alt text-primary"></i> Pantalla: <strong>' + escapeHtmlCopilot(label) + '</strong>');
+      }
+   }
+
+   function engancharHooksNavegacionCopilot() {
+      // Hook en funciones globales del breadcrumb de _Layout.cshtml
+      if (window.updateNavbarBreadcrumb && !window.updateNavbarBreadcrumb._bowieHooked) {
+         var origUpdate = window.updateNavbarBreadcrumb;
+         window.updateNavbarBreadcrumb = function () {
+            origUpdate.apply(this, arguments);
+            setTimeout(actualizarContextoPantalla, 25);
+         };
+         window.updateNavbarBreadcrumb._bowieHooked = true;
+      }
+
+      if (window.resetNavbarBreadcrumb && !window.resetNavbarBreadcrumb._bowieHooked) {
+         var origReset = window.resetNavbarBreadcrumb;
+         window.resetNavbarBreadcrumb = function () {
+            origReset.apply(this, arguments);
+            setTimeout(actualizarContextoPantalla, 25);
+         };
+         window.resetNavbarBreadcrumb._bowieHooked = true;
+      }
+
+      if (window.appendNavbarBreadcrumb && !window.appendNavbarBreadcrumb._bowieHooked) {
+         var origAppend = window.appendNavbarBreadcrumb;
+         window.appendNavbarBreadcrumb = function () {
+            origAppend.apply(this, arguments);
+            setTimeout(actualizarContextoPantalla, 25);
+         };
+         window.appendNavbarBreadcrumb._bowieHooked = true;
+      }
+
+      if (window.removeBreadcrumbSubAction && !window.removeBreadcrumbSubAction._bowieHooked) {
+         var origRemove = window.removeBreadcrumbSubAction;
+         window.removeBreadcrumbSubAction = function () {
+            origRemove.apply(this, arguments);
+            setTimeout(actualizarContextoPantalla, 25);
+         };
+         window.removeBreadcrumbSubAction._bowieHooked = true;
+      }
+   }
+
+   function enviarPreguntaRapida(pregunta) {
+      $('#copilot-user-input').val(pregunta);
+      enviarMensajeCopilot();
+   }
+
+   function enviarMensajeCopilot() {
+      var input = $('#copilot-user-input');
+      var mensaje = input.val().trim();
+      var adjuntoParaEnviar = copilotAdjuntoActual;
+
+      // Si no hay mensaje ni archivo adjunto, no enviar
+      if (!mensaje && !adjuntoParaEnviar) return;
+
+      input.val('');
+      quitarAdjuntoCopilot();
+      var body = $('#copilot-chat-body');
+
+      // 1. Agregar mensaje del usuario al chat visual
+      var userMsgHtml = '';
+      if (adjuntoParaEnviar) {
+         if (adjuntoParaEnviar.isImage) {
+            userMsgHtml += '<img src="' + adjuntoParaEnviar.base64 + '" style="max-width: 100%; max-height: 140px; border-radius: 8px; margin-bottom: 6px; display: block;" />';
+         } else {
+            userMsgHtml += '<div class="small mb-1 font-weight-bold" style="background: rgba(255,255,255,0.25); padding: 3px 8px; border-radius: 6px; display: inline-block;">' +
+                           '<i class="fas fa-paperclip mr-1"></i> ' + escapeHtmlCopilot(adjuntoParaEnviar.nombre) + ' (' + adjuntoParaEnviar.tamanoFormateado + ')</div><br/>';
+         }
+      }
+      if (mensaje) {
+         userMsgHtml += escapeHtmlCopilot(mensaje);
+      } else {
+         userMsgHtml += '<em style="opacity: 0.9;">Analizar archivo adjunto</em>';
+      }
+
+      body.append('<div class="copilot-msg-user">' + userMsgHtml + '</div>');
+      body.scrollTop(body.prop('scrollHeight'));
+
+      // 2. Indicador Moderno de "Pensando..." (Wave Dots)
+      var loadingId = 'copilot-loading-' + Date.now();
+      var loadingHtml = '<div id="' + loadingId + '" class="copilot-thinking-card">' +
+                        '  <div class="copilot-wave-dots"><span></span><span></span><span></span></div>' +
+                        '  <span class="copilot-thinking-text">BOWIE est&aacute; consultando y analizando...</span>' +
+                        '</div>';
+      body.append(loadingHtml);
+      body.scrollTop(body.prop('scrollHeight'));
+
+      // 3. Preparar historial previo y payload
+      var payload = {
+         mensaje: mensaje,
+         rutaActual: window.location.pathname,
+         moduloActual: obtenerNombrePantallaActual() || document.title,
+         historial: copilotHistorial.slice(-6),
+         archivoAdjuntoBase64: adjuntoParaEnviar ? adjuntoParaEnviar.base64 : null,
+         archivoAdjuntoNombre: adjuntoParaEnviar ? adjuntoParaEnviar.nombre : null,
+         archivoAdjuntoMime: adjuntoParaEnviar ? adjuntoParaEnviar.mime : null
+      };
+
+      // Registrar mensaje de usuario en memoria local
+      var textoHist = mensaje || ('[Archivo adjunto: ' + (adjuntoParaEnviar ? adjuntoParaEnviar.nombre : 'archivo') + ']');
+      copilotHistorial.push({ rol: 'user', texto: textoHist });
+
+      // 4. Llamada al Controller
+      $.ajax({
+         url: '@Url.Action("Preguntar", "AiAssistant", new { area = "" })',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify(payload),
+         success: function (res) {
+            $('#' + loadingId).remove();
+            if (res && res.success) {
+               // Registrar respuesta del modelo en memoria conversacional
+               copilotHistorial.push({ rol: 'model', texto: res.respuestaMarkdown });
+
+               var parsedHtml = parseMarkdownToHtml(res.respuestaMarkdown);
+               
+               // Si viene accion sugerida de modulo
+               var actionHtml = '';
+               if (res.urlSugerida) {
+                  var safeNombre = (res.nombreModuloSugerido || 'Modulo').replace(/'/g, "\\'");
+                  var safeUrl = res.urlSugerida.replace(/'/g, "\\'");
+                  actionHtml = '<div class="mt-2 pt-2 border-top" style="border-color: rgba(0,0,0,0.06) !important;">' +
+                               '<button type="button" onclick="navegarModuloDesdeCopilot(\'' + safeUrl + '\', \'' + safeNombre + '\');" class="btn btn-xs btn-outline-primary font-weight-bold px-3 py-1.5" style="border-radius: 8px; font-size: 0.76rem; letter-spacing: 0.2px;">' +
+                               '<i class="fas fa-external-link-alt mr-1.5"></i> Abrir ' + escapeHtmlCopilot(res.nombreModuloSugerido || 'Modulo') +
+                               '</button></div>';
+               }
+
+               // Si viene archivo descargable adjunto (Excel, PDF, Word)
+               var fileHtml = '';
+               if (res.archivoDescarga && res.archivoDescarga.fileId) {
+                  var f = res.archivoDescarga;
+                  var fileIcon = 'fa-file-alt';
+                  var fileColor = '#0d6efd';
+                  var bgBadge = '#f0f7ff';
+                  var borderBadge = '#b8d5ff';
+                  var btnColor = 'btn-primary';
+
+                  var tipoUpper = (f.tipo || '').toUpperCase();
+                  if (tipoUpper === 'EXCEL' || tipoUpper === 'XLSX') {
+                     fileIcon = 'fa-file-excel';
+                     fileColor = '#107c41';
+                     bgBadge = '#eaf7ee';
+                     borderBadge = '#bce6c5';
+                     btnColor = 'btn-success';
+                  } else if (tipoUpper === 'PDF') {
+                     fileIcon = 'fa-file-pdf';
+                     fileColor = '#d93025';
+                     bgBadge = '#fdf0ef';
+                     borderBadge = '#f7c3c0';
+                     btnColor = 'btn-danger';
+                  } else if (tipoUpper === 'WORD' || tipoUpper === 'DOCX') {
+                     fileIcon = 'fa-file-word';
+                     fileColor = '#185abd';
+                     bgBadge = '#eff4fc';
+                     borderBadge = '#bed4f7';
+                     btnColor = 'btn-primary';
+                  }
+
+                  var downloadUrl = '@Url.Action("DescargarArchivo", "AiAssistant", new { area = "" })' + '?fileId=' + encodeURIComponent(f.fileId);
+
+                  fileHtml = '<div class="copilot-file-card mt-2 p-2.5 rounded" style="background:' + bgBadge + '; border: 1px solid ' + borderBadge + ';">' +
+                             '  <div class="d-flex align-items-center justify-content-between">' +
+                             '    <div class="d-flex align-items-center" style="gap: 10px; min-width: 0;">' +
+                             '      <div style="font-size: 26px; color: ' + fileColor + '; line-height: 1;">' +
+                             '        <i class="fas ' + fileIcon + '"></i>' +
+                             '      </div>' +
+                             '      <div style="min-width: 0;">' +
+                             '        <div class="font-weight-bold text-truncate" style="font-size: 0.82rem; color: #0f172a;" title="' + escapeHtmlCopilot(f.nombre) + '">' + escapeHtmlCopilot(f.nombre) + '</div>' +
+                             '        <div class="text-muted" style="font-size: 0.7rem;">' + (f.tamanoFormateado || '') + ' &bull; Formato ' + f.tipo + '</div>' +
+                             '      </div>' +
+                             '    </div>' +
+                             '    <a href="' + downloadUrl + '" target="_blank" download class="btn btn-xs ' + btnColor + ' ml-2 px-3 py-1.5 text-white font-weight-bold" style="font-size: 0.75rem; border-radius: 8px; white-space: nowrap; text-decoration: none;">' +
+                             '      <i class="fas fa-download mr-1"></i> Descargar' +
+                             '    </a>' +
+                             '  </div>' +
+                             '</div>';
+               }
+
+               // Si viene un grafico estructurado en res.grafico y no estaba incrustado en el markdown
+               var chartHtml = '';
+               if (res.grafico && parsedHtml.indexOf('copilot-chart-card') === -1) {
+                  var directChartId = 'copilot-chart-' + Math.random().toString(36).substring(2, 10);
+                  copilotPendingCharts.push({
+                     id: directChartId,
+                     config: {
+                        type: res.grafico.tipo,
+                        title: res.grafico.titulo,
+                        labels: res.grafico.etiquetas,
+                        data: res.grafico.valores,
+                        colors: res.grafico.colores,
+                        note: res.grafico.nota
+                     }
+                  });
+
+                  var gTipo = (res.grafico.tipo || 'doughnut').toLowerCase();
+                  var gIcon = (gTipo === 'doughnut' || gTipo === 'pie') ? 'fa-chart-pie' : (gTipo === 'bar' ? 'fa-chart-bar' : 'fa-chart-line');
+                  var gTipoNom = (gTipo === 'doughnut') ? 'Dona' : (gTipo === 'pie' ? 'Torta' : (gTipo === 'bar' ? 'Barras' : 'Tendencia'));
+                  var gTit = escapeHtmlCopilot(res.grafico.titulo || 'Metricas y Estadisticas');
+                  var gNota = res.grafico.nota ? escapeHtmlCopilot(res.grafico.nota) : '';
+
+                  chartHtml = '<div class="copilot-chart-card">' +
+                              '  <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1.5 border-bottom" style="border-color: #edf2f7 !important;">' +
+                              '    <div class="d-flex align-items-center text-truncate mr-2" style="gap: 6px; min-width: 0;">' +
+                              '      <i class="fas ' + gIcon + ' text-primary" style="font-size: 0.9rem;"></i>' +
+                              '      <span class="font-weight-600 text-truncate chart-title-text" style="font-size: 0.8rem; color: #1e293b;" title="' + gTit + '">' + gTit + '</span>' +
+                              '    </div>' +
+                              '    <span class="badge badge-light border text-muted px-2 py-0.5" style="font-size: 0.65rem; border-radius: 10px; text-transform: uppercase;">' + gTipoNom + '</span>' +
+                              '  </div>' +
+                              '  <div class="copilot-chart-container">' +
+                              '    <canvas id="' + directChartId + '"></canvas>' +
+                              '  </div>' +
+                              (gNota ? ('  <div class="text-muted mt-1.5 text-center" style="font-size: 0.69rem; font-style: italic;">' + gNota + '</div>') : '') +
+                              '</div>';
+               }
+
+               var botHeaderHtml = '<div class="d-flex align-items-center mb-1 text-primary font-weight-bold" style="font-size: 0.72rem; gap: 5px;">' +
+                                   '<i class="fas fa-robot text-primary"></i> BOWIE' +
+                                   '</div>';
+
+               body.append('<div class="copilot-msg-ai">' + botHeaderHtml + parsedHtml + chartHtml + actionHtml + fileHtml + '</div>');
+               renderizarGraficosPendientesCopilot();
+               
+
+            } else {
+               body.append('<div class="copilot-msg-ai text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> ' + (res && res.message ? res.message : 'No se pudo obtener respuesta.') + '</div>');
+            }
+            body.scrollTop(body.prop('scrollHeight'));
+         },
+         error: function (xhr, status, error) {
+            $('#' + loadingId).remove();
+            body.append('<div class="copilot-msg-ai text-danger"><i class="fas fa-times-circle mr-1"></i> Error de conexion con BOWIE: ' + error + '</div>');
+            body.scrollTop(body.prop('scrollHeight'));
+         }
+      });
+   }
+
+   function limpiarChatCopilot() {
+      copilotHistorial = [];
+      quitarAdjuntoCopilot();
+      var body = $('#copilot-chat-body');
+      body.find('.copilot-msg-user, .copilot-msg-ai, .copilot-thinking-card').remove();
+
+   }
+
+   function escapeHtmlCopilot(text) {
+      return $('<div/>').text(text).html();
+   }
+
+   // Diccionario de alias, sinonimos y rutas canonicas de ERP-Arco (Prevencion de 404 Not Found)
+   var copilotRutasAliasMap = {
+      'marcacion': 'marcacion/index',
+      'marcaciones': 'marcacion/index',
+      'asistencia': 'marcacion/index',
+      'asistencias': 'marcacion/index',
+      'marca': 'marcacion/index',
+      'reloj': 'reloj/index',
+      'biometrico': 'reloj/index',
+      'att2000': 'reloj/index',
+      'vacacion': 'regVacacion/index',
+      'vacaciones': 'regVacacion/index',
+      'regvacacion': 'regVacacion/index',
+      'regvacaciones': 'regVacacion/index',
+      'licencia': 'regVacacion/index',
+      'licencias': 'regVacacion/index',
+      'boleta': 'reporteBoleta/index',
+      'boletas': 'reporteBoleta/index',
+      'reporteboleta': 'reporteBoleta/index',
+      'reporteboletas': 'reporteBoleta/index',
+      'personal': 'personal/index',
+      'empleado': 'personal/index',
+      'empleados': 'personal/index',
+      'colaborador': 'personal/index',
+      'colaboradores': 'personal/index',
+      'cargo': 'cargoPersonal/index',
+      'cargos': 'cargoPersonal/index',
+      'cargopersonal': 'cargoPersonal/index',
+      'horaremunerativa': 'horaremunerativa/index',
+      'horas': 'horaremunerativa/index',
+      'planillahora': 'planillaHora/index',
+      'planillahoras': 'planillaHora/index',
+      'horaslaboradas': 'planillaHora/index',
+      'planillacalculo': 'planillaCalculo/index',
+      'calculoplanilla': 'planillaCalculo/index',
+      'planillaregula': 'planillaRegula/index',
+      'regularizacion': 'planillaRegula/index',
+      'regularizaciones': 'planillaRegula/index',
+      'planillaproceso': 'planillaProceso/index',
+      'contrato': 'registroContrato/index',
+      'contratos': 'registroContrato/index',
+      'registrocontrato': 'registroContrato/index',
+      'feriado': 'feriado/index',
+      'feriados': 'feriado/index',
+      'prestamo': 'prestamo/index',
+      'prestamos': 'prestamo/index',
+      'adelanto': 'prestamo/index',
+      'adelantos': 'prestamo/index',
+      'entregacatalogo': 'entregaCatalogo/index',
+      'catalogo': 'entregaCatalogo/index',
+      'catalogos': 'entregaCatalogo/index',
+      'muestrario': 'entregaCatalogo/index',
+      'muestrarios': 'entregaCatalogo/index',
+      'lead': 'lead/index',
+      'leads': 'lead/index',
+      'prospecto': 'lead/index',
+      'prospectos': 'lead/index',
+      'visita': 'visitaMoodboard/index',
+      'visitas': 'visitaMoodboard/index',
+      'visitamoodboard': 'visitaMoodboard/index',
+      'moodboard': 'visitaMoodboard/index',
+      'segmentacion': 'segmentacion/index',
+      'cliente': 'cliente/index',
+      'clientes': 'cliente/index',
+      'almaceninterno': 'almacenInterno/index',
+      'merchandising': 'merchandising/index',
+      'saldointerno': 'saldoInterno/index',
+      'reposaldointerno': 'repoSaldoInterno/index',
+      'repokardexinterno': 'repoKardexInterno/index',
+      'reporteinterno': 'reporteInterno/index',
+      'comprobante': 'comprobante/index',
+      'comprobantes': 'comprobante/index',
+      'factura': 'comprobante/index',
+      'facturas': 'comprobante/index',
+      'facturacion': 'comprobante/index',
+      'cotizacion': 'cotizacion/index',
+      'cotizaciones': 'cotizacion/index',
+      'pedido': 'pedido/index',
+      'pedidos': 'pedido/index',
+      'caja': 'caja/index',
+      'cobranza': 'cajacobranza/index',
+      'cobranzas': 'cajacobranza/index',
+      'cajacobranza': 'cajacobranza/index',
+      'listaprecio': 'listaPrecio/index',
+      'precios': 'listaPrecio/index',
+      'notacredito': 'notaCredito/index',
+      'anticipocliente': 'anticipoCliente/index',
+      'canjedocu': 'canjeDocu/index',
+      'reporegventas': 'repoRegVentas/index',
+      'registroventas': 'repoRegVentas/index',
+      'almacen': 'almacen/index',
+      'almacenes': 'almacen/index',
+      'guia': 'guiaremi/index',
+      'guias': 'guiaremi/index',
+      'guiaremi': 'guiaremi/index',
+      'guiaremision': 'guiaremi/index',
+      'movalmacen': 'movalmacen/index',
+      'movimiento': 'movalmacen/index',
+      'movimientos': 'movalmacen/index',
+      'kardex': 'repoKardex/index',
+      'repokardex': 'repoKardex/index',
+      'saldo': 'repoSaldo/index',
+      'reposaldo': 'repoSaldo/index',
+      'consultasaldo': 'consultaSaldo/index',
+      'consultallegada': 'consultaLlegada/index',
+      'transfeingreso': 'transfeIngreso/index',
+      'transfesalida': 'transfeSalida/index',
+      'producto': 'producto/index',
+      'productos': 'producto/index',
+      'articulo': 'producto/index',
+      'articulos': 'producto/index',
+      'proveedor': 'proveedor/index',
+      'proveedores': 'proveedor/index',
+      'ordencompra': 'ordenCompra/index',
+      'ordenescompra': 'ordenCompra/index',
+      'pedidocompra': 'pedidoCompra/index',
+      'pedidoscompra': 'pedidoCompra/index',
+      'docemitido': 'docEmitido/index',
+      'resumendiario': 'resumenDiario/index',
+      'usuario': 'usuario/index',
+      'usuarios': 'usuario/index',
+      'rol': 'rol/index',
+      'roles': 'rol/index',
+      'empresa': 'empresa/index',
+      'periodo': 'periodo/index'
+   };
+
+   function resolverRutaModuloCopilot(urlAction, nombreModulo) {
+      if (!urlAction) return null;
+      var clean = String(urlAction).trim().replace(/\\/g, '/');
+      if (!clean) return null;
+
+      // Si es enlace externo (http/https), abrir en pestana nueva
+      if (/^https?:\/\//i.test(clean)) {
+         return { isExternal: true, resolvedUrl: clean, breadcrumb: [nombreModulo || 'Enlace Externo'] };
+      }
+
+      // Quitar caracteres iniciales (~, /)
+      clean = clean.replace(/^[\/~]+/, '');
+
+      // Quitar prefijos de areas logicas del ERP (rh/, mk/, vt/, iv/, cm/, mg/, ts/, pd/, as/, fe/)
+      clean = clean.replace(/^(?:rh|mk|vt|iv|cm|mg|ts|pd|as|fe)\//i, '');
+
+      // Preservar query params si existieran
+      var query = '';
+      if (clean.indexOf('?') !== -1) {
+         var parts = clean.split('?');
+         clean = parts[0];
+         query = '?' + parts[1];
+      }
+
+      // Buscar si es un alias canonico (sin /index)
+      var sinIndex = clean.toLowerCase().replace(/\/index$/i, '');
+      var canonical = copilotRutasAliasMap[sinIndex];
+
+      // Si no coincide por ruta, intentar buscar por nombre de modulo en los alias
+      if (!canonical && nombreModulo) {
+         var nomClean = String(nombreModulo).toLowerCase().replace(/[^a-z0-9]/g, '');
+         canonical = copilotRutasAliasMap[nomClean];
+      }
+
+      if (canonical) {
+         clean = canonical;
+      } else {
+         // Si solo tiene el nombre del controlador (sin barra), anexar /index por convencion MVC
+         if (clean.indexOf('/') === -1) {
+            clean = clean + '/index';
+         }
+      }
+
+      var fullRoute = clean + query;
+
+      // Resolver breadcrumb oficial en window.menuUrlMap
+      var targetPath = null;
+      if (window.menuUrlMap) {
+         targetPath = window.menuUrlMap[clean] ||
+                      window.menuUrlMap['/' + clean] ||
+                      window.menuUrlMap[clean.toLowerCase()] ||
+                      window.menuUrlMap['/' + clean.toLowerCase()] ||
+                      window.menuUrlMap[sinIndex] ||
+                      window.menuUrlMap['/' + sinIndex];
+
+         // Si aun no se encontro el breadcrumb, buscar por coincidencia en las etiquetas del menu
+         if (!targetPath && nombreModulo) {
+            var nomTarget = String(nombreModulo).trim().toLowerCase();
+            for (var k in window.menuUrlMap) {
+               var arr = window.menuUrlMap[k];
+               if (arr && arr.length > 0) {
+                  var lastLabel = arr[arr.length - 1].toLowerCase();
+                  if (lastLabel === nomTarget || lastLabel.indexOf(nomTarget) !== -1 || nomTarget.indexOf(lastLabel) !== -1) {
+                     targetPath = arr;
+                     if (k && k.indexOf('/') !== -1) {
+                        fullRoute = k.replace(/^\/+/, '');
+                     }
+                     break;
+                  }
+               }
+            }
+         }
+      }
+
+      if (!targetPath && nombreModulo) {
+         targetPath = [nombreModulo];
+      }
+
+      var rootUrl = '@Url.Content("~/")';
+      var resolvedUrl = rootUrl + fullRoute.replace(/^\/+/, '');
+
+      return {
+         isExternal: false,
+         route: fullRoute,
+         resolvedUrl: resolvedUrl,
+         breadcrumb: targetPath
+      };
+   }
+
+   window.navegarModuloDesdeCopilot = function (urlAction, nombreModulo) {
+      var resolved = resolverRutaModuloCopilot(urlAction, nombreModulo);
+      if (!resolved) {
+         if (typeof msgAlert === 'function') {
+            msgAlert(2, 'No se pudo determinar la ruta de la pantalla solicitada.');
+         }
+         return false;
+      }
+
+      if (resolved.isExternal) {
+         window.open(resolved.resolvedUrl, '_blank');
+         return false;
+      }
+
+      // Si el workspace y getView existen (arquitectura SPA nativa de ERP-Arco)
+      if ($.fn && typeof $.fn.getView === 'function') {
+         try {
+            // 1. Resolver y actualizar breadcrumb de navegacion en la barra superior
+            if (resolved.breadcrumb && typeof window.updateNavbarBreadcrumb === 'function') {
+               window.updateNavbarBreadcrumb(resolved.breadcrumb);
+            }
+
+            // 2. Invocar getView nativo para inyectar la vista en #workspace sin recargar la pagina
+            $('#workspace').getView({
+               urlAction: resolved.resolvedUrl,
+               showLoading: true,
+               hideLoading: true,
+               onSuccess: function() {
+                  $('#copilot-context-path').html('<i class="fas fa-map-marker-alt text-primary"></i> Pantalla: <strong>' + escapeHtmlCopilot(nombreModulo || resolved.route) + '</strong>');
+               }
+            });
+
+            // En moviles o pantallas angostas, cerrar el widget para visualizar la pantalla cargada
+            if (window.innerWidth < 768) {
+               toggleArcoCopilot();
+            }
+
+            return false;
+         } catch (err) {
+            console.warn('Fallo al invocar getView desde BOWIE, usando navegacion estandar:', err);
+         }
+      }
+
+      // Fallback estandar en caso de que getView no este cargado
+      window.location.href = resolved.resolvedUrl;
+      return false;
+   };
+
+   var copilotPendingCharts = [];
+
+   function asegurarChartJs(callback) {
+      if (typeof Chart !== 'undefined') {
+         callback();
+         return;
+      }
+      var s = document.createElement('script');
+      s.src = '/plugins/chart.js/chart.min.js';
+      s.onload = function () {
+         callback();
+      };
+      s.onerror = function () {
+         console.error('No se pudo cargar Chart.js para BOWIE.');
+      };
+      document.head.appendChild(s);
+   }
+
+   function parseMarkdownToHtml(md) {
+      if (!md) return '';
+      var html = md;
+
+      // 1. Extraer bloques de graficos interactivos (```chart ... ``` o ```chartjs ... ``` o ```json-chart ... ```)
+      var chartBlockRegex = /```(?:chart|chartjs|json-chart)\s*([\s\S]*?)```/gi;
+      html = html.replace(chartBlockRegex, function (match, jsonContent) {
+         try {
+            var rawJson = jsonContent.trim();
+            var config = JSON.parse(rawJson);
+            var chartId = 'copilot-chart-' + Math.random().toString(36).substring(2, 10);
+            copilotPendingCharts.push({ id: chartId, config: config });
+
+            var tipo = (config.type || config.tipo || 'doughnut').toLowerCase();
+            var icon = (tipo === 'doughnut' || tipo === 'pie') ? 'fa-chart-pie' : (tipo === 'bar' ? 'fa-chart-bar' : 'fa-chart-line');
+            var tipoNombre = (tipo === 'doughnut') ? 'Dona' : (tipo === 'pie' ? 'Torta' : (tipo === 'bar' ? 'Barras' : 'Tendencia'));
+            var titulo = escapeHtmlCopilot(config.title || config.titulo || 'Metricas y Estadisticas');
+            var nota = config.note || config.nota ? escapeHtmlCopilot(config.note || config.nota) : '';
+
+            return '<div class="copilot-chart-card">' +
+                   '  <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1.5 border-bottom" style="border-color: #edf2f7 !important;">' +
+                   '    <div class="d-flex align-items-center text-truncate mr-2" style="gap: 6px; min-width: 0;">' +
+                   '      <i class="fas ' + icon + ' text-primary" style="font-size: 0.9rem;"></i>' +
+                   '      <span class="font-weight-600 text-truncate chart-title-text" style="font-size: 0.8rem; color: #1e293b;" title="' + titulo + '">' + titulo + '</span>' +
+                   '    </div>' +
+                   '    <span class="badge badge-light border text-muted px-2 py-0.5" style="font-size: 0.65rem; border-radius: 10px; text-transform: uppercase;">' + tipoNombre + '</span>' +
+                   '  </div>' +
+                   '  <div class="copilot-chart-container">' +
+                   '    <canvas id="' + chartId + '"></canvas>' +
+                   '  </div>' +
+                   (nota ? ('  <div class="text-muted mt-1.5 text-center" style="font-size: 0.69rem; font-style: italic;">' + nota + '</div>') : '') +
+                   '</div>';
+         } catch (e) {
+            console.warn('Error al procesar bloque de grafico Bowie:', e, jsonContent);
+            return '<pre class="bg-light p-2 rounded small" style="font-size: 0.72rem;">' + escapeHtmlCopilot(jsonContent) + '</pre>';
+         }
+      });
+
+      // 2. Formato Markdown estandar
+      html = html.replace(/^### (.*$)/gim, '<div class="font-weight-bold text-primary mt-2 mb-1" style="border-left: 3px solid #6366f1; padding-left: 8px;">$1</div>');
+      html = html.replace(/^## (.*$)/gim, '<div class="font-weight-bold text-dark mt-2 mb-1" style="font-size: 0.9rem; border-left: 3px solid #2563eb; padding-left: 8px;">$1</div>');
+      // Bold
+      html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      // Italic
+      html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+      // Markdown links [text](url) -> llamadas al router SPA de ERP-Arco
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (match, label, url) {
+         var safeLabel = $('<div>').text(label).html();
+         var cleanUrl = url.replace(/'/g, "\\'");
+         var cleanLabel = label.replace(/'/g, "\\'");
+         return '<a href="javascript:void(0);" onclick="navegarModuloDesdeCopilot(\'' + cleanUrl + '\', \'' + cleanLabel + '\'); return false;" class="text-primary font-weight-bold" style="text-decoration: underline; cursor: pointer;">' + safeLabel + ' <i class="fas fa-external-link-alt fa-xs ml-0.5"></i></a>';
+      });
+      // Line breaks
+      html = html.replace(/\n/g, '<br/>');
+      return html;
+   }
+
+   function renderizarGraficosPendientesCopilot() {
+      if (!copilotPendingCharts || copilotPendingCharts.length === 0) return;
+
+      asegurarChartJs(function () {
+         while (copilotPendingCharts.length > 0) {
+            var item = copilotPendingCharts.shift();
+            var canvas = document.getElementById(item.id);
+            if (!canvas) continue;
+
+            var cfg = item.config || {};
+            var tipo = (cfg.type || cfg.tipo || 'doughnut').toLowerCase();
+            if (tipo !== 'doughnut' && tipo !== 'pie' && tipo !== 'bar' && tipo !== 'line') {
+               tipo = 'doughnut';
+            }
+
+            var labels = cfg.labels || cfg.etiquetas || [];
+
+            // Paleta corporativa moderna para ERP-Arco
+            var defaultColors = [
+               '#10b981', // Verde esmeralda (Asistencia / Exito)
+               '#f59e0b', // Ambar / Naranja (Tardanza / Alerta)
+               '#2563eb', // Azul corporativo (Regular / Incompletas)
+               '#ef4444', // Rojo carmesi (Faltas / Critico)
+               '#8b5cf6', // Purpura (Diamante / Especial)
+               '#06b6d4', // Cyan
+               '#ec4899', // Rosa
+               '#64748b'  // Gris azulado
+            ];
+
+            var datasets = [];
+            if (cfg.datasets && cfg.datasets.length > 0) {
+               datasets = cfg.datasets;
+               datasets.forEach(function (ds, idx) {
+                  if (!ds.backgroundColor) {
+                     ds.backgroundColor = (tipo === 'doughnut' || tipo === 'pie') ? defaultColors : defaultColors[idx % defaultColors.length];
+                  }
+                  if (tipo === 'line') {
+                     ds.fill = (ds.fill !== undefined) ? ds.fill : false;
+                     ds.tension = 0.3;
+                     if (!ds.borderColor) ds.borderColor = defaultColors[idx % defaultColors.length];
+                  }
+               });
+            } else {
+               var dataVals = cfg.data || cfg.valores || [];
+               var customColors = cfg.colors || cfg.colores || defaultColors;
+
+               datasets = [{
+                  label: cfg.title || cfg.titulo || 'Metricas',
+                  data: dataVals,
+                  backgroundColor: (tipo === 'doughnut' || tipo === 'pie') ? customColors : (customColors.length === dataVals.length ? customColors : defaultColors.slice(0, dataVals.length)),
+                  borderColor: (tipo === 'line') ? (customColors[0] || '#2563eb') : '#ffffff',
+                  borderWidth: (tipo === 'doughnut' || tipo === 'pie') ? 2 : 1,
+                  borderRadius: (tipo === 'bar') ? 6 : 0,
+                  tension: (tipo === 'line') ? 0.3 : 0,
+                  fill: false
+               }];
+            }
+
+            var isDark = $('body').hasClass('dark-mode');
+            var textColor = isDark ? '#cbd5e1' : '#475569';
+            var gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)';
+
+            var chartOptions = {
+               responsive: true,
+               maintainAspectRatio: false,
+               animation: { duration: 650 },
+               plugins: {
+                  legend: {
+                     display: (tipo === 'doughnut' || tipo === 'pie' || (datasets.length > 1)),
+                     position: (tipo === 'doughnut' || tipo === 'pie') ? 'bottom' : 'top',
+                     labels: {
+                        boxWidth: 10,
+                        padding: 8,
+                        font: { size: 10, family: "'Segoe UI', sans-serif" },
+                        color: textColor
+                     }
+                  },
+                  tooltip: {
+                     padding: 8,
+                     cornerRadius: 8,
+                     bodyFont: { size: 11 },
+                     titleFont: { size: 11, weight: 'bold' }
+                  }
+               }
+            };
+
+            if (tipo === 'bar' || tipo === 'line') {
+               chartOptions.scales = {
+                  x: {
+                     grid: { display: false },
+                     ticks: { font: { size: 9 }, color: textColor }
+                  },
+                  y: {
+                     grid: { color: gridColor },
+                     ticks: { font: { size: 9 }, color: textColor },
+                     beginAtZero: true
+                  }
+               };
+            }
+
+            try {
+               new Chart(canvas.getContext('2d'), {
+                  type: tipo,
+                  data: {
+                     labels: labels,
+                     datasets: datasets
+                  },
+                  options: chartOptions
+               });
+            } catch (errChart) {
+               console.error('Error al instanciar Chart.js en mini grafico Bowie:', errChart);
+            }
+         }
+      });
+   }
+
+   // Soporte para pegar capturas de pantalla con Ctrl+V directamente en el chat
+   $(document).on('paste', '#copilot-user-input', function (e) {
+      var clipboardData = e.originalEvent.clipboardData || e.clipboardData;
+      if (clipboardData && clipboardData.items) {
+         for (var i = 0; i < clipboardData.items.length; i++) {
+            var item = clipboardData.items[i];
+            if (item.type.indexOf('image') !== -1) {
+               var file = item.getAsFile();
+               if (file) {
+                  manejarArchivoInputCopilot([file]);
+                  break;
+               }
+            }
+         }
+      }
+   });
+
+   // Sincronizacion en tiempo real de la pantalla / modulo activo
+   $(function () {
+      engancharHooksNavegacionCopilot();
+      actualizarContextoPantalla();
+
+      // Observador de mutaciones en el navbar breadcrumb
+      var targetBreadcrumb = document.getElementById('app-navbar-breadcrumb') || document.getElementById('app-breadcrumb-list');
+      if (targetBreadcrumb && window.MutationObserver) {
+         var obsBreadcrumb = new MutationObserver(function () {
+            actualizarContextoPantalla();
+         });
+         obsBreadcrumb.observe(targetBreadcrumb, { childList: true, subtree: true, characterData: true });
+      }
+
+      // Eventos AJAX de navegacion dinamica en ERP-Arco (cuando carga vistas en #workspace)
+      $(document).ajaxComplete(function () {
+         setTimeout(actualizarContextoPantalla, 50);
+      });
+
+      // Eventos de historial del navegador
+      window.addEventListener('popstate', actualizarContextoPantalla);
+      window.addEventListener('hashchange', actualizarContextoPantalla);
+
+      // Verificacion periodica continua ultra-ligera (500ms) para garantizar 100% sincronia
+      setInterval(function () {
+         engancharHooksNavegacionCopilot();
+         actualizarContextoPantalla();
+      }, 500);
+   });
+
+   // Soporte para Drag & Drop de archivos sobre la ventana del asistente
+   $(function () {
+      var dropBox = document.getElementById('arco-copilot-box');
+      if (dropBox) {
+         ['dragenter', 'dragover'].forEach(function (eventName) {
+            dropBox.addEventListener(eventName, function (e) {
+               e.preventDefault();
+               e.stopPropagation();
+               $('#arco-copilot-box').css('box-shadow', '0 0 0 3px #6366f1, 0 25px 60px -12px rgba(15,23,42,0.35)');
+            }, false);
+         });
+         ['dragleave', 'drop'].forEach(function (eventName) {
+            dropBox.addEventListener(eventName, function (e) {
+               e.preventDefault();
+               e.stopPropagation();
+               $('#arco-copilot-box').css('box-shadow', '');
+            }, false);
+         });
+         dropBox.addEventListener('drop', function (e) {
+            var dt = e.dataTransfer;
+            if (dt && dt.files && dt.files.length > 0) {
+               manejarArchivoInputCopilot(dt.files);
+            }
+         }, false);
+      }
+   });
+
+   // =========================================================================
+   // DRAG & DROP Y POSICIONAMIENTO DINÁMICO DE BOWIE
+   // =========================================================================
+   function posicionarVentanaSegunBoton() {
+      var box = document.getElementById('arco-copilot-box');
+      var btn = document.getElementById('arco-copilot-btn');
+      if (!box || !btn) return;
+
+      if (box.getAttribute('data-user-positioned') === 'true') return;
+
+      var btnRect = btn.getBoundingClientRect();
+      var boxW = box.offsetWidth || 430;
+      var boxH = box.offsetHeight || 610;
+      var margin = 16;
+
+      // Horizontal
+      var left;
+      if (btnRect.left + btnRect.width / 2 > window.innerWidth / 2) {
+         left = btnRect.right - boxW;
+         if (left < margin) left = margin;
+      } else {
+         left = btnRect.left;
+         if (left + boxW > window.innerWidth - margin) left = window.innerWidth - boxW - margin;
+      }
+
+      // Vertical
+      var top;
+      if (btnRect.top + btnRect.height / 2 > window.innerHeight / 2) {
+         top = btnRect.top - boxH - 12;
+         if (top < margin) top = margin;
+      } else {
+         top = btnRect.bottom + 12;
+         if (top + boxH > window.innerHeight - margin) top = window.innerHeight - boxH - margin;
+      }
+
+      box.style.left = Math.round(left) + 'px';
+      box.style.top = Math.round(top) + 'px';
+      box.style.right = 'auto';
+      box.style.bottom = 'auto';
+   }
+
+   function resetearPosicionBowie() {
+      try {
+         localStorage.removeItem('bowie_btn_pos');
+      } catch (e) { }
+
+      var btn = document.getElementById('arco-copilot-btn');
+      if (btn) {
+         btn.style.left = 'auto';
+         btn.style.top = 'auto';
+         btn.style.right = '24px';
+         btn.style.bottom = '24px';
+      }
+
+      var box = document.getElementById('arco-copilot-box');
+      if (box) {
+         box.removeAttribute('data-user-positioned');
+         box.style.left = 'auto';
+         box.style.top = 'auto';
+         box.style.right = '24px';
+         box.style.bottom = '92px';
+      }
+   }
+
+   // Inicializador de Drag & Drop para el Botón Launcher y la Ventana de Chat
+   $(function () {
+      var btn = document.getElementById('arco-copilot-btn');
+      if (!btn) return;
+
+      var isDragging = false;
+      var startX = 0, startY = 0;
+      var startLeft = 0, startTop = 0;
+      var hasMoved = false;
+
+      // 1. Restaurar posición previa desde localStorage
+      try {
+         var guardado = localStorage.getItem('bowie_btn_pos');
+         if (guardado) {
+            var pos = JSON.parse(guardado);
+            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+               var margin = 10;
+               var maxLeft = window.innerWidth - (btn.offsetWidth || 56) - margin;
+               var maxTop = window.innerHeight - (btn.offsetHeight || 56) - margin;
+               var left = Math.max(margin, Math.min(pos.left, maxLeft));
+               var top = Math.max(margin, Math.min(pos.top, maxTop));
+               btn.style.left = left + 'px';
+               btn.style.top = top + 'px';
+               btn.style.right = 'auto';
+               btn.style.bottom = 'auto';
+            }
+         }
+      } catch (e) { }
+
+      // 2. Reposicionar si la pantalla cambia de tamaño
+      window.addEventListener('resize', function () {
+         if (btn.style.left && btn.style.left !== 'auto') {
+            var rect = btn.getBoundingClientRect();
+            var margin = 10;
+            var maxLeft = window.innerWidth - btn.offsetWidth - margin;
+            var maxTop = window.innerHeight - btn.offsetHeight - margin;
+            var left = Math.max(margin, Math.min(rect.left, maxLeft));
+            var top = Math.max(margin, Math.min(rect.top, maxTop));
+            btn.style.left = left + 'px';
+            btn.style.top = top + 'px';
+         }
+      });
+
+      // 3. Pointer events para arrastrar el botón fluidamente
+      btn.addEventListener('pointerdown', function (e) {
+         if (e.button !== 0) return;
+         isDragging = true;
+         hasMoved = false;
+         startX = e.clientX;
+         startY = e.clientY;
+
+         var rect = btn.getBoundingClientRect();
+         startLeft = rect.left;
+         startTop = rect.top;
+
+         try { btn.setPointerCapture(e.pointerId); } catch (err) { }
+      });
+
+      btn.addEventListener('pointermove', function (e) {
+         if (!isDragging) return;
+         var dx = e.clientX - startX;
+         var dy = e.clientY - startY;
+
+         if (!hasMoved && Math.hypot(dx, dy) > 4) {
+            hasMoved = true;
+            btn.classList.add('bowie-is-dragging');
+         }
+
+         if (hasMoved) {
+            var margin = 8;
+            var maxLeft = window.innerWidth - btn.offsetWidth - margin;
+            var maxTop = window.innerHeight - btn.offsetHeight - margin;
+
+            var newLeft = Math.max(margin, Math.min(startLeft + dx, maxLeft));
+            var newTop = Math.max(margin, Math.min(startTop + dy, maxTop));
+
+            btn.style.left = newLeft + 'px';
+            btn.style.top = newTop + 'px';
+            btn.style.right = 'auto';
+            btn.style.bottom = 'auto';
+         }
+      });
+
+      function finalizarDragBoton(e) {
+         if (!isDragging) return;
+         isDragging = false;
+         try { btn.releasePointerCapture(e.pointerId); } catch (err) { }
+         btn.classList.remove('bowie-is-dragging');
+
+         if (hasMoved) {
+            btn.setAttribute('data-was-dragged', 'true');
+            setTimeout(function () {
+               btn.removeAttribute('data-was-dragged');
+            }, 180);
+
+            var rect = btn.getBoundingClientRect();
+            try {
+               localStorage.setItem('bowie_btn_pos', JSON.stringify({
+                  left: Math.round(rect.left),
+                  top: Math.round(rect.top)
+               }));
+            } catch (err) { }
+         }
+         hasMoved = false;
+      }
+
+      btn.addEventListener('pointerup', finalizarDragBoton);
+      btn.addEventListener('pointercancel', finalizarDragBoton);
+
+      // 4. Arrastrar también la Ventana de Chat por su cabecera (Header)
+      var header = document.querySelector('.copilot-header');
+      var box = document.getElementById('arco-copilot-box');
+      if (header && box) {
+         var isHeaderDragging = false;
+         var hStartX = 0, hStartY = 0;
+         var hStartLeft = 0, hStartTop = 0;
+
+         header.addEventListener('pointerdown', function (e) {
+            if (e.target.closest('.copilot-header-actions') || e.target.closest('button')) return;
+            if (e.button !== 0) return;
+
+            isHeaderDragging = true;
+            hStartX = e.clientX;
+            hStartY = e.clientY;
+
+            var rect = box.getBoundingClientRect();
+            hStartLeft = rect.left;
+            hStartTop = rect.top;
+
+            box.setAttribute('data-user-positioned', 'true');
+            try { header.setPointerCapture(e.pointerId); } catch (err) { }
+         });
+
+         header.addEventListener('pointermove', function (e) {
+            if (!isHeaderDragging) return;
+            var dx = e.clientX - hStartX;
+            var dy = e.clientY - hStartY;
+
+            var margin = 8;
+            var maxLeft = window.innerWidth - box.offsetWidth - margin;
+            var maxTop = window.innerHeight - box.offsetHeight - margin;
+
+            var newLeft = Math.max(margin, Math.min(hStartLeft + dx, maxLeft));
+            var newTop = Math.max(margin, Math.min(hStartTop + dy, maxTop));
+
+            box.style.left = newLeft + 'px';
+            box.style.top = newTop + 'px';
+            box.style.right = 'auto';
+            box.style.bottom = 'auto';
+         });
+
+         function finalizarDragHeader(e) {
+            if (!isHeaderDragging) return;
+            isHeaderDragging = false;
+            try { header.releasePointerCapture(e.pointerId); } catch (err) { }
+         }
+
+         header.addEventListener('pointerup', finalizarDragHeader);
+         header.addEventListener('pointercancel', finalizarDragHeader);
+      }
+   });
+</script>

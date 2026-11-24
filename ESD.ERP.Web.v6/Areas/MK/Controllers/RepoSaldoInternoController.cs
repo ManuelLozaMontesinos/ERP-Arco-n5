@@ -344,6 +344,13 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
                }
             }
 
+            // Filtrar exclusivamente productos de Marketing (INTMKT)
+            rows = rows.Where(r => {
+               var prop = r.GetType().GetProperty("ProductoCodigo");
+               string cod = prop?.GetValue(r)?.ToString() ?? string.Empty;
+               return cod.StartsWith("INTMKT", StringComparison.OrdinalIgnoreCase);
+            }).ToList();
+
             var jsonData = new
             {
                total = 1,

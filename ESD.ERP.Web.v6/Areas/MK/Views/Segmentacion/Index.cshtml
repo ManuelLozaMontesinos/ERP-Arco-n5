@@ -1,0 +1,792 @@
+@model ESD.ERP.Web.Areas.MK.Models.SegmentacionViewModel
+@{
+    ViewBag.Title = "Motor de Segmentación Comercial Dinámica (Filtros 3D)";
+}
+
+<style>
+    .tabla-scroll-fijo {
+        max-height: 380px;
+        overflow-y: auto;
+        overflow-x: auto;
+        position: relative;
+        background-color: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px 4px 0 0;
+    }
+    .tabla-scroll-fijo table {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100%;
+        margin-bottom: 0;
+    }
+    .tabla-scroll-fijo thead th {
+        position: sticky !important;
+        top: 0 !important;
+        background-color: #f1f4f9 !important;
+        color: #334155 !important;
+        font-weight: 700 !important;
+        font-size: 0.8rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-top: none !important;
+        border-bottom: 2px solid #94a3b8 !important;
+        border-right: 1px solid #cbd5e1 !important;
+        border-left: none !important;
+        box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.15) !important;
+        z-index: 20 !important;
+        white-space: nowrap !important;
+        user-select: none;
+        padding: 9px 12px !important;
+        position: relative;
+    }
+    .tabla-scroll-fijo thead th.th-sortable {
+        cursor: pointer;
+    }
+    .tabla-scroll-fijo thead th.th-sortable:hover {
+        background-color: #e2e8f0 !important;
+    }
+    .tabla-scroll-fijo thead th .sort-icon {
+        font-size: 0.75rem;
+        margin-left: 6px;
+        opacity: 0.45;
+    }
+    .tabla-scroll-fijo thead th.th-sort-asc .sort-icon {
+        opacity: 1;
+        color: #007bff;
+    }
+    .tabla-scroll-fijo thead th.th-sort-desc .sort-icon {
+        opacity: 1;
+        color: #007bff;
+    }
+    .col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 6px;
+        cursor: col-resize;
+        user-select: none;
+        height: 100%;
+        z-index: 30;
+    }
+    .col-resizer:hover, .col-resizer.resizing {
+        background-color: #007bff;
+        opacity: 0.85;
+    }
+    .tabla-scroll-fijo tbody td {
+        border-right: 1px solid #f1f5f9 !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        white-space: nowrap;
+        vertical-align: middle !important;
+        padding: 7px 10px !important;
+        background-color: #fff;
+    }
+    .tabla-scroll-fijo tbody tr:nth-of-type(odd) td {
+        background-color: #fbfcfd;
+    }
+    .tabla-scroll-fijo tbody tr:hover td {
+        background-color: #f0f7ff !important;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 4px;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover {
+        background-color: #94a3b8;
+    }
+    .tabla-scroll-fijo::-webkit-scrollbar-track {
+        background: #f8fafc;
+    }
+
+    /* ==========================================================
+       MODO OSCURO - SEGMENTACIÓN COMERCIAL DINÁMICA (3D)
+       ========================================================== */
+    body.dark-mode .tabla-scroll-fijo,
+    html.dark-mode .tabla-scroll-fijo {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo thead th,
+    html.dark-mode .tabla-scroll-fijo thead th {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border-bottom: 2px solid #475569 !important;
+        border-right: 1px solid #334155 !important;
+        box-shadow: 0 3px 5px -2px rgba(0, 0, 0, 0.45) !important;
+    }
+    body.dark-mode .tabla-scroll-fijo thead th.th-sortable:hover,
+    html.dark-mode .tabla-scroll-fijo thead th.th-sortable:hover {
+        background-color: #334155 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td,
+    html.dark-mode .tabla-scroll-fijo tbody td {
+        background-color: #1e293b !important;
+        border-right: 1px solid #334155 !important;
+        border-bottom: 1px solid #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody tr:nth-of-type(odd) td,
+    html.dark-mode .tabla-scroll-fijo tbody tr:nth-of-type(odd) td {
+        background-color: #141e30 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody tr:hover td,
+    html.dark-mode .tabla-scroll-fijo tbody tr:hover td {
+        background-color: #273549 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td .text-dark,
+    body.dark-mode .text-dark,
+    html.dark-mode .tabla-scroll-fijo tbody td .text-dark,
+    html.dark-mode .text-dark {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .tabla-scroll-fijo tbody td .text-muted,
+    body.dark-mode .tabla-scroll-fijo tbody td small.text-muted,
+    html.dark-mode .tabla-scroll-fijo tbody td .text-muted,
+    html.dark-mode .tabla-scroll-fijo tbody td small.text-muted {
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .card,
+    html.dark-mode .card {
+        background-color: #1e293b;
+        border-color: #334155;
+    }
+    body.dark-mode .card-header.bg-white,
+    body.dark-mode .card-footer.bg-white,
+    html.dark-mode .card-header.bg-white,
+    html.dark-mode .card-footer.bg-white {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .card-header span.text-secondary,
+    html.dark-mode .card-header span.text-secondary {
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .text-gray-800,
+    html.dark-mode .text-gray-800 {
+        color: #f8fafc !important;
+    }
+    body.dark-mode .badge-light,
+    html.dark-mode .badge-light {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #cbd5e1 !important;
+    }
+    body.dark-mode .form-control,
+    html.dark-mode .form-control {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .input-group-text,
+    html.dark-mode .input-group-text {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .bg-light,
+    html.dark-mode .bg-light {
+        background-color: #141e30 !important;
+        border-color: #334155 !important;
+    }
+    body.dark-mode .page-link,
+    html.dark-mode .page-link {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #cbd5e1;
+    }
+    body.dark-mode .page-item.active .page-link,
+    html.dark-mode .page-item.active .page-link {
+        background-color: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+    body.dark-mode .page-item.disabled .page-link,
+    html.dark-mode .page-item.disabled .page-link {
+        background-color: #0f172a;
+        border-color: #334155;
+        color: #64748b;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb {
+        background-color: #475569;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-thumb:hover {
+        background-color: #64748b;
+    }
+    body.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-track,
+    html.dark-mode .tabla-scroll-fijo::-webkit-scrollbar-track {
+        background: #0f172a;
+    }
+</style>
+
+<div class="content-header p-2">
+    <div class="container-fluid">
+        <div class="row align-items-center mb-2">
+            <div class="col-sm-6">
+                <h4 class="m-0 text-dark font-weight-bold">
+                    <i class="fas fa-layer-group text-info mr-2"></i>Segmentación Comercial Dinámica (3D)
+                </h4>
+                <small class="text-muted">Cruce multidimensional de comportamiento de compra, perfil/zona y experiencia en Moodboard para campañas de alto impacto.</small>
+            </div>
+            <div class="col-sm-6 text-right">
+                <button type="button" class="btn btn-success font-weight-bold" onclick="exportarExcelSegmentacion()">
+                    <i class="fas fa-file-excel mr-1"></i> Exportar a Excel para Campaña
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <!-- Panel de Filtros 3D -->
+        <div class="card shadow-sm border-left-info mb-3">
+            <div class="card-header bg-white py-2">
+                <h6 class="m-0 font-weight-bold text-dark">
+                    <i class="fas fa-sliders-h mr-1 text-info"></i> Dimensiones de Segmentación del Público Objetivo
+                </h6>
+            </div>
+            <div class="card-body p-3">
+                <form id="formSegmentacion" method="get" action="@Url.Action("Index", "Segmentacion")">
+                    <input type="hidden" name="page" id="segPage" value="@Model.Page" />
+                    <input type="hidden" name="pageSize" id="segPageSize" value="@Model.PageSize" />
+                    <div class="row">
+                        <!-- Dimensión 1: Comportamiento de Compra -->
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            <div class="border rounded p-2 h-100 bg-light">
+                                <div class="font-weight-bold text-primary small mb-2">
+                                    <i class="fas fa-shopping-cart mr-1"></i> 1. Comportamiento de Compra
+                                </div>
+                                <div class="form-group mb-2">
+                                    <label class="small text-muted mb-1">Historial Comercial</label>
+                                    <select name="comportamientoCompra" id="comportamientoCompra" class="form-control form-control-sm">
+                                        <option value="TODOS" selected="@(Model.Filtro.ComportamientoCompra == "TODOS")">-- Todos (Con y Sin compras) --</option>
+                                        <option value="CON_COMPRAS" selected="@(Model.Filtro.ComportamientoCompra == "CON_COMPRAS")">Clientes con Compras Históricas</option>
+                                        <option value="SIN_COMPRAS" selected="@(Model.Filtro.ComportamientoCompra == "SIN_COMPRAS")">Prospectos sin compras aún</option>
+                                        <option value="INACTIVOS_60_DIAS" selected="@(Model.Filtro.ComportamientoCompra == "INACTIVOS_60_DIAS")">Inactivos (+60 días sin comprar)</option>
+                                        <option value="INACTIVOS_90_DIAS" selected="@(Model.Filtro.ComportamientoCompra == "INACTIVOS_90_DIAS")">Inactivos (+90 días sin comprar)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label class="small text-muted mb-1">Monto Mínimo Facturado (S/)</label>
+                                    <input type="number" step="0.01" name="montoMinimoCompra" id="montoMinimoCompra" class="form-control form-control-sm" placeholder="Ej. 1000.00" value="@Model.Filtro.MontoMinimoCompra" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dimensión 2: Perfil y Ubicación -->
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            <div class="border rounded p-2 h-100 bg-light">
+                                <div class="font-weight-bold text-info small mb-2">
+                                    <i class="fas fa-user-tag mr-1"></i> 2. Perfil y Ubicación Geográfica
+                                </div>
+                                <div class="form-row">
+                                    <div class="col-6 form-group mb-2">
+                                        <label class="small text-muted mb-1">Línea de Negocio</label>
+                                        <select name="lineaNegocio" id="lineaNegocio" class="form-control form-control-sm">
+                                            <option value="TODOS" selected="@(Model.Filtro.LineaNegocio == "TODOS")">-- Todas --</option>
+                                            @foreach (var ln in Model.LineasNegocioDisponibles)
+                                            {
+                                                <option value="@ln" selected="@(Model.Filtro.LineaNegocio == ln)">@ln</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-6 form-group mb-2">
+                                        <label class="small text-muted mb-1">Perfil / Rubro</label>
+                                        <select name="rubroPerfil" id="rubroPerfil" class="form-control form-control-sm">
+                                            <option value="TODOS" selected="@(Model.Filtro.RubroPerfil == "TODOS")">-- Todos --</option>
+                                            @foreach (var rp in Model.RubrosPerfilDisponibles)
+                                            {
+                                                <option value="@rp" selected="@(Model.Filtro.RubroPerfil == rp)">@rp</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label class="small text-muted mb-1">Distrito / Zona</label>
+                                    <select name="distrito" id="distrito" class="form-control form-control-sm">
+                                        <option value="TODOS" selected="@(Model.Filtro.Distrito == "TODOS")">-- Todos los Distritos --</option>
+                                        @foreach (var dis in Model.DistritosFrecuentes)
+                                        {
+                                            <option value="@dis" selected="@(Model.Filtro.Distrito == dis)">@dis</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dimensión 3: Interacción Moodboard y Campaña -->
+                        <div class="col-lg-4 col-md-12 mb-3">
+                            <div class="border rounded p-2 h-100 bg-light">
+                                <div class="font-weight-bold text-warning small mb-2">
+                                    <i class="fas fa-palette mr-1"></i> 3. Interacción Moodboard & Canal
+                                </div>
+                                <div class="form-group mb-2">
+                                    <label class="small text-muted mb-1">Estado de Experiencia Moodboard</label>
+                                    <select name="interaccionMoodboard" id="interaccionMoodboard" class="form-control form-control-sm">
+                                        <option value="TODOS" selected="@(Model.Filtro.InteraccionMoodboard == "TODOS")">-- Toda la Interacción --</option>
+                                        <option value="VISITO_MOODBOARD" selected="@(Model.Filtro.InteraccionMoodboard == "VISITO_MOODBOARD")">Asistió a Moodboard / Visita</option>
+                                        <option value="SIN_COTIZAR" selected="@(Model.Filtro.InteraccionMoodboard == "SIN_COTIZAR")">Visitó pero aún SIN Cotizar</option>
+                                        <option value="COTIZACION_PENDIENTE" selected="@(Model.Filtro.InteraccionMoodboard == "COTIZACION_PENDIENTE")">Cotización Enviada Pendiente</option>
+                                    </select>
+                                </div>
+                                <div class="form-row">
+                                    <div class="col-6 form-group mb-0">
+                                        <label class="small text-muted mb-1">Canal Origen</label>
+                                        <select name="canalOrigen" id="canalOrigen" class="form-control form-control-sm">
+                                            <option value="TODOS" selected="@(Model.Filtro.CanalOrigen == "TODOS")">-- Todos --</option>
+                                            @foreach (var co in Model.CanalesOrigenDisponibles)
+                                            {
+                                                <option value="@co" selected="@(Model.Filtro.CanalOrigen == co)">@co</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-6 form-group mb-0">
+                                        <label class="small text-muted mb-1">Campaña</label>
+                                        <input type="text" name="codigoCampana" id="codigoCampana" class="form-control form-control-sm" placeholder="Ej. MOOD-NOV-26" value="@Model.Filtro.CodigoCampana" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        <button type="submit" class="btn btn-primary btn-sm px-4">
+                            <i class="fas fa-filter mr-1"></i> Aplicar Segmentación 3D
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Resumen de Audiencia Impactada -->
+        <div class="row">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-primary h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Audiencia Objetivo</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-800">@Model.TotalAudiencia</div>
+                        <small class="text-muted">Contactos que cumplen los filtros</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-success h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Facturación Acumulada</div>
+                        <div class="h4 mb-0 font-weight-bold text-success">S/ @Model.TotalFacturadoAudiencia.ToString("N2")</div>
+                        <small class="text-muted">Valor comercial histórico</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-info h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Ticket Promedio</div>
+                        <div class="h4 mb-0 font-weight-bold text-info">S/ @Model.TicketPromedio.ToString("N2")</div>
+                        <small class="text-muted">Por contacto en el segmento</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card shadow-sm border-left-warning h-100 py-2">
+                    <div class="card-body p-2 px-3">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Visitas Moodboard</div>
+                        <div class="h4 mb-0 font-weight-bold text-warning">@Model.TotalVisitasMoodboard</div>
+                        <small class="text-muted">Experiencias guiadas totales</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Contactos Segmentados -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <span class="font-weight-bold text-secondary">
+                    <i class="fas fa-users mr-1"></i> Previsualización de Audiencia (@Model.TotalAudiencia registros)
+                </span>
+                <div>
+                    <span class="badge badge-light border mr-2">Página @Model.Page de @Math.Max(1, Model.TotalPaginas)</span>
+                    <span class="small text-muted">Listo para exportar a WhatsApp / Email Marketing</span>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive tabla-scroll-fijo">
+                    <table id="tablaBandejaSegmentacion" class="table table-hover table-striped mb-0 text-sm align-middle">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 80px;">Tipo</th>
+                                <th style="width: 110px;">Documento</th>
+                                <th>Contacto / Razón Social</th>
+                                <th style="width: 130px;">Celular / WhatsApp</th>
+                                <th>Correo Electrónico</th>
+                                <th>Perfil & Línea</th>
+                                <th>Canal Origen</th>
+                                <th class="text-center" style="width: 90px;">Visitas</th>
+                                <th class="text-right" style="width: 110px;">Facturado</th>
+                                <th style="width: 110px;">Última Compra</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Resultados == null || Model.Resultados.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="10" class="text-center py-4 text-muted">
+                                        <i class="fas fa-filter fa-3x mb-2 text-light"></i>
+                                        <p class="mb-0">No se encontraron contactos para la combinación de filtros seleccionada.</p>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in Model.ItemsPaginados)
+                                {
+                                    string cleanCelular = System.Text.RegularExpressions.Regex.Replace(item.Celular ?? "", @"[^\d]", "");
+                                    string waNumber = cleanCelular.StartsWith("51") ? cleanCelular : (cleanCelular.Length == 9 ? "51" + cleanCelular : cleanCelular);
+
+                                    <tr>
+                                        <td>
+                                            @if (item.TipoRegistro == "LEAD")
+                                            {
+                                                <span class="badge badge-info">Lead</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-success">Cliente</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="font-weight-bold">@item.Documento</span>
+                                        </td>
+                                        <td>
+                                            <div class="font-weight-bold text-dark">@item.NombreOContacto</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.Ubicacion))
+                                            {
+                                                <small class="text-muted"><i class="fas fa-map-marker-alt mr-1"></i>@item.Ubicacion</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(item.Celular))
+                                            {
+                                                <a href="https://wa.me/@waNumber" target="_blank" class="btn btn-xs btn-outline-success font-weight-bold py-0">
+                                                    <i class="fab fa-whatsapp mr-1"></i>@item.Celular
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">--</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">@item.Correo</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-light">@item.RubroPerfil</span>
+                                            <small class="d-block text-muted">@item.LineaNegocio</small>
+                                        </td>
+                                        <td>
+                                            <small class="text-secondary font-weight-bold">@item.CanalOrigen</small>
+                                            @if (!string.IsNullOrWhiteSpace(item.Campana))
+                                            {
+                                                <span class="badge badge-light border text-xs">@item.Campana</span>
+                                            }
+                                        </td>
+                                        <td class="text-center font-weight-bold">
+                                            @if (item.TotalVisitasMoodboard > 0)
+                                            {
+                                                <span class="badge badge-warning text-dark"><i class="fas fa-palette mr-1"></i>@item.TotalVisitasMoodboard</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">0</span>
+                                            }
+                                        </td>
+                                        <td class="text-right font-weight-bold text-success">
+                                            S/ @item.TotalFacturado.ToString("N2")
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">@(item.UltimaCompra.HasValue ? item.UltimaCompra.Value.ToString("dd/MM/yyyy") : "Sin compras")</small>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Paginación y Selector de Filas -->
+            <div class="card-footer bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center border-top">
+                <div class="d-flex align-items-center my-1">
+                    <label class="small text-muted mb-0 mr-2 font-weight-bold">Mostrar:</label>
+                    <select class="custom-select custom-select-sm" style="width: 80px;" onchange="cambiarPageSizeSegmentacion(this.value)">
+                        <option value="50" selected="@(Model.PageSize == 50)">50</option>
+                        <option value="100" selected="@(Model.PageSize == 100)">100</option>
+                        <option value="250" selected="@(Model.PageSize == 250)">250</option>
+                        <option value="500" selected="@(Model.PageSize == 500)">500</option>
+                    </select>
+                    <span class="small text-muted ml-3">
+                        @{
+                            int desde = Model.TotalRegistros == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+                            int hasta = Math.Min(Model.Page * Model.PageSize, Model.TotalRegistros);
+                            int totalPags = Math.Max(1, Model.TotalPaginas);
+                        }
+                        Mostrando <strong>@desde</strong> - <strong>@hasta</strong> de <strong>@Model.TotalRegistros</strong> registros
+                    </span>
+                </div>
+
+                <nav aria-label="Paginación de segmentación" class="my-1">
+                    <ul class="pagination pagination-sm m-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")" title="Primera Página">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(1); return false;">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")" title="Página Anterior">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(@(Model.Page - 1)); return false;">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        @{
+                            int startPage = Math.Max(1, Model.Page - 2);
+                            int endPage = Math.Min(totalPags, startPage + 4);
+                            if (endPage - startPage < 4)
+                            {
+                                startPage = Math.Max(1, endPage - 4);
+                            }
+                        }
+
+                        @if (startPage > 1)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(1); return false;">1</a>
+                            </li>
+                            @if (startPage > 2)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                        }
+
+                        @for (int p = startPage; p <= endPage; p++)
+                        {
+                            <li class="page-item @(Model.Page == p ? "active" : "")">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(@p); return false;">@p</a>
+                            </li>
+                        }
+
+                        @if (endPage < totalPags)
+                        {
+                            @if (endPage < totalPags - 1)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                            <li class="page-item">
+                                <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(@totalPags); return false;">@totalPags</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.Page >= totalPags ? "disabled" : "")" title="Página Siguiente">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(@(Model.Page + 1)); return false;">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(Model.Page >= totalPags ? "disabled" : "")" title="Última Página">
+                            <a class="page-link" href="javascript:void(0)" onclick="cambiarPaginaSegmentacion(@totalPags); return false;">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Formulario oculto para enviar POST de descarga Excel -->
+<form id="formExportarExcel" method="post" action="@Url.Action("ExportarExcel", "Segmentacion")" style="display: none;">
+    <input type="hidden" name="comportamientoCompra" id="expComportamientoCompra" />
+    <input type="hidden" name="montoMinimoCompra" id="expMontoMinimoCompra" />
+    <input type="hidden" name="lineaNegocio" id="expLineaNegocio" />
+    <input type="hidden" name="rubroPerfil" id="expRubroPerfil" />
+    <input type="hidden" name="distrito" id="expDistrito" />
+    <input type="hidden" name="interaccionMoodboard" id="expInteraccionMoodboard" />
+    <input type="hidden" name="canalOrigen" id="expCanalOrigen" />
+    <input type="hidden" name="codigoCampana" id="expCodigoCampana" />
+</form>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+        $('#formSegmentacion').on('submit', function (e) {
+            if ($('#workspace').length > 0) {
+                e.preventDefault();
+                $('#segPage').val(1);
+                var params = $(this).serialize();
+                var url = '@Url.Action("Index", "Segmentacion")?' + params;
+                $('#workspace').getView({ urlAction: url });
+            }
+        });
+
+        habilitarAjusteYOrdenamientoTabla('#tablaBandejaSegmentacion');
+    });
+
+    // Inicializar inmediatamente para navegación SPA via getView
+    setTimeout(function () {
+        habilitarAjusteYOrdenamientoTabla('#tablaBandejaSegmentacion');
+    }, 50);
+
+    function habilitarAjusteYOrdenamientoTabla(tableSelector) {
+        var $table = $(tableSelector);
+        if ($table.length === 0) return;
+
+        var $headers = $table.find('thead th');
+
+        $headers.each(function () {
+            var $th = $(this);
+
+            // 1. Column Resizer (Ajuste interactivo de ancho de columna)
+            if ($th.find('.col-resizer').length === 0) {
+                var $resizer = $('<div class="col-resizer"></div>');
+                $th.append($resizer);
+
+                $resizer.on('mousedown', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    var startX = e.pageX;
+                    var startWidth = $th.outerWidth();
+                    $resizer.addClass('resizing');
+
+                    $(document).on('mousemove.colResize', function (eMove) {
+                        var newWidth = Math.max(50, startWidth + (eMove.pageX - startX));
+                        $th.css({
+                            'width': newWidth + 'px',
+                            'min-width': newWidth + 'px',
+                            'max-width': newWidth + 'px'
+                        });
+                    });
+
+                    $(document).on('mouseup.colResize', function () {
+                        $resizer.removeClass('resizing');
+                        $(document).off('.colResize');
+                    });
+                });
+            }
+
+            // 2. Column Sorting (Ordenamiento clickeable ascendente/descendente)
+            if (!$th.hasClass('no-sort') && $th.text().trim() !== 'Acciones' && $th.find('.sort-icon').length === 0) {
+                $th.addClass('th-sortable');
+                $th.append('<i class="fas fa-sort sort-icon"></i>');
+
+                $th.on('click', function (e) {
+                    if ($(e.target).hasClass('col-resizer')) return;
+
+                    var colIdx = $th.index();
+                    var asc = !$th.hasClass('th-sort-asc');
+
+                    $headers.removeClass('th-sort-asc th-sort-desc');
+                    $headers.find('.sort-icon').removeClass('fa-sort-up fa-sort-down text-primary').addClass('fa-sort');
+
+                    if (asc) {
+                        $th.addClass('th-sort-asc');
+                        $th.find('.sort-icon').removeClass('fa-sort').addClass('fa-sort-up text-primary');
+                    } else {
+                        $th.addClass('th-sort-desc');
+                        $th.find('.sort-icon').removeClass('fa-sort').addClass('fa-sort-down text-primary');
+                    }
+
+                    ordenarFilasTabla($table, colIdx, asc);
+                });
+            }
+        });
+    }
+
+    function ordenarFilasTabla($table, colIdx, asc) {
+        var $tbody = $table.find('tbody');
+        var rows = $tbody.find('tr').get();
+
+        if (rows.length <= 1 && $(rows[0]).find('td[colspan]').length > 0) return;
+
+        rows.sort(function (a, b) {
+            var valA = $(a).children('td').eq(colIdx).text().trim();
+            var valB = $(b).children('td').eq(colIdx).text().trim();
+
+            // Detección de montos monetarios (ej. S/ 28,500.00 o S/ 0.00)
+            if (valA.indexOf('S/') >= 0 || valB.indexOf('S/') >= 0) {
+                var numA = parseFloat(valA.replace(/[^\d.-]/g, '')) || 0;
+                var numB = parseFloat(valB.replace(/[^\d.-]/g, '')) || 0;
+                return asc ? (numA - numB) : (numB - numA);
+            }
+
+            // Detección de fechas (dd/MM/yyyy)
+            var dateRegex = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/;
+            var matchA = valA.match(dateRegex);
+            var matchB = valB.match(dateRegex);
+            if (matchA && matchB) {
+                var timeA = new Date(parseInt(matchA[3]), parseInt(matchA[2]) - 1, parseInt(matchA[1])).getTime();
+                var timeB = new Date(parseInt(matchB[3]), parseInt(matchB[2]) - 1, parseInt(matchB[1])).getTime();
+                return asc ? (timeA - timeB) : (timeB - timeA);
+            }
+
+            // Comparación de texto y números naturales
+            return asc ? valA.localeCompare(valB, 'es', { numeric: true }) : valB.localeCompare(valA, 'es', { numeric: true });
+        });
+
+        $.each(rows, function (idx, row) {
+            $tbody.append(row);
+        });
+    }
+
+    function cambiarPageSizeSegmentacion(size) {
+        $('#segPageSize').val(size);
+        $('#segPage').val(1);
+        var params = $('#formSegmentacion').serialize();
+        var url = '@Url.Action("Index", "Segmentacion")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function cambiarPaginaSegmentacion(p) {
+        var totalPags = @Math.Max(1, Model.TotalPaginas);
+        if (p < 1 || p > totalPags) return;
+        $('#segPage').val(p);
+        var params = $('#formSegmentacion').serialize();
+        var url = '@Url.Action("Index", "Segmentacion")?' + params;
+        if ($('#workspace').length > 0) {
+            $('#workspace').getView({ urlAction: url });
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function exportarExcelSegmentacion() {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'info',
+                title: 'Exportando Audiencia',
+                text: 'Generando archivo Excel con los filtros seleccionados...',
+                timer: 2000,
+                showConfirmButton: false,
+                toast: true,
+                position: 'top-end'
+            });
+        }
+
+        $('#expComportamientoCompra').val($('#comportamientoCompra').val());
+        $('#expMontoMinimoCompra').val($('#montoMinimoCompra').val());
+        $('#expLineaNegocio').val($('#lineaNegocio').val());
+        $('#expRubroPerfil').val($('#rubroPerfil').val());
+        $('#expDistrito').val($('#distrito').val());
+        $('#expInteraccionMoodboard').val($('#interaccionMoodboard').val());
+        $('#expCanalOrigen').val($('#canalOrigen').val());
+        $('#expCodigoCampana').val($('#codigoCampana').val());
+
+        $('#formExportarExcel').submit();
+    }
+</script>

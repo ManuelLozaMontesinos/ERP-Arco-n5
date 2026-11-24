@@ -4,58 +4,132 @@
 @using ESD.Core.Web.JS;
 @using ESD.ERP.Common;
 @using ESD.ERP.Web.Infrastructure;
+<style type="text/css">
+   .rh-sync-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      border: 1px solid #dee2e6;
+      background-color: #f8f9fa;
+      font-size: 0.82rem;
+   }
+   body.dark-mode .rh-sync-bar {
+      background-color: #2f353a;
+      border-color: #454d55;
+      color: #dee2e6;
+   }
+   .rh-cell-tardanza {
+      color: #c92a2a !important;
+      font-weight: 700 !important;
+   }
+   body.dark-mode .rh-cell-tardanza {
+      color: #ff6b6b !important;
+   }
+   .rh-cell-hextra {
+      color: #0b7285 !important;
+      font-weight: 700 !important;
+   }
+   body.dark-mode .rh-cell-hextra {
+      color: #4dabf7 !important;
+   }
+   #bandejaContainer .ui-jqgrid-ftable td {
+      font-weight: 700 !important;
+      background-color: rgba(13, 110, 253, 0.08);
+   }
+   body.dark-mode #bandejaContainer .ui-jqgrid-ftable td {
+      background-color: rgba(56, 189, 248, 0.14);
+      color: #f8f9fa;
+   }
+</style>
 <esd-menubar id="menuBar" Title="@Model.Title" for="@Model.MenuItemList" onclick="menuBarOnClick"></esd-menubar>
 <section id="app-content" class="content">
-   <div id="app-search-card" class="card">
-      <div class="card-body">
-         <div class="row">
-            <div id="app-search-input-group" class="col-11">
-               <div class="form-group row">
-                  <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaDesde" col-position="col-lg-2" label="Desde" col-label-position="col-lg-2"></esd-datetimepicker>
-                  <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaHasta" col-position="col-lg-2" label="Hasta" col-label-position="col-lg-2"></esd-datetimepicker>
+   <!-- Filtros unificados en una sola tarjeta compacta -->
+   <div id="app-search-card" class="card mb-2">
+      <div class="card-body py-2">
+         <div class="row align-items-center">
+            <div id="app-search-input-group" class="col-lg-10">
+               <div class="form-group row mb-0 align-items-center">
+                  <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaDesde" col-position="col-lg-2 col-md-4" label="Desde" col-label-position="col-lg-1 col-md-2"></esd-datetimepicker>
+                  <esd-datetimepicker for="@Model.PersonalMarcacionDTO.FechaHasta" col-position="col-lg-2 col-md-4" label="Hasta" col-label-position="col-lg-1 col-md-2"></esd-datetimepicker>
+                  <label class="col-lg-1 col-md-2 col-form-label col-form-label-sm text-lg-right font-weight-bold">Personal</label>
+                  <div class="col-lg-2 col-md-4">
+                     <input type="text" id="RazonSocial" class="form-control form-control-sm" maxlength="150" placeholder="Apellidos y nombres..." autocomplete="off" />
+                  </div>
+                  <label class="col-lg-1 col-md-2 col-form-label col-form-label-sm text-lg-right font-weight-bold">Incidencia</label>
+                  <div class="col-lg-2 col-md-4">
+                     <select id="FiltroIncidencia" class="form-control form-control-sm">
+                        <option value="">-- Todas --</option>
+                        <option value="INCOMPLETA">Marcas Incompletas</option>
+                        <option value="TARDANZA">Con Tardanza</option>
+                        <option value="HEXTRAS">Con Horas Extras</option>
+                        <option value="SIN_VERIF">Sin Verificar</option>
+                        <option value="FALTA">Faltas</option>
+                     </select>
+                  </div>
                </div>
             </div>
-            <div class="col-1">
-               <div class="form-group row">
-                  <esd-button id="clearButton" content="Limpiar" button-style="Primary" size="Small" block="true" onclick="clearButtonOnClick()"></esd-button>
-               </div>
+            <div class="col-lg-2 d-flex justify-content-end" style="gap: 6px;">
+               <button type="button" id="consultarButton" class="btn btn-primary btn-sm px-3" onclick="consultarMarcaciones()">
+                  <i class="fas fa-search mr-1"></i>Consultar
+               </button>
+               <button type="button" id="clearButton" class="btn btn-outline-secondary btn-sm px-2" onclick="clearButtonOnClick()" title="Restablecer filtros">
+                  <i class="fas fa-eraser"></i>
+               </button>
             </div>
          </div>
       </div>
    </div>
+
+   <!-- Barra discreta de estado de sincronización y acciones rápidas -->
+   <div class="rh-sync-bar">
+      <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
+         <span id="rhSyncEstadoBadge" class="badge badge-secondary px-2 py-1">
+            <i class="fas fa-fingerprint mr-1"></i>Consultando estado del reloj...
+         </span>
+         <span id="rhSyncResumenBadges" class="d-inline-flex flex-wrap align-items-center" style="gap: 6px;"></span>
+      </div>
+      <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
+         <button type="button" class="btn btn-xs btn-outline-warning" onclick="verDnisSinEmparejar()" title="Ver empleados que marcan en ATT2000.MDB pero no figuran en dbo.personal">
+            <i class="fas fa-user-times mr-1"></i>DNIs sin emparejar
+         </button>
+         <button type="button" class="btn btn-xs btn-outline-success" onclick="verificarLoteVisible(true)" title="Marcar como Verificado todos los registros mostrados en la grilla">
+            <i class="fas fa-check-double mr-1"></i>Verificar visibles
+         </button>
+      </div>
+   </div>
+
+   <!-- Leyenda visual de Código de Turnos / Colores de Marcaciones -->
+   <div class="d-flex flex-wrap align-items-center py-1 px-2 mb-2 bg-light border rounded" style="gap: 12px; font-size: 11px;">
+      <span class="text-muted font-weight-bold"><i class="fas fa-palette mr-1 text-primary"></i>Código de Turnos:</span>
+      <span><span class="badge" style="background-color:#ffedd5; color:#c2410c; border:1px solid #fed7aa; font-weight:600; padding:2px 6px;">05:00 - 07:30</span> H. Extra Madrugada (Naranja)</span>
+      <span><span class="badge" style="background-color:#dcfce7; color:#15803d; border:1px solid #bbf7d0; font-weight:600; padding:2px 6px;">08:00 - 17:30</span> Horario Normal / Break (Verde)</span>
+      <span><span class="badge" style="background-color:#f3e8ff; color:#6b21a8; border:1px solid #e9d5ff; font-weight:600; padding:2px 6px;">17:31 - 22:00</span> H. Extra Noche (Morado)</span>
+   </div>
+
    <esd-hidden id="gridColModel" value="@Model.GridColModel"></esd-hidden>
    <esd-hidden id="gridColName" value="@Model.GridColNames"></esd-hidden>
    <esd-hidden id="horaList" value="@Model.HoraList"></esd-hidden>
+
    <div>
-      <ul class="nav nav-tabs" role="tablist" id="detailTab">
-         <li class="nav-item">
-            <a class="nav-link active" href="#marcacionTab" role="tab" data-toggle="tab">Marcaciones</a>
-         </li>
-      </ul>
-      <div class="tab-content">
-         <div class="tab-pane active" id="marcacionTab" role="tabpanel">
-            <nav class="navbar bg-white">
-               <div class="col-12">
-                  <div class="form-group row">
-                     <esd-textbox id="RazonSocial" col-position="col-lg-6" label="Apellidos y Nombres" col-label-position="col-lg-2" max-length="150"></esd-textbox>
-                  </div>
-               </div>
-            </nav>
-            <div>
-               <esd-menubar id="marcacionMenuBar" size="Small" menu-style="NewEditAndSaveCancel" onclick="marcacionMenuBarOnClick"></esd-menubar>
-            </div>
-            <div id="bandejaContainer">
-               <table id="bandejaGrid"></table>
-               <div id="bandejaPager"></div>
-            </div>
-         </div>
-      </div>
+      <esd-menubar id="marcacionMenuBar" size="Small" menu-style="NewEditAndSaveCancel" onclick="marcacionMenuBarOnClick"></esd-menubar>
+   </div>
+   <div id="bandejaContainer">
+      <table id="bandejaGrid"></table>
+      <div id="bandejaPager"></div>
    </div>
 </section>
+<esd-dialog id="sincronizarMdbEditPopup" title="Sincronizar desde Reloj Biométrico (ATT2000.MDB)" onclick="sincronizarMdbEditPopupOnClick" size="Large">
+   <div id="sincronizarMdbEditPopupContent"></div>
+</esd-dialog>
 <esd-dialog id="importarEditPopup" title="Importar Marcaciones Biométricas (.xls / .xlsx)" onclick="importarEditPopupOnClick" size="Large">
    <div id="importarEditPopupContent"></div>
 </esd-dialog>
-<esd-dialog id="sincronizarEditPopup" title="Sincronizar Marcaciones" onclick="sincronizarEditPopupOnClick">
+<esd-dialog id="sincronizarEditPopup" title="Recalcular Horas de Marcaciones" onclick="sincronizarEditPopupOnClick">
    <div id="sincronizarEditPopupContent"></div>
 </esd-dialog>
 <esd-dialog id="exportarEditPopup" title="Exportar Marcaciones" onclick="exportarEditPopupOnClick">
@@ -68,6 +142,8 @@
    <div id="marcacionEditPopupContent"></div>
 </esd-dialog>
 <script type="text/javascript">
+   var rhSearchTimer = null;
+
    $(document).ready(function () {
 
       var columnModel = JSON.parse($('#gridColModel').val());
@@ -77,8 +153,87 @@
          switch (cm.name) {
             case '_selM':
                cm.formatter = function (cellvalue, options, rowObject) {
-                  return '<button class="btn btn-xs btn-outline-secondary" title="Ver Marcacion Reloj" name="marcacionButton" onclick="mostrarMarcacion(' + options.rowId + ');"><span class=\'fas fa-user-clock\'/></button>';
+                  if (options.rowId === '' || options.rowId === 'footer') return '';
+                  return '<button class="btn btn-xs btn-outline-secondary" title="Ver / Editar Marcaciones del Reloj" name="marcacionButton" onclick="mostrarMarcacion(' + options.rowId + ');"><span class=\'fas fa-user-clock\'/></button>';
                };
+               break;
+
+            case 'HoraMinuto':
+               cm.formatter = function (cellvalue, options, rowObject) {
+                  var txt = (cellvalue || '').trim();
+                  if (!txt) return '<span class="text-muted">-</span>';
+                  if (txt.indexOf('Incompletas:') === 0 || txt === 'Completo') {
+                     return '<span class="text-primary">' + $('<div>').text(txt).html() + '</span>';
+                  }
+                  var marcas = txt.split(/\s+/).filter(Boolean);
+                  var esFalta = false;
+                  var esVerif = false;
+                  if (rowObject) {
+                     var vFalta = rowObject.EsFalta !== undefined ? rowObject.EsFalta : (Array.isArray(rowObject) ? rowObject[6] : null);
+                     esFalta = vFalta === '1' || vFalta === 'S' || vFalta === true;
+                     var vVerif = rowObject.Verificado !== undefined ? rowObject.Verificado : (Array.isArray(rowObject) ? rowObject[8] : null);
+                     esVerif = vVerif === '1' || vVerif === 'S' || vVerif === true;
+                  }
+
+                  // Renderizar cada marca individual con su color distintivo por tramo:
+                  // 1. Naranja: Horas Extra Madrugada (05:00 a 07:30 / 07:35)
+                  // 2. Verde: Horario Normal / Break (08:00 a 17:30)
+                  // 3. Morado: Horas Extra Noche (17:31 a 22:00 / 23:00)
+                  var htmlMarcas = marcas.map(function (m) {
+                     var cleanM = m.trim();
+                     var parts = cleanM.split(':');
+                     var min = 0;
+                     if (parts.length >= 2) {
+                        min = (parseInt(parts[0], 10) * 60) + parseInt(parts[1], 10);
+                     }
+                     var bgStyle = '';
+                     var titleStr = '';
+
+                     if (min >= 300 && min <= 455) {
+                        bgStyle = 'background-color:#ffedd5; color:#c2410c; border:1px solid #fed7aa;';
+                        titleStr = 'H. Extra Madrugada (05:00 - 07:30)';
+                     } else if (min >= 1051 && min <= 1380) {
+                        bgStyle = 'background-color:#f3e8ff; color:#6b21a8; border:1px solid #e9d5ff;';
+                        titleStr = 'H. Extra Noche (17:31 - 22:00)';
+                     } else {
+                        bgStyle = 'background-color:#dcfce7; color:#15803d; border:1px solid #bbf7d0;';
+                        titleStr = 'Horario Normal / Break (08:00 - 17:30)';
+                     }
+
+                     return '<span class="badge" style="' + bgStyle + ' font-size:11px; font-weight:600; padding:2px 5px; margin-right:3px;" title="' + titleStr + '">' + $('<div>').text(cleanM).html() + '</span>';
+                  }).join('');
+
+                  if (!esFalta && !esVerif && (marcas.length === 1 || marcas.length % 2 !== 0)) {
+                     htmlMarcas += ' <span class="badge badge-warning text-dark ml-1" title="Número impar de marcaciones en el día"><i class="fas fa-exclamation-triangle"></i> ' + marcas.length + 'm</span>';
+                  }
+                  return htmlMarcas;
+               };
+               break;
+
+            case 'HTARD':
+               cm.cellattr = function (rowId, val) {
+                  if (val && val !== '00.00' && val !== '0.00' && val !== '0') return ' class="rh-cell-tardanza"';
+                  return '';
+               };
+               if (cm.editoptions) {
+                  cm.editoptions.dataInit = function (elem) {
+                     $(elem).inputmask({ alias: 'datetime', inputFormat: 'HH.MM' });
+                  };
+               }
+               break;
+
+            case 'HEN':
+            case 'HE15':
+            case 'HE20':
+               cm.cellattr = function (rowId, val) {
+                  if (val && val !== '00.00' && val !== '0.00' && val !== '0') return ' class="rh-cell-hextra"';
+                  return '';
+               };
+               if (cm.editoptions) {
+                  cm.editoptions.dataInit = function (elem) {
+                     $(elem).inputmask({ alias: 'datetime', inputFormat: 'HH.MM' });
+                  };
+               }
                break;
 
             default:
@@ -95,7 +250,7 @@
       }
 
       $("#bandejaGrid").jqGrid({
-         @GridHelper.DefaultProperties(new Dictionary<string, string>() { { "rowNum", "1500" }, { "rowList", "[1500]" } })
+         @GridHelper.DefaultProperties(new Dictionary<string, string>() { { "rowNum", "50" }, { "rowList", "[50,100,250,500]" } })
          url: "@Url.Action("ListarBandeja", "Marcacion")",
          postData: {
             jsonModel: function () {
@@ -106,11 +261,18 @@
                      { name: "PersonalMarcacionDTO.PersonalDTO.ProveedorDTO.RazonSocial", value: $('#RazonSocial').val() }
                   ]
                ));
+            },
+            filtroIncidencia: function () {
+               return $('#FiltroIncidencia').val() || '';
             }
          },
          colNames: $('#gridColName').val().split(','),
          colModel: columnModel,
          pager: "#bandejaPager",
+         autowidth: true,
+         shrinkToFit: true,
+         footerrow: true,
+         userDataOnFooter: true,
          onSelectRow: function (rowid) {
             if (rowid == null || rowid == 0)
                return;
@@ -124,20 +286,47 @@
          },
          gridComplete: function () {
             editCustomGridMenuBar('marcacionMenuBar', 'bandejaGrid');
-            $("#bandejaGrid").appGrid('resizeGrid', 'remuneraContainer');
+            ajustarAnchoGrillaMarcacion();
          },
          @GridHelper.RowDeletedStyle("Estado",EstadoConstante.INACTIVO)
-         loadComplete: function () {
-
-            var rowCount = $('#bandejaGrid').appGrid('rowCount');
-            if (rowCount === 0)
-               $('#menuBar').appMenu('disabledButton', { buttonId: 'save', disabled: true });
-            else
-               $('#menuBar').appMenu('disabledButton', { buttonId: 'save', disabled: false });
+         loadComplete: function (data) {
+            if (data && data.resumen) {
+               var r = data.resumen;
+               var htmlBadges =
+                  '<span class="badge badge-light border">Registros: <strong>' + r.totalRegistros + '</strong></span>' +
+                  '<span class="badge badge-light border">Empleados: <strong>' + r.totalEmpleados + '</strong></span>';
+               if (r.totalIncompletas > 0) {
+                  htmlBadges += '<span class="badge badge-warning text-dark" style="cursor:pointer;" onclick="$(\'#FiltroIncidencia\').val(\'INCOMPLETA\').trigger(\'change\')" title="Clic para filtrar marcas incompletas"><i class="fas fa-exclamation-triangle mr-1"></i>Incompletas: ' + r.totalIncompletas + '</span>';
+               }
+               if (r.totalTardanzas > 0) {
+                  htmlBadges += '<span class="badge badge-danger" style="cursor:pointer;" onclick="$(\'#FiltroIncidencia\').val(\'TARDANZA\').trigger(\'change\')" title="Clic para filtrar tardanzas"><i class="fas fa-clock mr-1"></i>Tardanzas: ' + r.totalTardanzas + '</span>';
+               }
+               if (r.totalSinVerif > 0) {
+                  htmlBadges += '<span class="badge badge-info" style="cursor:pointer;" onclick="$(\'#FiltroIncidencia\').val(\'SIN_VERIF\').trigger(\'change\')" title="Clic para filtrar sin verificar">Sin verif.: ' + r.totalSinVerif + '</span>';
+               }
+               $('#rhSyncResumenBadges').html(htmlBadges);
+            }
+            ajustarAnchoGrillaMarcacion();
          },
          height: calculateGridHeight('bandejaContainer')
       });
 
+      $(window).off('resize.rhMarcacion').on('resize.rhMarcacion', function () {
+         ajustarAnchoGrillaMarcacion();
+      });
+
+      cargarEstadoSyncReloj();
+
+      $('#sincronizarMdbEditPopup').setDialog({
+         onShow: function (p) {
+            $(this).getView({
+               urlAction: '@Url.Action("SincronizarMdbEditPopup", "Marcacion")',
+               container: 'sincronizarMdbEditPopupContent',
+               showLoading: false,
+               hideLoading: false
+            });
+         }
+      });
       $('#importarEditPopup').setDialog({
          onShow: function (p) {
             $(this).getView({
@@ -210,11 +399,156 @@
       });
 
    });
+   function ajustarAnchoGrillaMarcacion() {
+      var $cont = $('#bandejaContainer');
+      if ($cont.length) {
+         var w = $cont.width();
+         if (w && w > 200) {
+            $('#bandejaGrid').jqGrid('setGridWidth', w, true);
+         }
+      }
+   }
+
+   function consultarMarcaciones() {
+      $('#bandejaGrid').appGrid('reloadJSON');
+   }
+
+   function cargarEstadoSyncReloj() {
+      $.get('@Url.Action("ObtenerEstadoSyncReloj", "Marcacion")', { cid: '@Model.ViewModelState.CID' }, function (res) {
+         var $badge = $('#rhSyncEstadoBadge');
+         if (res && res.success && res.data) {
+            var d = res.data;
+            if (d.archivoExiste) {
+               var txt = d.ultimaMarcaSincronizada
+                  ? ('Última marca MDB: ' + d.ultimaMarcaSincronizada + ' | Hoy: ' + (d.totalMarcasHoy || 0))
+                  : ('MDB listo (' + d.ultimaModArchivo + ')');
+               $badge.removeClass('badge-secondary badge-danger').addClass('badge-success')
+                  .attr('title', 'Archivo: ' + (d.rutaArchivo || ''))
+                  .html('<i class="fas fa-fingerprint mr-1"></i>' + txt);
+            } else {
+               $badge.removeClass('badge-secondary badge-success').addClass('badge-danger')
+                  .attr('title', 'No accesible: ' + (d.rutaArchivo || ''))
+                  .html('<i class="fas fa-exclamation-triangle mr-1"></i>ATT2000.MDB no accesible');
+            }
+         }
+      });
+   }
+
+   function verDnisSinEmparejar() {
+      if (window.Swal) {
+         Swal.fire({
+            title: 'Analizando ATT2000.MDB...',
+            text: 'Buscando empleados del reloj (últimos 30 días) sin coincidencia en dbo.personal.',
+            allowOutsideClick: false,
+            didOpen: function () { Swal.showLoading(); }
+         });
+      }
+
+      $.get('@Url.Action("ConsultarDnisSinEmparejar", "Marcacion")', { cid: '@Model.ViewModelState.CID', diasAtras: 30 }, function (res) {
+         if (res && res.success) {
+            var list = res.data || [];
+            if (list.length === 0) {
+               Swal.fire({
+                  icon: 'success',
+                  title: 'Todo emparejado',
+                  text: 'Todos los empleados que marcaron en los últimos 30 días existen activos en dbo.personal.'
+               });
+               return;
+            }
+            var rowsHtml = list.map(function (it) {
+               return '<tr>' +
+                  '<td class="font-weight-bold text-primary">' + $('<div>').text(it.documento).html() + '</td>' +
+                  '<td class="text-left">' + $('<div>').text(it.nombreReloj).html() + '</td>' +
+                  '<td>' + $('<div>').text(it.ultimaMarca).html() + '</td>' +
+                  '<td><span class="badge badge-secondary">' + it.cantidadMarcas + '</span></td>' +
+               '</tr>';
+            }).join('');
+
+            var tableHtml =
+               '<div class="text-left small mb-2 text-muted">Estos empleados registran marcaciones en el reloj biométrico (últimos 30 días), pero su documento no coincide con un registro activo en <code>dbo.personal</code>:</div>' +
+               '<div class="table-responsive" style="max-height: 260px; overflow-y: auto;">' +
+               '<table class="table table-sm table-bordered table-striped mb-0 small">' +
+               '<thead><tr><th>DNI / Doc.</th><th>Nombre en Reloj</th><th>Última Marca</th><th>Marcas</th></tr></thead>' +
+               '<tbody>' + rowsHtml + '</tbody></table></div>';
+
+            Swal.fire({
+               icon: 'warning',
+               title: list.length + ' empleado(s) sin emparejar',
+               html: tableHtml,
+               width: 680,
+               confirmButtonText: 'Entendido'
+            });
+         } else {
+            Swal.fire({ icon: 'error', title: 'Error', text: (res && res.message) ? res.message : 'No se pudo consultar ATT2000.MDB.' });
+         }
+      }).fail(function () {
+         Swal.fire({ icon: 'error', title: 'Error de comunicación', text: 'No se pudo contactar al servidor.' });
+      });
+   }
+
+   function verificarLoteVisible(verificado) {
+      var ids = [];
+      var rowIds = $('#bandejaGrid').jqGrid('getDataIDs');
+      for (var i = 0; i < rowIds.length; i++) {
+         var row = $('#bandejaGrid').jqGrid('getRowData', rowIds[i]);
+         var pmId = parseInt(row.PersonalMarcacionId) || 0;
+         if (pmId > 0) ids.push(pmId);
+      }
+      if (ids.length === 0) {
+         if (window.Swal) Swal.fire({ icon: 'info', title: 'Sin registros', text: 'No hay registros visibles en la grilla para verificar.' });
+         else msgAlert(msgAlertTypeConstant.INFORMATION, 'No hay registros visibles en la grilla.');
+         return;
+      }
+
+      var ejecutar = function () {
+         $.ajax({
+            url: '@Url.Action("VerificarEnLote", "Marcacion")?cid=' + encodeURIComponent('@Model.ViewModelState.CID'),
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ cid: '@Model.ViewModelState.CID', ids: ids, verificado: verificado }),
+            success: function (res) {
+               if (res && res.success) {
+                  $('#bandejaGrid').appGrid('reloadJSON');
+                  if (window.Swal) {
+                     Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 3000 });
+                  } else {
+                     msgAlert(msgAlertTypeConstant.SUCCESS, res.message);
+                  }
+               } else {
+                  if (window.Swal) Swal.fire({ icon: 'error', title: 'Error', text: (res && res.message) || 'No se pudo actualizar.' });
+                  else msgAlert(msgAlertTypeConstant.ERROR, (res && res.message) || 'No se pudo actualizar.');
+               }
+            },
+            error: function () {
+               if (window.Swal) Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error al comunicarse con el servidor.' });
+            }
+         });
+      };
+
+      if (window.Swal) {
+         Swal.fire({
+            icon: 'question',
+            title: '¿Verificar ' + ids.length + ' registro(s)?',
+            text: 'Se marcará el check "Verif." en todos los registros actualmente visibles en la grilla.',
+            showCancelButton: true,
+            confirmButtonColor: '#198754',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fas fa-check-double mr-1"></i>Sí, verificar todos',
+            cancelButtonText: 'Cancelar',
+            reverseButtons: true
+         }).then(function (r) {
+            if (r.isConfirmed) ejecutar();
+         });
+      } else if (confirm('¿Verificar ' + ids.length + ' registros visibles?')) {
+         ejecutar();
+      }
+   }
+
    function clearButtonOnClick() {
-      $('#app-search-input-group').find('input:text').val('');
-      $("#FechaDesde").val('@DateTime.Today.ToShortDateString()');
-      $("#FechaHasta").val('@DateTime.Today.ToShortDateString()');
+      $("#FechaDesde").val('@DateTime.Today.AddDays(-7).ToString("dd/MM/yyyy")');
+      $("#FechaHasta").val('@DateTime.Today.ToString("dd/MM/yyyy")');
       $("#RazonSocial").val('');
+      $("#FiltroIncidencia").val('');
       $('#bandejaGrid').appGrid('reloadJSON');
    }
    $(function () {
@@ -222,18 +556,34 @@
          $('#bandejaGrid').appGrid('reloadJSON');
       });
       $("#FechaDesde, #FechaHasta").keydown(function (e) {
-         if (e.which == 13 || event.which == 13) {
+         if (e.which == 13) {
             e.preventDefault();
             $('#bandejaGrid').appGrid('reloadJSON');
          }
       });
-      $("#RazonSocial").change(function () {
+      $("#RazonSocial").on('keydown', function (e) {
+         if (e.which == 13) {
+            e.preventDefault();
+            clearTimeout(rhSearchTimer);
+            $('#bandejaGrid').appGrid('reloadJSON');
+         }
+      }).on('input', function () {
+         clearTimeout(rhSearchTimer);
+         rhSearchTimer = setTimeout(function () {
+            $('#bandejaGrid').appGrid('reloadJSON');
+         }, 350);
+      });
+      $("#FiltroIncidencia").on('change', function () {
          $('#bandejaGrid').appGrid('reloadJSON');
       });
    });
    function menuBarOnClick(key) {
 
       switch (key) {
+         case 'sincronizarMdb':
+            $('#sincronizarMdbEditPopup').showDialog({ editAction: '@ViewModelEditAction.Edit' });
+            break;
+
          case 'importar':
             $('#importarEditPopup').showDialog({ editAction: '@ViewModelEditAction.Edit' });
             break;
@@ -247,6 +597,88 @@
             break;
       }
       return true;
+   };
+   function sincronizarMdbEditPopupOnClick() {
+      if (typeof mp_validarSyncMdb === 'function' && !mp_validarSyncMdb())
+         return false;
+
+      var fechaDesde = ($('#mp-mdb-panel #mp-FechaDesde').val() || '').trim();
+      var fechaHasta = ($('#mp-mdb-panel #mp-FechaHasta').val() || '').trim();
+
+      $('#mp-mdb-loading').removeClass('d-none');
+
+      $.ajax({
+         url: '@Url.Action("EjecutarSincronizacionMdb", "Marcacion")',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify({
+            cid: '@Model.ViewModelState.CID',
+            fechaDesde: fechaDesde,
+            fechaHasta: fechaHasta
+         }),
+         success: function (res) {
+            $('#mp-mdb-loading').addClass('d-none');
+            if (res && res.success) {
+               if (res.fechaDesde && res.fechaHasta) {
+                  $('#FechaDesde').val(res.fechaDesde);
+                  $('#FechaHasta').val(res.fechaHasta);
+               }
+               $('#bandejaGrid').appGrid('reloadJSON');
+               cargarEstadoSyncReloj();
+               $('#sincronizarMdbEditPopup').hideDialog();
+
+               var htmlResumen =
+                  '<div class="text-left small">' +
+                  '<div><strong>Periodo:</strong> ' + (res.fechaDesde || '') + ' al ' + (res.fechaHasta || '') + '</div>' +
+                  '<div><strong>Marcaciones leídas en MDB:</strong> ' + (res.totalLeidasMdb || 0) + '</div>' +
+                  '<div class="text-success"><strong>Nuevas insertadas:</strong> ' + (res.totalInsertadas || 0) + '</div>' +
+                  '<div><strong>Ya registradas (omitidas):</strong> ' + (res.totalYaExistian || 0) + '</div>' +
+                  '<div><strong>Empleados procesados:</strong> ' + (res.totalEmpleados || 0) + '</div>';
+
+               if (res.equipos && res.equipos.length > 0) {
+                  htmlResumen += '<div><strong>Relojes detectados:</strong> ' + res.equipos.join(', ') + '</div>';
+               }
+
+               if (res.noEncontrados && res.noEncontrados.length > 0) {
+                  htmlResumen +=
+                     '<div class="mt-2 p-2 rounded border border-warning" style="max-height: 120px; overflow-y: auto;">' +
+                     '<strong class="text-warning"><i class="fas fa-exclamation-triangle mr-1"></i>No encontrados en dbo.personal (' + res.noEncontrados.length + '):</strong><br/>' +
+                     res.noEncontrados.map(function (x) { return $('<div>').text(x).html(); }).join('<br/>') +
+                     '</div>';
+               }
+               htmlResumen += '</div>';
+
+               if (window.Swal) {
+                  Swal.fire({
+                     icon: 'success',
+                     title: 'Sincronización completada',
+                     html: htmlResumen,
+                     confirmButtonText: 'Aceptar'
+                  });
+               } else {
+                  msgAlert(msgAlertTypeConstant.SUCCESS, res.message);
+               }
+            } else {
+               var errMsg = (res && res.message) ? res.message : 'No se pudo completar la sincronización.';
+               if (window.Swal) {
+                  Swal.fire({ icon: 'error', title: 'Error al sincronizar', text: errMsg });
+               } else {
+                  msgAlert(msgAlertTypeConstant.ERROR, errMsg);
+               }
+            }
+         },
+         error: function (xhr, status, error) {
+            $('#mp-mdb-loading').addClass('d-none');
+            var errMsg = 'Error de comunicación con el servidor: ' + (error || status);
+            if (window.Swal) {
+               Swal.fire({ icon: 'error', title: 'Error de conexión', text: errMsg });
+            } else {
+               msgAlert(msgAlertTypeConstant.ERROR, errMsg);
+            }
+         }
+      });
+
+      return false;
    };
    function importarEditPopupOnClick() {
       if (!mp_validarArchivoImportar())
@@ -316,7 +748,8 @@
 
       var fechaD = $('#mp-FechaDesde').val() || $('#FechaDesde').val();
       var fechaH = $('#mp-FechaHasta').val() || $('#FechaHasta').val();
-      var reportParam = "fechaDesde=" + fechaD + "&fechaHasta=" + fechaH;
+      var formato = $('#mp-TipoFormato').val() || 'DETALLADO';
+      var reportParam = "fechaDesde=" + fechaD + "&fechaHasta=" + fechaH + "&formato=" + encodeURIComponent(formato);
 
       $(this).getReport({
          buttonId: 'dataxls',
@@ -325,56 +758,6 @@
          onFailMessage: '@SR.GetString("GEN_archivo_descarga_invalida")'
       });
 
-   };
-   function grabarDatos() {
-
-      var dict = {};
-      var arrTmp = $('#horaList').val().split('@SeparadorConstante.COMA');
-      arrTmp.forEach(function (elm) {
-         var elmkv = elm.split('@SeparadorConstante.DOS_PUNTOS');
-         dict[elmkv[0]] = elmkv[1];
-      });
-
-      var personalMarcacionHoraList = [];
-
-      var list = $('#bandejaGrid').appGrid('getDataIDs');
-      for (i in list) {
-
-         var rowId = list[i];
-         if (isEmptyRecord(rowId))
-            continue;
-
-         var row = $('#bandejaGrid').appGrid('getRow', rowId);
-         $.each(dict, function (k, v) {
-
-            var personalMarcacionHora = [
-               { name: "PersonalMarcacionId", value: row.PersonalMarcacionId, type: 'int' },
-               { name: "HoraRemunerativaId", value: v, type: 'int' },
-               { name: "Cantidad", value: $('#' + rowId + '_' + k).val(), type: 'decimal' },
-               { name: "Estado", value: row.Estado }
-            ];
-
-            personalMarcacionHoraList.push(personalMarcacionHora);
-         });
-      }
-
-      $(this).saveView({
-         viewModel: [
-            { name: "PersonalMarcacionHoraDTOList", value: personalMarcacionHoraList, type: 'list' }
-         ],
-         buttonId: '@MenuItemKey.SAVE',
-         urlAction: '@Url.Action("Grabar", "Marcacion")',
-         onSuccess: function (response) {
-
-            if (response.success) {
-               msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
-               $("#bandejaGrid").appGrid('reloadJSON');
-            } else {
-               msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
-            }
-            $("#menuBar").appMenu('disabledButton', { buttonId: '@MenuItemKey.SAVE', disabled: false });
-         }
-      });
    };
    function marcacionMenuBarOnClick(key) {
 
@@ -407,53 +790,70 @@
             var arrTmp = $('#horaList').val().split('@SeparadorConstante.COMA');
             arrTmp.forEach(function (elm) {
                var elmkv = elm.split('@SeparadorConstante.DOS_PUNTOS');
-               dict[elmkv[0]] = elmkv[1];
+               if (elmkv.length === 2 && elmkv[0]) {
+                  dict[elmkv[0]] = elmkv[1];
+               }
             });
 
             var rowId = $("#bandejaGrid").appGrid("getSelectedRowId");
+            if (!rowId) {
+               msgAlert(msgAlertTypeConstant.INFORMATION, '@SR.GetString("GEN_registro_seleccionado_requerido")');
+               return;
+            }
 
-            $("#bandejaGrid").jqGrid('saveRow', rowId, {url: 'clientArray', aftersavefunc: function (id, response, options) {
-               row = $("#bandejaGrid").appGrid('getSelectedRow');
-               setModifiedDTO(row);
-
-               var personalMarcacionHoraList = [];
-               $.each(dict, function (k, v) {
-                  var personalMarcacionHora = [
-                     { name: "PersonalMarcacionId", value: row.PersonalMarcacionId, type: 'int' },
-                     { name: "HoraRemunerativaId", value: v, type: 'int' },
-                     { name: "Cantidad", value: row[k] || '00.00', type: 'decimal' },
-                     { name: "Estado", value: row.Estado }
-                  ];
-
-                  personalMarcacionHoraList.push(personalMarcacionHora);
-               });
-
-               $(this).saveView({
-                  viewModel: [
-                     { name: "PersonalMarcacionDTO.PersonalMarcacionId", value: row.PersonalMarcacionId, type: 'int' },
-                     { name: "PersonalMarcacionDTO.PersonalId", value: row.PersonalId, type: 'int' },
-                     { name: "PersonalMarcacionDTO.FechaDesde", value: row.Fecha, type: 'date' },
-                     { name: "PersonalMarcacionDTO.FechaHasta", value: row.Fecha, type: 'date' },
-                     { name: "PersonalMarcacionDTO.IgnorarTolerancia", value: row.IgnorarTolerancia === '@DigitoConstante.UNO' ? '@SiNoConstante.S' : '@SiNoConstante.N' },
-                     { name: "PersonalMarcacionDTO.EsFalta", value: row.EsFalta === '@DigitoConstante.UNO' ? '@SiNoConstante.S' : '@SiNoConstante.N' },
-                     { name: "PersonalMarcacionDTO.EsRemunerado", value: row.EsRemunerado === '@DigitoConstante.UNO' ? '@SiNoConstante.S' : '@SiNoConstante.N' },
-                     { name: "PersonalMarcacionDTO.Verificado", value: row.Verificado === '@DigitoConstante.UNO'? '@SiNoConstante.S' : '@SiNoConstante.N' },
-                     { name: "PersonalMarcacionHoraDTOList", value: personalMarcacionHoraList, type: 'list' }
-                  ],
-                  buttonId: '@MenuItemKey.SAVE',
-                  urlAction: '@Url.Action("GrabarMarcacion", "Marcacion")',
-                  onSuccess: function (response) {
-
-                     if (response.success) {
-                        msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
-                        $("#bandejaGrid").appGrid('reloadJSON');
-                     } else {
-                        msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
-                     }
-                     $("#menuBar").appMenu('disabledButton', { buttonId: '@MenuItemKey.SAVE', disabled: false });
+            $("#bandejaGrid").jqGrid('saveRow', rowId, {
+               url: 'clientArray',
+               aftersavefunc: function (id, response, options) {
+                  var row = $("#bandejaGrid").appGrid('getRow', id);
+                  if ($.isEmpty(row) && typeof options === 'object') {
+                     row = options;
                   }
-               });
-            }});
+                  setModifiedDTO(row);
+
+                  var personalMarcacionHoraList = [];
+                  $.each(dict, function (k, v) {
+                     var rawVal = (row[k] !== undefined && row[k] !== null && row[k] !== '') ? row[k].toString().trim().replace(':', '.') : '00.00';
+                     var personalMarcacionHora = [
+                        { name: "PersonalMarcacionId", value: row.PersonalMarcacionId, type: 'int' },
+                        { name: "HoraRemunerativaId", value: v, type: 'int' },
+                        { name: "Cantidad", value: rawVal, type: 'decimal' },
+                        { name: "Estado", value: row.Estado || '@EstadoConstante.ACTIVO' }
+                     ];
+                     personalMarcacionHoraList.push(personalMarcacionHora);
+                  });
+
+                  var toleraVal = (row.IgnorarTolerancia === '@DigitoConstante.UNO' || row.IgnorarTolerancia === '@SiNoConstante.S' || row.IgnorarTolerancia === true) ? '@SiNoConstante.S' : '@SiNoConstante.N';
+                  var faltaVal = (row.EsFalta === '@DigitoConstante.UNO' || row.EsFalta === '@SiNoConstante.S' || row.EsFalta === true) ? '@SiNoConstante.S' : '@SiNoConstante.N';
+                  var remunVal = (row.EsRemunerado === '@DigitoConstante.UNO' || row.EsRemunerado === '@SiNoConstante.S' || row.EsRemunerado === true) ? '@SiNoConstante.S' : '@SiNoConstante.N';
+                  var verifVal = (row.Verificado === '@DigitoConstante.UNO' || row.Verificado === '@SiNoConstante.S' || row.Verificado === true) ? '@SiNoConstante.S' : '@SiNoConstante.N';
+
+                  $(this).saveView({
+                     menuBarId: 'marcacionMenuBar',
+                     viewModel: [
+                        { name: "PersonalMarcacionDTO.PersonalMarcacionId", value: row.PersonalMarcacionId, type: 'int' },
+                        { name: "PersonalMarcacionDTO.PersonalId", value: row.PersonalId, type: 'int' },
+                        { name: "PersonalMarcacionDTO.FechaDesde", value: row.Fecha, type: 'date' },
+                        { name: "PersonalMarcacionDTO.FechaHasta", value: row.Fecha, type: 'date' },
+                        { name: "PersonalMarcacionDTO.IgnorarTolerancia", value: toleraVal },
+                        { name: "PersonalMarcacionDTO.EsFalta", value: faltaVal },
+                        { name: "PersonalMarcacionDTO.EsRemunerado", value: remunVal },
+                        { name: "PersonalMarcacionDTO.Verificado", value: verifVal },
+                        { name: "PersonalMarcacionHoraDTOList", value: personalMarcacionHoraList, type: 'list' }
+                     ],
+                     buttonId: '@MenuItemKey.SAVE',
+                     urlAction: '@Url.Action("GrabarMarcacion", "Marcacion")',
+                     onSuccess: function (response) {
+                        if (response.success) {
+                           msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+                           $("#bandejaGrid").appGrid('reloadJSON');
+                        } else {
+                           msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+                        }
+                        $("#marcacionMenuBar").appMenu('disabledButton', { buttonId: '@MenuItemKey.SAVE', disabled: false });
+                     }
+                  });
+               }
+            });
             break;
       }
       return true;

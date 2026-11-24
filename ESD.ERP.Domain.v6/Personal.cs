@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using ESD.Core.Data;
@@ -99,6 +99,9 @@ namespace ESD.ERP.Domain
 
 		[Column("cargo_perso_id")]
 		public int CargoPersonalId { get; set; }
+
+		[Column("area_id")]
+		public int? AreaId { get; set; }
 
 		[Column("ocupacion_id")]
 		public int OcupacionId { get; set; }

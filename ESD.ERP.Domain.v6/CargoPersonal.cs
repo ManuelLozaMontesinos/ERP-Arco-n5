@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using ESD.Core.Data;
@@ -18,6 +18,9 @@ namespace ESD.ERP.Domain
 
 		[Column("nombre")]
 		public string Nombre { get; set; }
+
+		[Column("area_id")]
+		public int? AreaId { get; set; }
 
 		[Column("estado")]
 		public string Estado { get; set; }

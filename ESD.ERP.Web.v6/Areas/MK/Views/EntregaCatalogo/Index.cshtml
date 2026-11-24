@@ -1,4 +1,4 @@
-﻿@using ESD.Core;
+@using ESD.Core;
 @using ESD.Core.Web;
 @using ESD.Core.Web.JS;
 @using ESD.ERP.Common;
@@ -208,6 +208,45 @@
    }
 
    /* ======================================================== */
+   /* SELECTORES BUSCADORES (CLIENTE Y COLABORADOR)            */
+   /* ======================================================== */
+   .mk-selector-dropdown {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.25rem;
+      background-color: #ffffff;
+   }
+   .mk-selector-dropdown .mk-selector-item {
+      cursor: pointer;
+      border-left: 0;
+      border-right: 0;
+      transition: background-color 0.12s ease;
+   }
+   .mk-selector-dropdown .mk-selector-item:hover,
+   .mk-selector-dropdown .mk-selector-item.active {
+      background-color: #0d6efd;
+      color: #ffffff !important;
+      border-color: #0d6efd;
+   }
+   .mk-selector-dropdown .mk-selector-item:hover .text-muted,
+   .mk-selector-dropdown .mk-selector-item.active .text-muted {
+      color: rgba(255, 255, 255, 0.85) !important;
+   }
+   body.dark-mode .mk-selector-dropdown {
+      background-color: #2b3035;
+      border-color: #495057;
+   }
+   body.dark-mode .mk-selector-dropdown .list-group-item {
+      background-color: #2b3035;
+      color: #f8f9fa;
+      border-color: #3d444b;
+   }
+   body.dark-mode .mk-selector-dropdown .mk-selector-item:hover,
+   body.dark-mode .mk-selector-dropdown .mk-selector-item.active {
+      background-color: #0d6efd;
+      color: #ffffff !important;
+   }
+
+   /* ======================================================== */
    /* TEMA OSCURO (DARK MODE) COMPATIBILIDAD INTEGRAL          */
    /* ======================================================== */
    body.dark-mode #pillsTabCatalogos {
@@ -360,6 +399,76 @@
    body.dark-mode .modal-footer {
       border-color: #454d55 !important;
    }
+
+   /* Panel de Fidelización y Alertas de Reglas en Modal Entrega */
+   #pnlFidelizacionCliente {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      transition: all 0.25s ease;
+   }
+   body.dark-mode #pnlFidelizacionCliente,
+   html.dark-mode #pnlFidelizacionCliente {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode #pnlFidelizacionCliente .text-muted,
+   html.dark-mode #pnlFidelizacionCliente .text-muted,
+   body.dark-mode #txtDetalleCompras,
+   html.dark-mode #txtDetalleCompras {
+      color: #94a3b8 !important;
+   }
+   body.dark-mode #lblMontoAnual,
+   html.dark-mode #lblMontoAnual {
+      color: #38bdf8 !important;
+   }
+   body.dark-mode #txtElegibilidadBadge.badge-light,
+   html.dark-mode #txtElegibilidadBadge.badge-light {
+      background-color: #334155 !important;
+      color: #cbd5e1 !important;
+      border-color: #475569 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-secondary,
+   html.dark-mode #alertMensajeRegla.alert-secondary {
+      background-color: rgba(15, 23, 42, 0.75) !important;
+      border-color: #334155 !important;
+      color: #94a3b8 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-warning,
+   html.dark-mode #alertMensajeRegla.alert-warning {
+      background-color: rgba(245, 158, 11, 0.15) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+      color: #fbbf24 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-success,
+   html.dark-mode #alertMensajeRegla.alert-success {
+      background-color: rgba(16, 185, 129, 0.15) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
+      color: #34d399 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-info,
+   html.dark-mode #alertMensajeRegla.alert-info {
+      background-color: rgba(56, 189, 248, 0.15) !important;
+      border-color: rgba(56, 189, 248, 0.35) !important;
+      color: #38bdf8 !important;
+   }
+   body.dark-mode #entregaCatalogoModalContainer .bg-light,
+   html.dark-mode #entregaCatalogoModalContainer .bg-light {
+      background-color: #242b35 !important;
+      border-color: #374151 !important;
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode #entregaCatalogoModalContainer .modal-header.bg-light,
+   html.dark-mode #entregaCatalogoModalContainer .modal-header.bg-light {
+      background-color: #1e293b !important;
+      border-bottom-color: #334155 !important;
+      color: #f8fafc !important;
+   }
+   body.dark-mode #entregaCatalogoModalContainer tfoot tr.bg-light,
+   html.dark-mode #entregaCatalogoModalContainer tfoot tr.bg-light {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+   }
 </style>
 
 <esd-menubar id="menuBar" Title="@Model.Title" menu-style="CRUD" onclick="menuBarOnClick"></esd-menubar>
@@ -438,6 +547,11 @@
             <i class="fas fa-info-circle mr-1"></i>Guía Operativa
          </a>
       </li>
+      <li class="nav-item ml-auto">
+         <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold" onclick="if(window.updateNavbarBreadcrumb) { window.updateNavbarBreadcrumb(['Marketing', 'Dashboard Marketing']); } $(this).getView({ urlAction: '@Url.Action("Index", "DashboardMarketing", new { Area = "MK" })' });">
+            <i class="fas fa-chart-pie mr-1"></i> Dashboard Marketing
+         </button>
+      </li>
    </ul>
 
    <div class="tab-content" id="pillsTabContent">
@@ -455,10 +569,12 @@
                         <esd-dropdownlist id="FiltroTipoEntregaId" for="@Model.TiposEntregaList" col-position="col-lg-3" label="Modalidad" col-label-position="col-lg-2"></esd-dropdownlist>
                         <esd-dropdownlist id="FiltroEstadoEntregaId" for="@Model.EstadosEntregaList" col-position="col-lg-2" label="Estado" col-label-position="col-lg-2"></esd-dropdownlist>
                      </div>
-                     <div class="form-group row">
+                     <div class="form-group row mb-2">
                         <esd-datetimepicker for="@Model.FechaDesde" id="FechaDesde" col-position="col-lg-2" label="Desde" col-label-position="col-lg-2"></esd-datetimepicker>
                         <esd-datetimepicker for="@Model.FechaHasta" id="FechaHasta" col-position="col-lg-2" label="Hasta" col-label-position="col-lg-2"></esd-datetimepicker>
-                        <div class="col-lg-5 d-flex align-items-center">
+                     </div>
+                     <div class="form-group row mb-0 mt-3 pt-1">
+                        <div class="col-12 d-flex align-items-center">
                            <button type="button" class="btn btn-sm btn-outline-warning mr-2" onclick="filtrarPendientes()">
                               <i class="fas fa-clock mr-1"></i>Solo Clientes en Espera
                            </button>
@@ -561,7 +677,7 @@
                                     }
                                     else
                                     {
-                                       <span class="badge badge-secondary px-2 py-1">Agotado (0)</span>
+                                       <span class="badge badge-secondary px-2 py-1">@(c.StockActualAlmacen <= 0 ? "Agotado (0)" : $"Insuficiente ({c.StockActualAlmacen:0.##})")</span>
                                     }
                                  </td>
                                  <td class="align-middle small">@c.VendedoraNombre</td>
@@ -573,6 +689,12 @@
                                              <i class="fas fa-check mr-1"></i>Despachar
                                           </button>
                                        }
+                                       <button type="button" class="btn btn-outline-primary btn-xs ml-1" title="Editar solicitud" onclick="abrirEditarEntrega(@c.EntregaCatalogoId)">
+                                          <i class="fas fa-edit"></i>
+                                       </button>
+                                       <button type="button" class="btn btn-outline-danger btn-xs ml-1" title="Anular solicitud" onclick="anularEntrega(@c.EntregaCatalogoId)">
+                                          <i class="fas fa-ban"></i>
+                                       </button>
                                        @if (!string.IsNullOrWhiteSpace(c.ClienteTelefono) && c.ClienteTelefono != "-")
                                        {
                                           <a href="https://wa.me/51@(c.ClienteTelefono.Replace(" ", "").Replace("-", ""))?text=Hola%20@(Uri.EscapeDataString(c.ClienteNombre)),%20te%20saludamos%20de%20Distribuidora%20Arco.%20Te%20informamos%20que%20ya%20tenemos%20disponible%20tu%20cat%C3%A1logo%20@(Uri.EscapeDataString(c.CatalogoNombre)).%20%C2%A1Puedes%20pasar%20a%20recogerlo!" target="_blank" class="btn btn-outline-success btn-xs ml-1" title="Avisar por WhatsApp">
@@ -628,8 +750,8 @@
                   <div class="card-body d-flex justify-content-between align-items-center">
                      <div>
                         <div class="text-uppercase small font-weight-bold opacity-75">Inversi&oacute;n Material (Mes)</div>
-                        <div class="h3 font-weight-bold mb-0">S/ @Model.Dashboard.InversionTotalMes.ToString("N2")</div>
-                        <div class="small mt-1 opacity-75">Acumulado A&ntilde;o: S/ @Model.Dashboard.InversionTotalAnual.ToString("N2")</div>
+                        <div class="h3 font-weight-bold mb-0" id="mkKpiInversionMes">S/ @Model.Dashboard.InversionTotalMes.ToString("N2")</div>
+                        <div class="small mt-1 opacity-75" id="mkKpiInversionAnual">Acumulado A&ntilde;o: S/ @Model.Dashboard.InversionTotalAnual.ToString("N2")</div>
                      </div>
                      <i class="fas fa-coins fa-2x opacity-50"></i>
                   </div>
@@ -640,8 +762,8 @@
                   <div class="card-body d-flex justify-content-between align-items-center">
                      <div>
                         <div class="text-uppercase small font-weight-bold opacity-75">Fidelizaci&oacute;n vs Venta</div>
-                        <div class="h3 font-weight-bold mb-0">@Model.Dashboard.PorcentajeBonificados %</div>
-                        <div class="small mt-1 opacity-75">Bonificados: @Model.Dashboard.TotalObsequiosMes | Ventas: @Model.Dashboard.TotalVentasMes</div>
+                        <div class="h3 font-weight-bold mb-0" id="mkKpiPctBonif">@Model.Dashboard.PorcentajeBonificados %</div>
+                        <div class="small mt-1 opacity-75" id="mkKpiBonifVsVentas">Bonificados: @Model.Dashboard.TotalObsequiosMes | Ventas: @Model.Dashboard.TotalVentasMes</div>
                      </div>
                      <i class="fas fa-crown fa-2x opacity-50"></i>
                   </div>
@@ -652,7 +774,7 @@
                   <div class="card-body d-flex justify-content-between align-items-center">
                      <div>
                         <div class="text-uppercase small font-weight-bold">Quiebre o Riesgo Stock</div>
-                        <div class="h3 font-weight-bold mb-0">@Model.Dashboard.CatalogosEnQuiebreStock <span class="small font-weight-normal">modelos</span></div>
+                        <div class="h3 font-weight-bold mb-0" id="mkKpiQuiebreStock">@Model.Dashboard.CatalogosEnQuiebreStock <span class="small font-weight-normal">modelos</span></div>
                         <div class="small mt-1">Con saldo cr&iacute;tico (&le; 5 unid.)</div>
                      </div>
                      <i class="fas fa-exclamation-triangle fa-2x opacity-50"></i>
@@ -664,8 +786,8 @@
                   <div class="card-body d-flex justify-content-between align-items-center">
                      <div>
                         <div class="text-uppercase small font-weight-bold opacity-75">Despachos Efectivos (A&ntilde;o)</div>
-                        <div class="h3 font-weight-bold mb-0">@Model.Dashboard.TotalEntregadosAnual <span class="small font-weight-normal">cat&aacute;logos</span></div>
-                        <div class="small mt-1 opacity-75">Mes en curso: @Model.Dashboard.TotalEntregadosMes unidades</div>
+                        <div class="h3 font-weight-bold mb-0" id="mkKpiDespachosAnual">@Model.Dashboard.TotalEntregadosAnual <span class="small font-weight-normal">cat&aacute;logos</span></div>
+                        <div class="small mt-1 opacity-75" id="mkKpiDespachosMes">Mes en curso: @Model.Dashboard.TotalEntregadosMes unidades</div>
                      </div>
                      <i class="fas fa-check-double fa-2x opacity-50"></i>
                   </div>
@@ -910,7 +1032,7 @@
                                  <th class="text-center" style="width: 150px;">Sugerencia Pedido</th>
                               </tr>
                            </thead>
-                           <tbody>
+                           <tbody id="tblBodySemaforo">
                               @if (Model.Dashboard.SemaforoStockList != null && Model.Dashboard.SemaforoStockList.Count > 0)
                               {
                                  foreach (var s in Model.Dashboard.SemaforoStockList)
@@ -955,7 +1077,7 @@
       <!-- ========================================================================= -->
       <div class="tab-pane fade" id="pills-uniformes" role="tabpanel" aria-labelledby="pills-uniformes-tab">
          <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+            <div class="card-header bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center py-3" style="gap: 10px;">
                <div>
                   <h5 class="mb-1 text-primary font-weight-bold">
                      <i class="fas fa-tshirt mr-2"></i>Dotación y Control Matricial de Uniformes y EPPs
@@ -964,7 +1086,13 @@
                      Gestión por colaborador, cargo, sede y talla (S, M, L, XL, calzado). Previene duplicidades y alerta renovaciones periódicas.
                   </p>
                </div>
-               <div>
+               <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                  <div class="input-group input-group-sm" style="width: 260px;">
+                     <input type="text" id="txtFiltroUniformes" class="form-control" placeholder="Buscar colaborador, DNI, cargo, artículo..." onkeydown="if(event.key==='Enter'){event.preventDefault();recargarUniformes();}" />
+                     <div class="input-group-append">
+                        <button type="button" class="btn btn-outline-secondary" onclick="recargarUniformes()" title="Buscar"><i class="fas fa-search"></i></button>
+                     </div>
+                  </div>
                   <button type="button" class="btn btn-primary btn-sm px-3" onclick="abrirModalUniforme()">
                      <i class="fas fa-plus mr-1"></i>Registrar Entrega de Indumentaria / EPP
                   </button>
@@ -977,15 +1105,16 @@
                         <tr>
                            <th class="text-center" style="width: 110px;">Código</th>
                            <th>Colaborador / Personal</th>
-                           <th class="text-center" style="width: 105px;">DNI</th>
+                           <th class="text-center" style="width: 100px;">DNI</th>
                            <th>Cargo</th>
-                           <th class="text-center" style="width: 110px;">Tipo</th>
+                           <th class="text-center" style="width: 105px;">Tipo</th>
                            <th>Artículo / Descripción</th>
                            <th class="text-center" style="width: 75px;">Talla</th>
-                           <th class="text-center" style="width: 65px;">Cant.</th>
-                           <th class="text-center" style="width: 105px;">Fecha Entrega</th>
-                           <th class="text-center" style="width: 110px;">Próx. Renovación</th>
-                           <th class="text-center" style="width: 110px;">Alerta</th>
+                           <th class="text-center" style="width: 60px;">Cant.</th>
+                           <th class="text-center" style="width: 100px;">Fecha Entrega</th>
+                           <th class="text-center" style="width: 105px;">Próx. Renovación</th>
+                           <th class="text-center" style="width: 105px;">Alerta</th>
+                           <th class="text-center" style="width: 95px;">Acciones</th>
                         </tr>
                      </thead>
                      <tbody id="tblBodyUniformes">
@@ -1022,13 +1151,24 @@
                                        </span>
                                     }
                                  </td>
+                                 <td class="text-center align-middle">
+                                    <div class="btn-group btn-group-sm">
+                                       <button type="button" class="btn btn-xs btn-outline-primary" title="Editar registro"
+                                               onclick='editarUniforme(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(u)))'>
+                                          <i class="fas fa-edit"></i>
+                                       </button>
+                                       <button type="button" class="btn btn-xs btn-outline-danger ml-1" title="Anular registro" onclick="eliminarUniforme(@u.EntregaUniformeId)">
+                                          <i class="fas fa-trash"></i>
+                                       </button>
+                                    </div>
+                                 </td>
                               </tr>
                            }
                         }
                         else
                         {
                            <tr>
-                              <td colspan="11" class="text-center text-muted py-4">No hay registros de uniformes o EPPs entregados.</td>
+                              <td colspan="12" class="text-center text-muted py-4">No hay registros de uniformes o EPPs entregados.</td>
                            </tr>
                         }
                      </tbody>
@@ -1043,7 +1183,7 @@
       <!-- ========================================================================= -->
       <div class="tab-pane fade" id="pills-reglas" role="tabpanel" aria-labelledby="pills-reglas-tab">
          <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+            <div class="card-header bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center py-3" style="gap: 10px;">
                <div>
                   <h5 class="mb-1 text-primary font-weight-bold">
                      <i class="fas fa-medal mr-2"></i>Matriz de Bonificación de Catálogos por Volumen Anual y Recurrencia
@@ -1052,26 +1192,31 @@
                      Aprobado formalmente por Gerencia General (Almendra Loaiza - AL): <em>"Por compra de mínimo X monto de compra anual, cliente recibirá Z catálogo. Con compras recurrentes mensuales."</em>
                   </p>
                </div>
-               <span class="badge badge-success px-3 py-2 font-weight-bold">
-                  <i class="fas fa-check-double mr-1"></i>Reglas Activas en Sistema
-               </span>
+               <div class="d-flex align-items-center" style="gap: 8px;">
+                  <span class="badge badge-success px-3 py-2 font-weight-bold">
+                     <i class="fas fa-check-double mr-1"></i>Reglas Activas
+                  </span>
+                  <button type="button" class="btn btn-primary btn-sm px-3" onclick="abrirModalRegla()">
+                     <i class="fas fa-plus mr-1"></i>Nueva Regla
+                  </button>
+               </div>
             </div>
             <div class="card-body p-0">
                <div class="table-responsive">
-                  <table class="table table-hover table-striped mb-0">
+                  <table class="table table-hover table-striped mb-0" id="tblReglasFidelizacion">
                      <thead class="thead-light">
                         <tr>
-                           <th class="text-center" style="width: 130px;">Tier / Nivel</th>
+                           <th class="text-center" style="width: 125px;">Tier / Nivel</th>
                            <th>Nombre de la Regla</th>
-                           <th class="text-right" style="width: 170px;">Monto Mínimo Anual (X)</th>
-                           <th class="text-center" style="width: 170px;">Recurrencia Mínima</th>
-                           <th class="text-center" style="width: 160px;">Cuota Gratuita (Z)</th>
-                           <th class="text-center" style="width: 150px;">Modalidad</th>
+                           <th class="text-right" style="width: 155px;">Monto Mínimo Anual (X)</th>
+                           <th class="text-center" style="width: 155px;">Recurrencia Mínima</th>
+                           <th class="text-center" style="width: 145px;">Cuota Gratuita (Z)</th>
+                           <th class="text-center" style="width: 140px;">Modalidad</th>
                            <th>Alcance Comercial y Criterio</th>
-                           <th class="text-center" style="width: 110px;">Estado</th>
+                           <th class="text-center" style="width: 95px;">Acciones</th>
                         </tr>
                      </thead>
-                     <tbody>
+                     <tbody id="tblBodyReglas">
                         @if (Model.ReglasFidelizacionList != null && Model.ReglasFidelizacionList.Count > 0)
                         {
                            foreach (var r in Model.ReglasFidelizacionList)
@@ -1122,10 +1267,24 @@
                                  </td>
                                  <td class="align-middle small text-muted">@r.Descripcion</td>
                                  <td class="text-center align-middle">
-                                    <span class="badge badge-success"><i class="fas fa-check mr-1"></i>Activo</span>
+                                    <div class="btn-group btn-group-sm">
+                                       <button type="button" class="btn btn-xs btn-outline-primary" title="Editar regla"
+                                               onclick='editarRegla(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(r)))'>
+                                          <i class="fas fa-edit"></i>
+                                       </button>
+                                       <button type="button" class="btn btn-xs btn-outline-danger ml-1" title="Desactivar regla" onclick="eliminarRegla(@r.ReglaId)">
+                                          <i class="fas fa-trash"></i>
+                                       </button>
+                                    </div>
                                  </td>
                               </tr>
                            }
+                        }
+                        else
+                        {
+                           <tr>
+                              <td colspan="8" class="text-center text-muted py-4">No hay reglas de fidelización configuradas.</td>
+                           </tr>
                         }
                      </tbody>
                   </table>
@@ -1192,33 +1351,58 @@
       </div>
    </div>
 
-   <!-- Modal para Registrar Entrega de Uniforme / EPP (Fase 4) -->
+   <!-- Modal para Registrar / Editar Entrega de Uniforme / EPP (Fase 4) -->
    <div class="modal fade" id="modalUniforme" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
       <div class="modal-dialog modal-lg" role="document">
          <div class="modal-content">
             <div class="modal-header bg-primary text-white py-2">
-               <h5 class="modal-title font-weight-bold" style="font-size: 1.1rem;">
+               <h5 class="modal-title font-weight-bold" id="modalUniformeTitle" style="font-size: 1.1rem;">
                   <i class="fas fa-tshirt mr-2"></i>Registrar Dotación de Uniforme / EPP
                </h5>
                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
             </div>
             <div class="modal-body">
                <form id="frmUniforme">
+                  <input type="hidden" id="txtEntregaUniformeId" value="0" />
+                  <input type="hidden" id="txtUniformeCodigo" value="" />
                   <div class="form-group row">
-                     <label class="col-sm-3 col-form-label font-weight-bold">Colaborador:</label>
+                     <label class="col-sm-3 col-form-label font-weight-bold">Colaborador <span class="text-danger">*</span>:</label>
                      <div class="col-sm-9 position-relative">
-                        <input type="text" id="txtColaboradorNombre" class="form-control form-control-sm" placeholder="Escriba nombre o DNI del personal..." autocomplete="off" onkeyup="buscarColaboradorDebounce()">
+                        <div class="input-group input-group-sm">
+                           <div class="input-group-prepend">
+                              <span class="input-group-text" id="iconEstadoColaborador" title="Buscador de colaboradores">
+                                 <i class="fas fa-search text-muted"></i>
+                              </span>
+                           </div>
+                           <input type="text" id="txtColaboradorNombre" class="form-control form-control-sm"
+                                  placeholder="Buscar y seleccionar empleado por nombre, DNI o cargo..."
+                                  autocomplete="off" data-original-nombre=""
+                                  oninput="buscarColaboradorDebounce()"
+                                  onkeydown="colaboradorSearchKeydown(event)"
+                                  onfocus="colaboradorSearchOnFocus()">
+                           <div class="input-group-append">
+                              <button type="button" id="btnLimpiarColaborador" class="btn btn-outline-secondary"
+                                      title="Limpiar colaborador seleccionado" onclick="limpiarSeleccionColaborador(true)" style="display:none;">
+                                 <i class="fas fa-times"></i>
+                              </button>
+                              <button type="button" id="btnDesplegarColaboradores" class="btn btn-outline-primary"
+                                      title="Mostrar lista de empleados" onclick="toggleListaColaboradores()">
+                                 <i class="fas fa-chevron-down"></i>
+                              </button>
+                           </div>
+                        </div>
                         <input type="hidden" id="txtColaboradorPersonalId">
-                        <div id="colaboradorSearchResults" class="list-group position-absolute w-100 shadow" style="display:none; z-index: 1060; max-height: 180px; overflow-y: auto;"></div>
+                        <div id="colaboradorSearchResults" class="list-group position-absolute w-100 shadow mk-selector-dropdown"
+                             style="display:none; z-index: 1060; max-height: 220px; overflow-y: auto; left: 0; top: 100%;"></div>
                      </div>
                   </div>
                   <div class="form-group row">
                      <label class="col-sm-3 col-form-label">DNI / Cargo:</label>
                      <div class="col-sm-4">
-                        <input type="text" id="txtColaboradorDoc" class="form-control form-control-sm" placeholder="DNI">
+                        <input type="text" id="txtColaboradorDoc" class="form-control form-control-sm" placeholder="Automático según colaborador" disabled="disabled">
                      </div>
                      <div class="col-sm-5">
-                        <input type="text" id="txtColaboradorCargo" class="form-control form-control-sm" placeholder="Cargo del personal">
+                        <input type="text" id="txtColaboradorCargo" class="form-control form-control-sm" placeholder="Automático según colaborador" disabled="disabled">
                      </div>
                   </div>
                   <div class="form-group row">
@@ -1255,7 +1439,7 @@
                         </select>
                      </div>
                      <div class="col-sm-5">
-                        <input type="number" id="txtCantidadArticulo" class="form-control form-control-sm" value="1" min="1" max="10">
+                        <input type="number" id="txtCantidadArticulo" class="form-control form-control-sm" value="1" min="1" max="50">
                      </div>
                   </div>
                   <div class="form-group row">
@@ -1278,8 +1462,74 @@
             </div>
             <div class="modal-footer py-2">
                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
-               <button type="button" class="btn btn-primary btn-sm px-4" onclick="guardarUniformeOnClick()">
+               <button type="button" id="btnGuardarUniforme" class="btn btn-primary btn-sm px-4" onclick="guardarUniformeOnClick()">
                   <i class="fas fa-save mr-1"></i>Guardar Dotación
+               </button>
+            </div>
+         </div>
+      </div>
+   </div>
+
+   <!-- Modal para Crear / Editar Regla de Fidelización (Gerencia AL) -->
+   <div class="modal fade" id="modalReglaFidelizacion" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+      <div class="modal-dialog modal-lg" role="document">
+         <div class="modal-content">
+            <div class="modal-header bg-primary text-white py-2">
+               <h5 class="modal-title font-weight-bold" id="modalReglaTitle" style="font-size: 1.1rem;">
+                  <i class="fas fa-crown mr-2"></i>Configurar Regla de Fidelización
+               </h5>
+               <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body">
+               <form id="frmReglaFidelizacion">
+                  <input type="hidden" id="txtReglaId" value="0" />
+                  <div class="form-row">
+                     <div class="form-group col-md-4">
+                        <label class="small font-weight-bold mb-1">Código Tier / Nivel <span class="text-danger">*</span></label>
+                        <input type="text" id="txtReglaTier" class="form-control form-control-sm text-uppercase" placeholder="Ej. DIAMANTE, PLATINO, ORO" maxlength="30" />
+                     </div>
+                     <div class="form-group col-md-8">
+                        <label class="small font-weight-bold mb-1">Nombre de la Regla <span class="text-danger">*</span></label>
+                        <input type="text" id="txtReglaNombre" class="form-control form-control-sm" placeholder="Ej. Cliente VIP Platino (Grandes Cuentas)" maxlength="150" />
+                     </div>
+                  </div>
+                  <div class="form-row">
+                     <div class="form-group col-md-4">
+                        <label class="small font-weight-bold mb-1">Monto Mínimo Anual (S/) <span class="text-danger">*</span></label>
+                        <input type="number" id="txtReglaMonto" class="form-control form-control-sm text-right" min="0" step="100" value="0" />
+                     </div>
+                     <div class="form-group col-md-4">
+                        <label class="small font-weight-bold mb-1">Recurrencia Mínima (Meses/Año)</label>
+                        <input type="number" id="txtReglaMeses" class="form-control form-control-sm text-right" min="0" max="12" value="0" />
+                     </div>
+                     <div class="form-group col-md-4">
+                        <label class="small font-weight-bold mb-1">Cuota Gratuita (Catálogos/Año)</label>
+                        <input type="number" id="txtReglaCantidad" class="form-control form-control-sm text-right" min="0" max="50" value="1" />
+                     </div>
+                  </div>
+                  <div class="form-row">
+                     <div class="form-group col-md-4">
+                        <label class="small font-weight-bold mb-1">Color de Insignia (Badge)</label>
+                        <select id="cboReglaBadge" class="form-control form-control-sm">
+                           <option value="badge-purple text-white">Púrpura (VIP / Platino)</option>
+                           <option value="badge-warning text-dark">Dorado / Amarillo (Oro)</option>
+                           <option value="badge-info">Celeste / Azul (Plata)</option>
+                           <option value="badge-success">Verde (Destacado)</option>
+                           <option value="badge-primary">Azul Corporativo</option>
+                           <option value="badge-secondary">Gris (Regular)</option>
+                        </select>
+                     </div>
+                     <div class="form-group col-md-8">
+                        <label class="small font-weight-bold mb-1">Alcance Comercial y Criterio</label>
+                        <input type="text" id="txtReglaDescripcion" class="form-control form-control-sm" placeholder="Descripción de beneficios y criterios comerciales..." maxlength="400" />
+                     </div>
+                  </div>
+               </form>
+            </div>
+            <div class="modal-footer py-2">
+               <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+               <button type="button" id="btnGuardarRegla" class="btn btn-primary btn-sm px-4" onclick="guardarReglaOnClick()">
+                  <i class="fas fa-save mr-1"></i>Guardar Regla
                </button>
             </div>
          </div>
@@ -1293,6 +1543,102 @@
    var chartEvol = null;
    var chartSedes = null;
    var colabTimer = null;
+   window._mkUniformesMap = {};
+   window._mkReglasMap = {};
+   window._mkDashboardCache = {
+      inversionTotalMes: @Model.Dashboard.InversionTotalMes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+      inversionTotalAnual: @Model.Dashboard.InversionTotalAnual.ToString(System.Globalization.CultureInfo.InvariantCulture),
+      porcentajeBonificados: @Model.Dashboard.PorcentajeBonificados.ToString(System.Globalization.CultureInfo.InvariantCulture),
+      totalObsequiosMes: @Model.Dashboard.TotalObsequiosMes,
+      totalVentasMes: @Model.Dashboard.TotalVentasMes,
+      catalogosEnQuiebreStock: @Model.Dashboard.CatalogosEnQuiebreStock,
+      totalEntregadosAnual: @Model.Dashboard.TotalEntregadosAnual,
+      totalEntregadosMes: @Model.Dashboard.TotalEntregadosMes,
+      topCatalogosLabels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TopCatalogosLabels)),
+      topCatalogosData: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TopCatalogosData)),
+      tierLabels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TierLabels)),
+      tierData: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TierData)),
+      mesesLabels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.MesesLabels)),
+      mesesData: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.MesesData)),
+      sedeLabels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SedeLabels)),
+      sedeData: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SedeData)),
+      semaforoStockList: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SemaforoStockList, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }))
+   };
+
+   window.mkNotify = function (type, msg) {
+      if (!msg) return;
+      var t = (type || 'info').toLowerCase();
+      var swalIcon = t === 'error' ? 'error' : (t === 'warning' ? 'warning' : (t === 'success' ? 'success' : 'info'));
+      try {
+         if (window.Swal) {
+            Swal.fire({
+               toast: true,
+               position: 'top-end',
+               icon: swalIcon,
+               title: msg,
+               showConfirmButton: false,
+               timer: 3200,
+               timerProgressBar: true,
+               customClass: {
+                  container: 'app-toast-container',
+                  popup: 'app-toast app-toast--' + swalIcon
+               }
+            });
+            return;
+         }
+         if (window.alertify) {
+            if (t === 'success') { alertify.success(msg); return; }
+            if (t === 'error') { alertify.error(msg); return; }
+            if (t === 'warning') { alertify.warning(msg); return; }
+            alertify.message(msg);
+            return;
+         }
+         if (typeof msgAlert === 'function') {
+            msgAlert(msg);
+            return;
+         }
+      } catch (e) { }
+   };
+
+   window.mkConfirm = function (opts, onConfirm, onCancel) {
+      opts = opts || {};
+      if (window.Swal) {
+         Swal.fire({
+            title: opts.title || '¿Está seguro?',
+            text: opts.text || '',
+            icon: opts.icon || 'question',
+            showCancelButton: true,
+            confirmButtonColor: opts.confirmColor || '#0d6efd',
+            cancelButtonColor: opts.cancelColor || '#6c757d',
+            confirmButtonText: opts.confirmText || '<i class="fas fa-check mr-1"></i>Sí, continuar',
+            cancelButtonText: opts.cancelText || 'Cancelar',
+            reverseButtons: true,
+            focusCancel: !!opts.danger
+         }).then(function (result) {
+            if (result.isConfirmed) {
+               if (typeof onConfirm === 'function') onConfirm();
+            } else if (typeof onCancel === 'function') {
+               onCancel();
+            }
+         });
+      } else {
+         if (confirm(opts.text || opts.title || '¿Desea continuar?')) {
+            if (typeof onConfirm === 'function') onConfirm();
+         } else if (typeof onCancel === 'function') {
+            onCancel();
+         }
+      }
+   };
+
+   function mkEscHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+         .replace(/&/g, '&amp;')
+         .replace(/</g, '&lt;')
+         .replace(/>/g, '&gt;')
+         .replace(/"/g, '&quot;')
+         .replace(/'/g, '&#39;');
+   }
 
    $(document).ready(function () {
       initGrid();
@@ -1317,22 +1663,39 @@
 
       $('a[data-toggle="pill"]').on('shown.bs.tab', function (e) {
          if (e.target.id === 'pills-bandeja-tab') {
-            if ($.isFunction($('#bandejaGrid').appGrid)) {
-               $('#bandejaGrid').appGrid('resizeGrid', 'bandejaContainer');
-            }
+            setTimeout(function () {
+               if ($.isFunction($('#bandejaGrid').appGrid)) {
+                  $('#bandejaGrid').appGrid('resizeGrid', 'bandejaContainer');
+               }
+               var newH = calculateGridHeight('bandejaContainer');
+               if (newH >= 150) {
+                  $('#bandejaGrid').jqGrid('setGridHeight', newH);
+               }
+               $('#bandejaGrid').trigger('resize');
+               var records = $('#bandejaGrid').jqGrid('getGridParam', 'records');
+               if (!records || records === 0) {
+                  consultarBandeja();
+               }
+            }, 60);
+         } else if (e.target.id === 'pills-espera-tab') {
+            recargarClientesEspera();
          } else if (e.target.id === 'pills-dashboard-tab') {
-            cargarGraficosGerenciales();
+            cargarGraficosGerenciales(true);
             setTimeout(function () {
                redimensionarGraficosMK();
             }, 60);
+         } else if (e.target.id === 'pills-uniformes-tab') {
+            recargarUniformes();
+         } else if (e.target.id === 'pills-reglas-tab') {
+            recargarReglas();
          }
       });
    });
 
    function initGrid() {
       $("#bandejaGrid").jqGrid({
-         @GridHelper.DefaultProperties()
-         url: "@Url.Action("ListarBandeja", "EntregaCatalogo")",
+         @GridHelper.DefaultProperties(new Dictionary<string, string> { { "loadonce", "false" } })
+         url: "@Url.Action("ListarBandeja", "EntregaCatalogo", new { Area = "MK" })",
          mtype: "POST",
          datatype: "json",
          jsonReader: {
@@ -1360,28 +1723,37 @@
          ],
          colModel: [
             { name: 'EntregaCatalogoId', index: 'EntregaCatalogoId', key: true, hidden: true },
-            { 
-               name: 'acciones', index: 'acciones', width: 95, sortable: false, align: 'center',
+            {
+               name: 'acciones', index: 'acciones', width: 135, sortable: false, align: 'center',
                formatter: function (cellvalue, options, row) {
                   var id = (row && (row.EntregaCatalogoId || row.id)) || (options.rowData && options.rowData.EntregaCatalogoId);
                   var estadoId = (row && row.EstadoEntregaId) || (options.rowData && options.rowData.EstadoEntregaId);
                   var html = '<div class="btn-group btn-group-sm">';
                   html += '<button type="button" class="btn btn-xs btn-outline-primary" title="Descargar Cargo PDF" onclick="descargarCargoPdf(' + id + ')"><i class="fas fa-file-pdf"></i></button>';
+                  html += '<button type="button" class="btn btn-xs btn-outline-info ml-1" title="Editar entrega" onclick="abrirEditarEntrega(' + id + ')"><i class="fas fa-edit"></i></button>';
                   if (estadoId === 2) {
                      html += '<button type="button" class="btn btn-xs btn-outline-success ml-1" title="Marcar como Entregado" onclick="marcarEntregado(' + id + ')"><i class="fas fa-check-circle"></i></button>';
+                  }
+                  if (estadoId !== 3) {
+                     html += '<button type="button" class="btn btn-xs btn-outline-danger ml-1" title="Anular entrega" onclick="anularEntrega(' + id + ')"><i class="fas fa-ban"></i></button>';
                   }
                   html += '</div>';
                   return html;
                }
             },
-            { 
-               name: 'Codigo', index: 'Codigo', width: 110, align: 'center',
-               formatter: function (val) {
-                  return '<strong class="text-primary">' + (val || '') + '</strong>';
+            {
+               name: 'Codigo', index: 'Codigo', width: 130, align: 'center',
+               formatter: function (val, opt, row) {
+                  var movCod = (row && row.MovAlmacenCodigo) || (opt.rowData && opt.rowData.MovAlmacenCodigo);
+                  var h = '<strong class="text-primary">' + mkEscHtml(val || '') + '</strong>';
+                  if (movCod) {
+                     h += '<br/><span class="badge badge-light border text-success text-xs font-weight-bold" title="Movimiento S09 Consumo Interno"><i class="fas fa-boxes mr-1"></i>' + mkEscHtml(movCod) + '</span>';
+                  }
+                  return h;
                }
             },
             { name: 'Fecha', index: 'Fecha', width: 105, align: 'center' },
-            { 
+            {
                name: 'TipoEntregaNombre', index: 'TipoEntregaNombre', width: 130,
                formatter: function (val, opt, row) {
                   var tipoId = (row && row.TipoEntregaId) || (opt.rowData && opt.rowData.TipoEntregaId);
@@ -1389,17 +1761,17 @@
                   if (tipoId === 1) badgeClass = 'badge-success';
                   else if (tipoId === 2) badgeClass = 'badge-purple text-white';
                   else if (tipoId === 3) badgeClass = 'badge-primary';
-                  return '<span class="badge ' + badgeClass + '">' + (val || '-') + '</span>';
+                  return '<span class="badge ' + badgeClass + '">' + mkEscHtml(val || '-') + '</span>';
                }
             },
-            { 
+            {
                name: 'EstadoEntregaNombre', index: 'EstadoEntregaNombre', width: 115, align: 'center',
                formatter: function (val, opt, row) {
                   var badge = (row && row.EstadoBadge) || (opt.rowData && opt.rowData.EstadoBadge) || 'secondary';
-                  return '<span class="badge badge-' + badge + '">' + (val || '-') + '</span>';
+                  return '<span class="badge badge-' + badge + '">' + mkEscHtml(val || '-') + '</span>';
                }
             },
-            { 
+            {
                name: 'TierCliente', index: 'TierCliente', width: 95, align: 'center',
                formatter: function (val, opt, row) {
                   var tier = val || (row && row.TierCliente) || (opt.rowData && opt.rowData.TierCliente) || 'REGULAR';
@@ -1417,7 +1789,7 @@
                   } else {
                      badgeClass = 'badge-light border';
                   }
-                  return '<span class="badge ' + badgeClass + '"' + inlineStyle + '><i class="fas fa-crown mr-1"></i>' + tier + '</span>';
+                  return '<span class="badge ' + badgeClass + '"' + inlineStyle + '><i class="fas fa-crown mr-1"></i>' + mkEscHtml(tier) + '</span>';
                }
             },
             { name: 'ClienteNombre', index: 'ClienteNombre', width: 220 },
@@ -1440,6 +1812,9 @@
             if (rowid == null || rowid == 0) return;
             $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
          },
+         ondblClickRow: function (rowid) {
+            if (rowid) abrirEditarEntrega(rowid);
+         },
          gridComplete: function () {
             $('#menuBar').appMenu('editMenu', { gridName: 'bandejaGrid' });
             if ($.isFunction($("#bandejaGrid").appGrid)) {
@@ -1458,11 +1833,10 @@
    }
 
    function consultarBandeja() {
-      if ($.isFunction($('#bandejaGrid').appGrid)) {
-         $('#bandejaGrid').appGrid('reloadJSON');
-      } else {
-         $("#bandejaGrid").jqGrid('setGridParam', { datatype: 'json' }).trigger("reloadGrid", [{ page: 1 }]);
-      }
+      $("#bandejaGrid").jqGrid('setGridParam', {
+         datatype: 'json',
+         page: 1
+      }).trigger("reloadGrid");
    }
 
    function clearButtonOnClick() {
@@ -1491,11 +1865,11 @@
       var tipoId = $('#FiltroTipoEntregaId').val() || '';
       var estadoId = $('#FiltroEstadoEntregaId').val() || '';
 
-      var url = '@Url.Action("ExportarExcel", "EntregaCatalogo")' + 
-         '?fechaDesde=' + encodeURIComponent(desde) + 
-         '&fechaHasta=' + encodeURIComponent(hasta) + 
-         '&filtroTexto=' + encodeURIComponent(filtro) + 
-         '&tipoId=' + encodeURIComponent(tipoId) + 
+      var url = '@Url.Action("ExportarExcel", "EntregaCatalogo", new { Area = "MK" })' +
+         '?fechaDesde=' + encodeURIComponent(desde) +
+         '&fechaHasta=' + encodeURIComponent(hasta) +
+         '&filtroTexto=' + encodeURIComponent(filtro) +
+         '&tipoId=' + encodeURIComponent(tipoId) +
          '&estadoId=' + encodeURIComponent(estadoId);
 
       window.location.href = url;
@@ -1510,7 +1884,7 @@
 
       var rowId = $("#bandejaGrid").jqGrid('getGridParam', 'selrow');
       if (!rowId) {
-         toastr.warning("Seleccione una entrega de la grilla para continuar.");
+         mkNotify('warning', "Seleccione una entrega de la grilla para continuar.");
          return;
       }
 
@@ -1523,7 +1897,7 @@
 
    function abrirCrearEntrega() {
       $.ajax({
-         url: '@Url.Action("Crear", "EntregaCatalogo")',
+         url: '@Url.Action("Crear", "EntregaCatalogo", new { Area = "MK" })',
          type: 'POST',
          contentType: 'application/json; charset=utf-8',
          data: JSON.stringify({}),
@@ -1532,14 +1906,14 @@
             $('#modalEntregaCatalogo').modal('show');
          },
          error: function (xhr) {
-            toastr.error("Error al cargar formulario: " + (xhr.statusText || ''));
+            mkNotify('error', "Error al cargar formulario: " + (xhr.statusText || ''));
          }
       });
    }
 
    function abrirEditarEntrega(id) {
       $.ajax({
-         url: '@Url.Action("Editar", "EntregaCatalogo")',
+         url: '@Url.Action("Editar", "EntregaCatalogo", new { Area = "MK" })',
          type: 'POST',
          contentType: 'application/json; charset=utf-8',
          data: JSON.stringify({ EntregaCatalogoId: parseInt(id) }),
@@ -1548,57 +1922,79 @@
             $('#modalEntregaCatalogo').modal('show');
          },
          error: function (xhr) {
-            toastr.error("Error al cargar entrega: " + (xhr.statusText || ''));
+            mkNotify('error', "Error al cargar entrega: " + (xhr.statusText || ''));
          }
       });
    }
 
    function descargarCargoPdf(id) {
       if (!id) return;
-      var url = '@Url.Action("DescargarCargoPdf", "EntregaCatalogo")?id=' + id;
+      var url = '@Url.Action("DescargarCargoPdf", "EntregaCatalogo", new { Area = "MK" })?id=' + id;
       window.open(url, '_blank');
    }
 
    function marcarEntregado(id) {
-      if (!confirm("¿Desea cambiar el estado de esta entrega a 'ENTREGADO'? Se descargará el stock en Kardex.")) return;
-      $.ajax({
-         url: '@Url.Action("CambiarEstado", "EntregaCatalogo")',
-         type: 'POST',
-         contentType: 'application/json; charset=utf-8',
-         data: JSON.stringify({ EntregaCatalogoId: parseInt(id), EstadoEntregaId: 1 }),
-         success: function (res) {
-            if (res && res.success) {
-               toastr.success(res.message || "Entrega marcada como completada.");
-               consultarBandeja();
-               recargarClientesEspera();
-            } else {
-               toastr.error(res ? res.message : "Error al actualizar estado.");
+      mkConfirm({
+         title: '¿Marcar como Entregado?',
+         text: "Se cambiará el estado de esta entrega a 'ENTREGADO' y se descargará el stock en Kardex.",
+         icon: 'question',
+         confirmColor: '#198754',
+         confirmText: '<i class="fas fa-check-circle mr-1"></i>Sí, marcar entregado',
+         cancelText: 'Cancelar'
+      }, function () {
+         $.ajax({
+            url: '@Url.Action("CambiarEstado", "EntregaCatalogo", new { Area = "MK" })',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ EntregaCatalogoId: parseInt(id), EstadoEntregaId: 1 }),
+            success: function (res) {
+               var ok = res && (res.success === true || res.Success === true);
+               var msg = (res && (res.message || res.Message)) || "";
+               if (ok) {
+                  mkNotify('success', msg || "Entrega marcada como completada.");
+                  consultarBandeja();
+                  recargarClientesEspera();
+               } else {
+                  mkNotify('error', msg || "Error al actualizar estado.");
+               }
+            },
+            error: function () {
+               mkNotify('error', "Error de comunicación con el servidor.");
             }
-         },
-         error: function () {
-            toastr.error("Error de comunicación con el servidor.");
-         }
+         });
       });
    }
 
    function anularEntrega(id) {
-      if (!confirm("¿Está seguro de anular este registro de entrega?")) return;
-      $.ajax({
-         url: '@Url.Action("CambiarEstado", "EntregaCatalogo")',
-         type: 'POST',
-         contentType: 'application/json; charset=utf-8',
-         data: JSON.stringify({ EntregaCatalogoId: parseInt(id), EstadoEntregaId: 3 }),
-         success: function (res) {
-            if (res && res.success) {
-               toastr.info("Registro de entrega anulado.");
-               consultarBandeja();
-            } else {
-               toastr.error(res ? res.message : "Error al anular.");
+      mkConfirm({
+         title: '¿Anular registro de entrega?',
+         text: "Si la entrega ya se encontraba completada, el stock se devolverá automáticamente al almacén.",
+         icon: 'warning',
+         confirmColor: '#dc3545',
+         confirmText: '<i class="fas fa-ban mr-1"></i>Sí, anular',
+         cancelText: 'Cancelar',
+         danger: true
+      }, function () {
+         $.ajax({
+            url: '@Url.Action("CambiarEstado", "EntregaCatalogo", new { Area = "MK" })',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ EntregaCatalogoId: parseInt(id), EstadoEntregaId: 3 }),
+            success: function (res) {
+               var ok = res && (res.success === true || res.Success === true);
+               var msg = (res && (res.message || res.Message)) || "";
+               if (ok) {
+                  mkNotify('info', msg || "Registro de entrega anulado.");
+                  consultarBandeja();
+                  recargarClientesEspera();
+               } else {
+                  mkNotify('error', msg || "Error al anular.");
+               }
+            },
+            error: function () {
+               mkNotify('error', "Error de comunicación con el servidor.");
             }
-         },
-         error: function () {
-            toastr.error("Error de comunicación con el servidor.");
-         }
+         });
       });
    }
 
@@ -1607,33 +2003,48 @@
    // ==========================================
 
    function atenderClienteEspera(id) {
-      if (!confirm("¿Desea despachar el catálogo ahora? Se descargará de inmediato del inventario de Almacén.")) return;
-
-      $.ajax({
-         url: '@Url.Action("AtenderClienteEspera", "EntregaCatalogo")',
-         type: 'POST',
-         contentType: 'application/json; charset=utf-8',
-         data: JSON.stringify({ id: parseInt(id) }),
-         success: function (res) {
-            if (res && res.success) {
-               toastr.success(res.message);
-               recargarClientesEspera();
-               consultarBandeja();
-               if (confirm("¿Desea emitir o imprimir el Cargo Digital en PDF ahora?")) {
-                  descargarCargoPdf(id);
+      mkConfirm({
+         title: '¿Despachar catálogo ahora?',
+         text: "Se descargará de inmediato del inventario de Almacén y se completará la entrega pendiente.",
+         icon: 'question',
+         confirmColor: '#198754',
+         confirmText: '<i class="fas fa-check mr-1"></i>Sí, despachar',
+         cancelText: 'Cancelar'
+      }, function () {
+         $.ajax({
+            url: '@Url.Action("AtenderClienteEspera", "EntregaCatalogo", new { Area = "MK" })',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ id: parseInt(id) }),
+            success: function (res) {
+               var ok = res && (res.success === true || res.Success === true);
+               var msg = (res && (res.message || res.Message)) || "";
+               if (ok) {
+                  recargarClientesEspera();
+                  consultarBandeja();
+                  mkConfirm({
+                     title: 'Despacho completado',
+                     text: (msg || 'El catálogo fue despachado correctamente.') + ' ¿Desea emitir o imprimir el Cargo Digital en PDF ahora?',
+                     icon: 'success',
+                     confirmColor: '#0d6efd',
+                     confirmText: '<i class="fas fa-file-pdf mr-1"></i>Sí, ver Cargo PDF',
+                     cancelText: 'Ahora no'
+                  }, function () {
+                     descargarCargoPdf(id);
+                  });
+               } else {
+                  mkNotify('error', msg || "Error al atender cliente.");
                }
-            } else {
-               toastr.error(res ? res.message : "Error al atender cliente.");
+            },
+            error: function () {
+               mkNotify('error', "Error de conexión al procesar despacho.");
             }
-         },
-         error: function () {
-            toastr.error("Error de conexión al procesar despacho.");
-         }
+         });
       });
    }
 
    function recargarClientesEspera() {
-      $.get('@Url.Action("ListarClientesEspera", "EntregaCatalogo")', function (res) {
+      $.get('@Url.Action("ListarClientesEspera", "EntregaCatalogo", new { Area = "MK" })', function (res) {
          if (res && res.success && res.data) {
             $('#badgeCountEspera').text(res.data.length);
             var $tbody = $('#tblBodyClientesEspera');
@@ -1643,19 +2054,27 @@
                return;
             }
             $.each(res.data, function (i, c) {
+               var stockBadge = c.tieneStockDisponible
+                  ? '<span class="badge badge-success px-2 py-1 pulse-stock"><i class="fas fa-check-circle mr-1"></i>¡Stock: ' + c.stockActualAlmacen + '!</span>'
+                  : (c.stockActualAlmacen > 0
+                     ? '<span class="badge badge-warning text-dark px-2 py-1">Insuficiente (' + c.stockActualAlmacen + ')</span>'
+                     : '<span class="badge badge-secondary px-2 py-1">Agotado (0)</span>');
+
                var row = '<tr>' +
-                  '<td class="text-center align-middle font-weight-bold text-primary">' + c.codigo + '</td>' +
-                  '<td class="text-center align-middle">' + c.fechaSolicitud + '</td>' +
+                  '<td class="text-center align-middle font-weight-bold text-primary">' + mkEscHtml(c.codigo) + '</td>' +
+                  '<td class="text-center align-middle">' + mkEscHtml(c.fechaSolicitud) + '</td>' +
                   '<td class="text-center align-middle"><span class="badge ' + (c.diasEnEspera > 5 ? 'badge-danger' : 'badge-warning') + '"><i class="fas fa-hourglass-half mr-1"></i>' + c.diasEnEspera + ' días</span></td>' +
-                  '<td class="align-middle font-weight-bold">' + c.clienteNombre + (c.observaciones ? '<div class="small text-muted font-italic">' + c.observaciones + '</div>' : '') + '</td>' +
-                  '<td class="text-center align-middle">' + c.clienteRucDni + '</td>' +
-                  '<td class="text-center align-middle"><span class="badge ' + c.tierBadgeColor + ' font-weight-bold">' + c.tierCliente + '</span></td>' +
-                  '<td class="align-middle font-weight-bold text-dark">' + c.catalogoNombre + '</td>' +
+                  '<td class="align-middle font-weight-bold">' + mkEscHtml(c.clienteNombre) + (c.observaciones ? '<div class="small text-muted font-italic">' + mkEscHtml(c.observaciones) + '</div>' : '') + '</td>' +
+                  '<td class="text-center align-middle">' + mkEscHtml(c.clienteRucDni) + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge ' + mkEscHtml(c.tierBadgeColor) + ' font-weight-bold">' + mkEscHtml(c.tierCliente) + '</span></td>' +
+                  '<td class="align-middle font-weight-bold text-dark">' + mkEscHtml(c.catalogoNombre) + '</td>' +
                   '<td class="text-center align-middle font-weight-bold">' + c.cantidadSolicitada + '</td>' +
-                  '<td class="text-center align-middle">' + (c.tieneStockDisponible ? '<span class="badge badge-success px-2 py-1 pulse-stock"><i class="fas fa-check-circle mr-1"></i>¡Stock: ' + c.stockActualAlmacen + '!</span>' : '<span class="badge badge-secondary px-2 py-1">Agotado (0)</span>') + '</td>' +
-                  '<td class="align-middle small">' + c.vendedoraNombre + '</td>' +
+                  '<td class="text-center align-middle">' + stockBadge + '</td>' +
+                  '<td class="align-middle small">' + mkEscHtml(c.vendedoraNombre) + '</td>' +
                   '<td class="text-center align-middle"><div class="btn-group btn-group-sm">' +
-                     (c.tieneStockDisponible ? '<button type="button" class="btn btn-success btn-xs" onclick="atenderClienteEspera(' + c.entregaCatalogoId + ')"><i class="fas fa-check mr-1"></i>Despachar</button>' : '') +
+                     (c.tieneStockDisponible ? '<button type="button" class="btn btn-success btn-xs" title="Asignar stock y completar entrega" onclick="atenderClienteEspera(' + c.entregaCatalogoId + ')"><i class="fas fa-check mr-1"></i>Despachar</button>' : '') +
+                     '<button type="button" class="btn btn-outline-primary btn-xs ml-1" title="Editar solicitud" onclick="abrirEditarEntrega(' + c.entregaCatalogoId + ')"><i class="fas fa-edit"></i></button>' +
+                     '<button type="button" class="btn btn-outline-danger btn-xs ml-1" title="Anular solicitud" onclick="anularEntrega(' + c.entregaCatalogoId + ')"><i class="fas fa-ban"></i></button>' +
                      (c.clienteTelefono && c.clienteTelefono !== '-' ? '<a href="https://wa.me/51' + c.clienteTelefono.replace(/[^0-9]/g, '') + '?text=Hola%20' + encodeURIComponent(c.clienteNombre) + ',%20te%20saludamos%20de%20Distribuidora%20Arco.%20Te%20informamos%20que%20ya%20tenemos%20disponible%20tu%20cat%C3%A1logo%20' + encodeURIComponent(c.catalogoNombre) + '.%20%C2%A1Puedes%20pasar%20a%20recogerlo!" target="_blank" class="btn btn-outline-success btn-xs ml-1" title="Avisar por WhatsApp"><i class="fab fa-whatsapp"></i></a>' : '') +
                   '</div></td>' +
                '</tr>';
@@ -1665,7 +2084,7 @@
       });
    }
 
-      function getChartColors() {
+   function getChartColors() {
       var isDark = document.body.classList.contains('dark-mode');
       return {
          isDark: isDark,
@@ -1683,17 +2102,58 @@
       };
    }
 
-   function cargarGraficosGerenciales() {
-      if (typeof Chart === 'undefined') return;
+   function actualizarKpisYSemaforoMK(d) {
+      if (!d) return;
+      var fmtMoney = function (n) {
+         return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      };
+      $('#mkKpiInversionMes').text('S/ ' + fmtMoney(d.inversionTotalMes));
+      $('#mkKpiInversionAnual').text('Acumulado Año: S/ ' + fmtMoney(d.inversionTotalAnual));
+      $('#mkKpiPctBonif').text(Number(d.porcentajeBonificados || 0).toFixed(1).replace(/\.0$/, '') + ' %');
+      $('#mkKpiBonifVsVentas').text('Bonificados: ' + (d.totalObsequiosMes || 0) + ' | Ventas: ' + (d.totalVentasMes || 0));
+      $('#mkKpiQuiebreStock').html((d.catalogosEnQuiebreStock || 0) + ' <span class="small font-weight-normal">modelos</span>');
+      $('#mkKpiDespachosAnual').html((d.totalEntregadosAnual || 0) + ' <span class="small font-weight-normal">catálogos</span>');
+      $('#mkKpiDespachosMes').text('Mes en curso: ' + (d.totalEntregadosMes || 0) + ' unidades');
 
-      var topLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TopCatalogosLabels));
-      var topData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TopCatalogosData));
-      var tierLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TierLabels));
-      var tierData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.TierData));
-      var mesesLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.MesesLabels));
-      var mesesData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.MesesData));
-      var sedeLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SedeLabels));
-      var sedeData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Dashboard.SedeData));
+      if (d.semaforoStockList && Array.isArray(d.semaforoStockList)) {
+         var $tb = $('#tblBodySemaforo');
+         if ($tb.length) {
+            $tb.empty();
+            if (d.semaforoStockList.length === 0) {
+               $tb.append('<tr><td colspan="7" class="text-center text-muted py-3">Sin catálogos registrados en almacenes de Marketing.</td></tr>');
+            } else {
+               $.each(d.semaforoStockList, function (i, s) {
+                  var sug = (s.sugerenciaLote > 0)
+                     ? '<span class="badge badge-light border text-danger font-weight-bold"><i class="fas fa-print mr-1"></i>Reimprimir: ' + s.sugerenciaLote + ' u.</span>'
+                     : '<span class="text-muted">Stock Suficiente</span>';
+                  $tb.append(
+                     '<tr>' +
+                        '<td class="font-weight-bold text-primary">' + mkEscHtml(s.codigo) + '</td>' +
+                        '<td class="font-weight-bold">' + mkEscHtml(s.descripcion) + '</td>' +
+                        '<td class="text-center">' + (s.stockCentral || 0) + '</td>' +
+                        '<td class="text-center">' + (s.stockIlo || 0) + '</td>' +
+                        '<td class="text-center font-weight-bold">' + (s.stockTotal || 0) + '</td>' +
+                        '<td class="text-center"><span class="badge ' + mkEscHtml(s.semaforoBadge) + ' font-weight-bold px-2 py-1">' + mkEscHtml(s.semaforoTexto) + '</span></td>' +
+                        '<td class="text-center">' + sug + '</td>' +
+                     '</tr>'
+                  );
+               });
+            }
+         }
+      }
+   }
+
+   function renderGraficosMK(d) {
+      if (typeof Chart === 'undefined' || !d) return;
+
+      var topLabels = (d.topCatalogosLabels && d.topCatalogosLabels.length) ? d.topCatalogosLabels : ['Sin entregas registradas'];
+      var topData = (d.topCatalogosData && d.topCatalogosData.length) ? d.topCatalogosData : [0];
+      var tierLabels = (d.tierLabels && d.tierLabels.length) ? d.tierLabels : ['Sin entregas'];
+      var tierData = (d.tierData && d.tierData.length) ? d.tierData : [0];
+      var mesesLabels = (d.mesesLabels && d.mesesLabels.length) ? d.mesesLabels : ['Sin datos'];
+      var mesesData = (d.mesesData && d.mesesData.length) ? d.mesesData : [0];
+      var sedeLabels = (d.sedeLabels && d.sedeLabels.length) ? d.sedeLabels : ['Sin datos'];
+      var sedeData = (d.sedeData && d.sedeData.length) ? d.sedeData : [0];
 
       var c = getChartColors();
 
@@ -1703,10 +2163,10 @@
          chartTop = new Chart(document.getElementById('chartTopCatalogos'), {
             type: 'bar',
             data: {
-               labels: topLabels.length ? topLabels : ['Pelíkano Sincro', 'Novopan Enchapados', 'Vesto Melamina', 'Masisa Acabados'],
+               labels: topLabels,
                datasets: [{
                   label: 'Unidades Despachadas',
-                  data: topData.length ? topData : [18, 14, 11, 7],
+                  data: topData,
                   backgroundColor: c.primaryBar,
                   borderRadius: 4
                }]
@@ -1726,14 +2186,8 @@
                   }
                },
                scales: {
-                  x: {
-                     ticks: { color: c.textColor },
-                     grid: { color: c.gridColor }
-                  },
-                  y: {
-                     ticks: { color: c.textColor },
-                     grid: { color: c.gridColor }
-                  }
+                  x: { beginAtZero: true, ticks: { color: c.textColor, precision: 0 }, grid: { color: c.gridColor } },
+                  y: { ticks: { color: c.textColor }, grid: { color: c.gridColor } }
                }
             }
          });
@@ -1745,9 +2199,9 @@
          chartTiers = new Chart(document.getElementById('chartTiers'), {
             type: 'doughnut',
             data: {
-               labels: tierLabels.length ? tierLabels : ['PLATINO', 'ORO', 'PLATA', 'REGULAR'],
+               labels: tierLabels,
                datasets: [{
-                  data: tierData.length ? tierData : [12, 19, 8, 15],
+                  data: tierData,
                   backgroundColor: c.tiersColors
                }]
             },
@@ -1755,10 +2209,7 @@
                responsive: true,
                maintainAspectRatio: false,
                plugins: {
-                  legend: {
-                     position: 'bottom',
-                     labels: { color: c.textColor }
-                  },
+                  legend: { position: 'bottom', labels: { color: c.textColor } },
                   tooltip: {
                      backgroundColor: c.tooltipBg,
                      titleColor: c.tooltipTitle,
@@ -1777,10 +2228,10 @@
          chartEvol = new Chart(document.getElementById('chartEvolucion'), {
             type: 'line',
             data: {
-               labels: mesesLabels.length ? mesesLabels : ['Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre'],
+               labels: mesesLabels,
                datasets: [{
                   label: 'Catálogos Entregados',
-                  data: mesesData.length ? mesesData : [24, 31, 28, 42, 39, 45],
+                  data: mesesData,
                   borderColor: c.lineColor,
                   backgroundColor: c.lineFill,
                   fill: true,
@@ -1791,9 +2242,7 @@
                responsive: true,
                maintainAspectRatio: false,
                plugins: {
-                  legend: {
-                     labels: { color: c.textColor }
-                  },
+                  legend: { labels: { color: c.textColor } },
                   tooltip: {
                      backgroundColor: c.tooltipBg,
                      titleColor: c.tooltipTitle,
@@ -1803,14 +2252,8 @@
                   }
                },
                scales: {
-                  x: {
-                     ticks: { color: c.textColor },
-                     grid: { color: c.gridColor }
-                  },
-                  y: {
-                     ticks: { color: c.textColor },
-                     grid: { color: c.gridColor }
-                  }
+                  x: { ticks: { color: c.textColor }, grid: { color: c.gridColor } },
+                  y: { beginAtZero: true, ticks: { color: c.textColor, precision: 0 }, grid: { color: c.gridColor } }
                }
             }
          });
@@ -1822,10 +2265,10 @@
          chartSedes = new Chart(document.getElementById('chartSedes'), {
             type: 'bar',
             data: {
-               labels: sedeLabels.length ? sedeLabels : ['SEDE CENTRAL', 'SEDE ILO'],
+               labels: sedeLabels,
                datasets: [{
                   label: 'Catálogos',
-                  data: sedeData.length ? sedeData : [68, 22],
+                  data: sedeData,
                   backgroundColor: c.sedesColors
                }]
             },
@@ -1843,17 +2286,29 @@
                   }
                },
                scales: {
-                  x: {
-                     ticks: { color: c.textColor },
-                     grid: { color: c.gridColor }
-                  },
-                  y: {
-                     ticks: { color: c.textColor },
-                     grid: { color: c.gridColor }
-                  }
+                  x: { ticks: { color: c.textColor }, grid: { color: c.gridColor } },
+                  y: { beginAtZero: true, ticks: { color: c.textColor, precision: 0 }, grid: { color: c.gridColor } }
                }
             }
          });
+      }
+   }
+
+   function cargarGraficosGerenciales(refrescarDesdeServidor) {
+      if (refrescarDesdeServidor) {
+         $.get('@Url.Action("ObtenerDashboard", "EntregaCatalogo", new { Area = "MK" })', function (res) {
+            if (res && res.success && res.data) {
+               window._mkDashboardCache = res.data;
+               actualizarKpisYSemaforoMK(res.data);
+               renderGraficosMK(res.data);
+            } else {
+               renderGraficosMK(window._mkDashboardCache);
+            }
+         }).fail(function () {
+            renderGraficosMK(window._mkDashboardCache);
+         });
+      } else {
+         renderGraficosMK(window._mkDashboardCache);
       }
    }
 
@@ -2096,11 +2551,7 @@
             setTimeout(function () {
                redimensionarGraficosMK();
             }, 60);
-            if (window.alertify) {
-               alertify.message('Ancho cambiado a ' + width + ' columnas');
-            } else if (window.toastr) {
-               toastr.info('Ancho cambiado a ' + width + ' columnas');
-            }
+            mkNotify('info', 'Ancho cambiado a ' + width + ' columnas');
          }
       });
 
@@ -2118,11 +2569,7 @@
                setTimeout(function () {
                   redimensionarGraficosMK();
                }, 60);
-               if (window.alertify) {
-                  alertify.message('Altura ajustada a ' + height + 'px');
-               } else if (window.toastr) {
-                  toastr.info('Altura ajustada a ' + height + 'px');
-               }
+               mkNotify('info', 'Altura ajustada a ' + height + 'px');
             }
          }
       });
@@ -2197,16 +2644,12 @@
                if ($k.length) $kRow.append($k);
             });
 
-            cargarGraficosGerenciales();
+            cargarGraficosGerenciales(false);
             setTimeout(function () {
                redimensionarGraficosMK();
             }, 80);
 
-            if (window.alertify) {
-               alertify.success('Dise&ntilde;o del dashboard restablecido');
-            } else if (window.toastr) {
-               toastr.success('Dise&ntilde;o del dashboard restablecido');
-            }
+            mkNotify('success', 'Diseño del dashboard restablecido');
          };
 
          if (window.Swal) {
@@ -2334,67 +2777,234 @@
       }
    }
 // ==========================================
-   // FASE 4: UNIFORMES Y EPPS
+   // FASE 4: UNIFORMES Y EPPS (CRUD COMPLETO)
    // ==========================================
+
+   var colabSearchActiveIdx = -1;
+
+   function actualizarEstadoVisualColaborador(seleccionado) {
+      var $icon = $('#iconEstadoColaborador i');
+      if (seleccionado) {
+         $icon.attr('class', 'fas fa-check-circle text-success');
+         $('#btnLimpiarColaborador').show();
+      } else {
+         $icon.attr('class', 'fas fa-search text-muted');
+         var hasTxt = ($('#txtColaboradorNombre').val() || '').trim().length > 0;
+         $('#btnLimpiarColaborador').toggle(hasTxt);
+      }
+   }
+
+   function limpiarSeleccionColaborador(enfocar) {
+      $('#txtColaboradorPersonalId').val('');
+      $('#txtColaboradorNombre').val('');
+      $('#txtColaboradorDoc').val('');
+      $('#txtColaboradorCargo').val('');
+      $('#colaboradorSearchResults').hide().empty();
+      colabSearchActiveIdx = -1;
+      actualizarEstadoVisualColaborador(false);
+      if (enfocar) {
+         $('#txtColaboradorNombre').focus();
+         ejecutarBusquedaColaboradores('');
+      }
+   }
+
+   function seleccionarColaboradorItem(p) {
+      $('#txtColaboradorPersonalId').val(p.id || '');
+      $('#txtColaboradorNombre').val(p.nombre || '');
+      $('#txtColaboradorDoc').val(p.doc || '');
+      $('#txtColaboradorCargo').val(p.cargo || '');
+      $('#colaboradorSearchResults').hide().empty();
+      colabSearchActiveIdx = -1;
+      actualizarEstadoVisualColaborador(true);
+   }
+
+   function ejecutarBusquedaColaboradores(term) {
+      var $box = $('#colaboradorSearchResults');
+      colabSearchActiveIdx = -1;
+      $box.html('<div class="list-group-item py-2 px-2 small text-muted"><i class="fas fa-spinner fa-spin mr-1"></i>Buscando colaboradores...</div>').show();
+
+      $.get('@Url.Action("BuscarColaboradores", "EntregaCatalogo", new { Area = "MK" })', { term: term || '' }, function (data) {
+         $box.empty();
+         if (Array.isArray(data) && data.length > 0) {
+            $.each(data, function (i, p) {
+               var $item = $('<a href="javascript:void(0)" class="list-group-item list-group-item-action py-1 px-2 small mk-selector-item"></a>');
+               $item.html(
+                  '<div class="d-flex justify-content-between align-items-center">' +
+                     '<strong class="text-truncate pr-2">' + mkEscHtml(p.nombre) + '</strong>' +
+                     (p.doc ? '<span class="badge badge-info flex-shrink-0">' + mkEscHtml(p.doc) + '</span>' : '') +
+                  '</div>' +
+                  (p.cargo ? '<div class="text-muted" style="font-size: 0.72rem;"><i class="fas fa-id-badge mr-1"></i>' + mkEscHtml(p.cargo) + '</div>' : '')
+               );
+               $item.on('mousedown', function (e) {
+                  e.preventDefault();
+                  seleccionarColaboradorItem(p);
+               });
+               $item.data('colabObj', p);
+               $box.append($item);
+            });
+            $box.show();
+         } else {
+            $box.html('<div class="list-group-item py-2 px-2 small text-muted"><i class="fas fa-info-circle mr-1"></i>No se encontraron empleados para "' + mkEscHtml(term || '') + '".</div>').show();
+         }
+      }).fail(function () {
+         $box.html('<div class="list-group-item py-2 px-2 small text-danger">Error al consultar colaboradores.</div>').show();
+      });
+   }
 
    function abrirModalUniforme() {
       $('#frmUniforme')[0].reset();
+      $('#txtEntregaUniformeId').val('0');
+      $('#txtUniformeCodigo').val('');
       $('#txtColaboradorPersonalId').val('');
+      $('#txtColaboradorNombre').val('').attr('data-original-nombre', '');
+      $('#txtColaboradorDoc').val('');
+      $('#txtColaboradorCargo').val('');
+      $('#txtFechaEntregaArticulo').val('@DateTime.Today.ToString("yyyy-MM-dd")');
+      $('#txtFechaRenovacionArticulo').val('@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")');
+      $('#modalUniformeTitle').html('<i class="fas fa-tshirt mr-2"></i>Registrar Dotación de Uniforme / EPP');
+      $('#colaboradorSearchResults').hide().empty();
+      actualizarEstadoVisualColaborador(false);
+      $('#modalUniforme').modal('show');
+   }
+
+   function editarUniforme(u) {
+      if (typeof u === 'number' || typeof u === 'string') {
+         u = window._mkUniformesMap[u];
+      }
+      if (!u) return;
+
+      var id = u.EntregaUniformeId || u.entregaUniformeId || 0;
+      var codigo = u.Codigo || u.codigo || '';
+      var personalId = u.PersonalId || u.personalId || '';
+      var colab = u.ColaboradorNombre || u.colaboradorNombre || '';
+      var doc = u.ColaboradorDoc || u.colaboradorDoc || '';
+      var cargo = u.Cargo || u.cargo || '';
+      var tipo = u.TipoArticulo || u.tipoArticulo || 'Uniforme';
+      var desc = u.DescripcionArticulo || u.descripcionArticulo || '';
+      var talla = u.Talla || u.talla || 'M';
+      var cant = u.Cantidad || u.cantidad || 1;
+      var fEnt = u.FechaEntregaIso || u.fechaEntregaIso || '@DateTime.Today.ToString("yyyy-MM-dd")';
+      var fRen = u.FechaRenovacionIso || u.fechaRenovacionIso || '';
+      var obs = u.Observaciones || u.observaciones || '';
+
+      $('#txtEntregaUniformeId').val(id);
+      $('#txtUniformeCodigo').val(codigo);
+      $('#txtColaboradorPersonalId').val(personalId);
+      $('#txtColaboradorNombre').val(colab).attr('data-original-nombre', colab);
+      $('#txtColaboradorDoc').val(doc === '-' ? '' : doc);
+      $('#txtColaboradorCargo').val(cargo === '-' ? '' : cargo);
+
+      if ($('#cboTipoArticulo option[value="' + tipo + '"]').length === 0 && tipo) {
+         $('#cboTipoArticulo').append($('<option>', { value: tipo, text: tipo }));
+      }
+      $('#cboTipoArticulo').val(tipo);
+      $('#txtDescArticulo').val(desc);
+
+      if ($('#cboTallaArticulo option[value="' + talla + '"]').length === 0 && talla) {
+         $('#cboTallaArticulo').append($('<option>', { value: talla, text: talla }));
+      }
+      $('#cboTallaArticulo').val(talla);
+      $('#txtCantidadArticulo').val(cant);
+      $('#txtFechaEntregaArticulo').val(fEnt);
+      $('#txtFechaRenovacionArticulo').val(fRen);
+      $('#txtObsArticulo').val(obs);
+      $('#colaboradorSearchResults').hide().empty();
+      actualizarEstadoVisualColaborador(parseInt(personalId) > 0 || colab.length > 0);
+      $('#modalUniformeTitle').html('<i class="fas fa-edit mr-2"></i>Editar Dotación ' + mkEscHtml(codigo));
       $('#modalUniforme').modal('show');
    }
 
    function buscarColaboradorDebounce() {
       clearTimeout(colabTimer);
-      var term = $('#txtColaboradorNombre').val();
-      if (!term || term.length < 2) {
-         $('#colaboradorSearchResults').hide().empty();
-         return;
-      }
+      $('#txtColaboradorPersonalId').val('');
+      $('#txtColaboradorDoc').val('');
+      $('#txtColaboradorCargo').val('');
+      actualizarEstadoVisualColaborador(false);
+
+      var term = ($('#txtColaboradorNombre').val() || '').trim();
       colabTimer = setTimeout(function () {
-         $.get('@Url.Action("BuscarColaboradores", "EntregaCatalogo")', { term: term }, function (data) {
-            var $box = $('#colaboradorSearchResults');
-            $box.empty();
-            if (data && data.length > 0) {
-               $.each(data, function (i, p) {
-                  var $item = $('<a href="javascript:void(0)" class="list-group-item list-group-item-action py-1 px-2 small"></a>');
-                  $item.html('<strong>' + p.nombre + '</strong> ' + (p.doc ? '<span class="badge badge-light border ml-1">' + p.doc + '</span>' : ''));
-                  $item.on('click', function () {
-                     $('#txtColaboradorPersonalId').val(p.id);
-                     $('#txtColaboradorNombre').val(p.nombre);
-                     $('#txtColaboradorDoc').val(p.doc);
-                     $box.hide().empty();
-                  });
-                  $box.append($item);
-               });
-               $box.show();
-            } else {
-               $box.hide();
-            }
-         });
-      }, 250);
+         ejecutarBusquedaColaboradores(term);
+      }, 220);
    }
 
-   $(document).on('click', function (e) {
-      if (!$(e.target).closest('#txtColaboradorNombre, #colaboradorSearchResults').length) {
+   function colaboradorSearchOnFocus() {
+      var pId = parseInt($('#txtColaboradorPersonalId').val()) || 0;
+      if (pId <= 0) {
+         ejecutarBusquedaColaboradores(($('#txtColaboradorNombre').val() || '').trim());
+      }
+   }
+
+   function toggleListaColaboradores() {
+      var $box = $('#colaboradorSearchResults');
+      if ($box.is(':visible')) {
+         $box.hide();
+      } else {
+         $('#txtColaboradorNombre').focus();
+         var pId = parseInt($('#txtColaboradorPersonalId').val()) || 0;
+         ejecutarBusquedaColaboradores(pId > 0 ? '' : ($('#txtColaboradorNombre').val() || '').trim());
+      }
+   }
+
+   function colaboradorSearchKeydown(e) {
+      var $box = $('#colaboradorSearchResults');
+      var $items = $box.find('.mk-selector-item');
+      if (e.key === 'Escape') {
+         $box.hide();
+         return;
+      }
+      if (!$box.is(':visible') || $items.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+         e.preventDefault();
+         colabSearchActiveIdx = (colabSearchActiveIdx + 1) % $items.length;
+         $items.removeClass('active').eq(colabSearchActiveIdx).addClass('active')[0].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+         e.preventDefault();
+         colabSearchActiveIdx = (colabSearchActiveIdx <= 0 ? $items.length - 1 : colabSearchActiveIdx - 1);
+         $items.removeClass('active').eq(colabSearchActiveIdx).addClass('active')[0].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+         e.preventDefault();
+         var idx = colabSearchActiveIdx >= 0 ? colabSearchActiveIdx : 0;
+         var obj = $items.eq(idx).data('colabObj');
+         if (obj) seleccionarColaboradorItem(obj);
+      }
+   }
+
+   $(document).off('click.mkColabSearch').on('click.mkColabSearch', function (e) {
+      if (!$(e.target).closest('#txtColaboradorNombre, #colaboradorSearchResults, #btnDesplegarColaboradores, #btnLimpiarColaborador').length) {
          $('#colaboradorSearchResults').hide();
       }
    });
 
    function guardarUniformeOnClick() {
-      var colab = $('#txtColaboradorNombre').val().trim();
+      var regId = parseInt($('#txtEntregaUniformeId').val()) || 0;
+      var personalIdSel = parseInt($('#txtColaboradorPersonalId').val()) || 0;
+      var colab = ($('#txtColaboradorNombre').val() || '').trim();
+      var colabOriginal = ($('#txtColaboradorNombre').attr('data-original-nombre') || '').trim();
+      var esHistoricoSinCambio = regId > 0 && colabOriginal !== '' && colab === colabOriginal;
       var desc = $('#txtDescArticulo').val().trim();
-      if (!colab) {
-         toastr.error("Por favor ingrese el nombre del colaborador.");
+      var cant = parseInt($('#txtCantidadArticulo').val()) || 0;
+
+      if (!colab || (personalIdSel <= 0 && !esHistoricoSinCambio)) {
+         mkNotify('warning', "Por favor busque y seleccione un colaborador válido de la lista desplegable.");
          $('#txtColaboradorNombre').focus();
+         ejecutarBusquedaColaboradores(colab);
          return;
       }
       if (!desc) {
-         toastr.error("Por favor ingrese la descripción del uniforme o EPP.");
+         mkNotify('error', "Por favor ingrese la descripción del uniforme o EPP.");
          $('#txtDescArticulo').focus();
+         return;
+      }
+      if (cant <= 0) {
+         mkNotify('error', "La cantidad debe ser mayor a 0.");
+         $('#txtCantidadArticulo').focus();
          return;
       }
 
       var postData = {
+         EntregaUniformeId: parseInt($('#txtEntregaUniformeId').val()) || 0,
+         Codigo: $('#txtUniformeCodigo').val().trim(),
          PersonalId: parseInt($('#txtColaboradorPersonalId').val()) || null,
          ColaboradorNombre: colab,
          ColaboradorDoc: $('#txtColaboradorDoc').val().trim(),
@@ -2402,60 +3012,299 @@
          TipoArticulo: $('#cboTipoArticulo').val(),
          DescripcionArticulo: desc,
          Talla: $('#cboTallaArticulo').val(),
-         Cantidad: parseInt($('#txtCantidadArticulo').val()) || 1,
+         Cantidad: cant,
          FechaEntrega: $('#txtFechaEntregaArticulo').val(),
          FechaRenovacion: $('#txtFechaRenovacionArticulo').val(),
          Observaciones: $('#txtObsArticulo').val().trim()
       };
 
+      var $btn = $('#btnGuardarUniforme');
+      $btn.prop('disabled', true);
+
       $.ajax({
-         url: '@Url.Action("GuardarUniforme", "EntregaCatalogo")',
+         url: '@Url.Action("GuardarUniforme", "EntregaCatalogo", new { Area = "MK" })',
          type: 'POST',
          contentType: 'application/json; charset=utf-8',
          data: JSON.stringify(postData),
          success: function (res) {
-            if (res && res.success) {
-               toastr.success(res.message || "Entrega de uniforme registrada.");
+            var ok = res && (res.success === true || res.Success === true);
+            var msg = (res && (res.message || res.Message)) || "";
+            if (ok) {
+               mkNotify('success', msg || "Entrega de uniforme registrada.");
                $('#modalUniforme').modal('hide');
                recargarUniformes();
             } else {
-               toastr.error(res ? res.message : "Error al registrar uniforme.");
+               mkNotify('error', msg || "Error al registrar uniforme.");
             }
          },
          error: function () {
-            toastr.error("Error al comunicarse con el servidor.");
+            mkNotify('error', "Error al comunicarse con el servidor.");
+         },
+         complete: function () {
+            $btn.prop('disabled', false);
          }
       });
    }
 
+   function eliminarUniforme(id) {
+      if (!id) return;
+      mkConfirm({
+         title: '¿Anular registro de dotación?',
+         text: "El registro de uniforme / EPP dejará de figurar en el listado activo.",
+         icon: 'warning',
+         confirmColor: '#dc3545',
+         confirmText: '<i class="fas fa-trash mr-1"></i>Sí, anular',
+         cancelText: 'Cancelar',
+         danger: true
+      }, function () {
+         $.ajax({
+            url: '@Url.Action("EliminarUniforme", "EntregaCatalogo", new { Area = "MK" })',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ id: parseInt(id) }),
+            success: function (res) {
+               var ok = res && (res.success === true || res.Success === true);
+               var msg = (res && (res.message || res.Message)) || "";
+               if (ok) {
+                  mkNotify('info', msg || "Registro anulado.");
+                  recargarUniformes();
+               } else {
+                  mkNotify('error', msg || "Error al anular el registro.");
+               }
+            },
+            error: function () {
+               mkNotify('error', "Error al comunicarse con el servidor.");
+            }
+         });
+      });
+   }
+
    function recargarUniformes() {
-      $.get('@Url.Action("ListarUniformes", "EntregaCatalogo")', function (res) {
+      var filtro = ($('#txtFiltroUniformes').val() || '').trim();
+      $.get('@Url.Action("ListarUniformes", "EntregaCatalogo", new { Area = "MK" })', { filtro: filtro }, function (res) {
          if (res && res.success && res.data) {
+            window._mkUniformesMap = {};
             var $tbody = $('#tblBodyUniformes');
             $tbody.empty();
             if (res.data.length === 0) {
-               $tbody.append('<tr><td colspan="11" class="text-center text-muted py-4">No hay registros de uniformes o EPPs entregados.</td></tr>');
+               $tbody.append('<tr><td colspan="12" class="text-center text-muted py-4">No hay registros de uniformes o EPPs entregados.</td></tr>');
                return;
             }
             $.each(res.data, function (i, u) {
+               window._mkUniformesMap[u.entregaUniformeId] = u;
                var row = '<tr>' +
-                  '<td class="text-center align-middle font-weight-bold text-primary">' + u.codigo + '</td>' +
-                  '<td class="align-middle font-weight-bold">' + u.colaboradorNombre + '</td>' +
-                  '<td class="text-center align-middle">' + u.colaboradorDoc + '</td>' +
-                  '<td class="align-middle small">' + u.cargo + '</td>' +
-                  '<td class="text-center align-middle"><span class="badge badge-light border font-weight-bold">' + u.tipoArticulo + '</span></td>' +
-                  '<td class="align-middle font-weight-bold text-dark">' + u.descripcionArticulo + '</td>' +
-                  '<td class="text-center align-middle"><span class="badge badge-secondary px-2">' + u.talla + '</span></td>' +
+                  '<td class="text-center align-middle font-weight-bold text-primary">' + mkEscHtml(u.codigo) + '</td>' +
+                  '<td class="align-middle font-weight-bold">' + mkEscHtml(u.colaboradorNombre) + '</td>' +
+                  '<td class="text-center align-middle">' + mkEscHtml(u.colaboradorDoc) + '</td>' +
+                  '<td class="align-middle small">' + mkEscHtml(u.cargo) + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge badge-light border font-weight-bold">' + mkEscHtml(u.tipoArticulo) + '</span></td>' +
+                  '<td class="align-middle font-weight-bold text-dark">' + mkEscHtml(u.descripcionArticulo) + '</td>' +
+                  '<td class="text-center align-middle"><span class="badge badge-secondary px-2">' + mkEscHtml(u.talla) + '</span></td>' +
                   '<td class="text-center align-middle font-weight-bold">' + u.cantidad + '</td>' +
-                  '<td class="text-center align-middle">' + u.fechaEntrega + '</td>' +
-                  '<td class="text-center align-middle">' + u.fechaRenovacion + '</td>' +
-                  '<td class="text-center align-middle">' + 
+                  '<td class="text-center align-middle">' + mkEscHtml(u.fechaEntrega) + '</td>' +
+                  '<td class="text-center align-middle">' + mkEscHtml(u.fechaRenovacion) + '</td>' +
+                  '<td class="text-center align-middle">' +
                      (u.requiereRenovacion ? '<span class="badge badge-warning text-dark font-weight-bold pulse-stock"><i class="fas fa-bell mr-1"></i>Renovar (' + u.diasParaRenovacion + ' d.)</span>' : '<span class="badge badge-success font-weight-bold"><i class="fas fa-check mr-1"></i>Vigente</span>') +
+                  '</td>' +
+                  '<td class="text-center align-middle">' +
+                     '<div class="btn-group btn-group-sm">' +
+                        '<button type="button" class="btn btn-xs btn-outline-primary" title="Editar registro" onclick="editarUniforme(' + u.entregaUniformeId + ')"><i class="fas fa-edit"></i></button>' +
+                        '<button type="button" class="btn btn-xs btn-outline-danger ml-1" title="Anular registro" onclick="eliminarUniforme(' + u.entregaUniformeId + ')"><i class="fas fa-trash"></i></button>' +
+                     '</div>' +
                   '</td>' +
                '</tr>';
                $tbody.append(row);
             });
          }
+      });
+   }
+
+   // ==========================================
+   // FASE 5: REGLAS DE FIDELIZACIÓN (CRUD)
+   // ==========================================
+
+   function abrirModalRegla() {
+      $('#frmReglaFidelizacion')[0].reset();
+      $('#txtReglaId').val('0');
+      $('#txtReglaMonto').val('0');
+      $('#txtReglaMeses').val('0');
+      $('#txtReglaCantidad').val('1');
+      $('#cboReglaBadge').val('badge-purple text-white');
+      $('#modalReglaTitle').html('<i class="fas fa-medal mr-2"></i>Nueva Regla de Fidelización');
+      $('#modalReglaFidelizacion').modal('show');
+   }
+
+   function editarRegla(r) {
+      if (typeof r === 'number' || typeof r === 'string') {
+         r = window._mkReglasMap[r];
+      }
+      if (!r) return;
+
+      var id = r.ReglaId || r.reglaId || 0;
+      var tier = r.TierCodigo || r.tierCodigo || '';
+      var nombre = r.NombreRegla || r.nombreRegla || '';
+      var monto = (r.MontoMinimoAnual !== undefined ? r.MontoMinimoAnual : r.montoMinimoAnual) || 0;
+      var meses = (r.MesesRecurrenciaMinima !== undefined ? r.MesesRecurrenciaMinima : r.mesesRecurrenciaMinima) || 0;
+      var cant = (r.CantidadMaxBonificada !== undefined ? r.CantidadMaxBonificada : r.cantidadMaxBonificada) || 0;
+      var badge = r.BadgeColor || r.badgeColor || 'badge-secondary';
+      var desc = r.Descripcion || r.descripcion || '';
+
+      $('#txtReglaId').val(id);
+      $('#txtReglaTier').val(tier);
+      $('#txtReglaNombre').val(nombre);
+      $('#txtReglaMonto').val(monto);
+      $('#txtReglaMeses').val(meses);
+      $('#txtReglaCantidad').val(cant);
+      if ($('#cboReglaBadge option[value="' + badge + '"]').length === 0 && badge) {
+         $('#cboReglaBadge').append($('<option>', { value: badge, text: badge }));
+      }
+      $('#cboReglaBadge').val(badge);
+      $('#txtReglaDescripcion').val(desc);
+      $('#modalReglaTitle').html('<i class="fas fa-edit mr-2"></i>Editar Regla: ' + mkEscHtml(tier));
+      $('#modalReglaFidelizacion').modal('show');
+   }
+
+   function guardarReglaOnClick() {
+      var tier = ($('#txtReglaTier').val() || '').trim().toUpperCase();
+      var nombre = ($('#txtReglaNombre').val() || '').trim();
+      var monto = parseFloat($('#txtReglaMonto').val());
+      var meses = parseInt($('#txtReglaMeses').val());
+      var cant = parseInt($('#txtReglaCantidad').val());
+
+      if (!tier) {
+         mkNotify('error', "Debe indicar el código del Tier / Nivel (ej. PLATINO, ORO, PLATA).");
+         $('#txtReglaTier').focus();
+         return;
+      }
+      if (!nombre) {
+         mkNotify('error', "Debe indicar el nombre de la regla.");
+         $('#txtReglaNombre').focus();
+         return;
+      }
+
+      var postData = {
+         ReglaId: parseInt($('#txtReglaId').val()) || 0,
+         TierCodigo: tier,
+         NombreRegla: nombre,
+         MontoMinimoAnual: isNaN(monto) ? 0 : monto,
+         MesesRecurrenciaMinima: isNaN(meses) ? 0 : meses,
+         CantidadMaxBonificada: isNaN(cant) ? 0 : cant,
+         BadgeColor: $('#cboReglaBadge').val() || 'badge-secondary',
+         Descripcion: ($('#txtReglaDescripcion').val() || '').trim()
+      };
+
+      var $btn = $('#btnGuardarRegla');
+      $btn.prop('disabled', true);
+
+      $.ajax({
+         url: '@Url.Action("GuardarRegla", "EntregaCatalogo", new { Area = "MK" })',
+         type: 'POST',
+         contentType: 'application/json; charset=utf-8',
+         data: JSON.stringify(postData),
+         success: function (res) {
+            var ok = res && (res.success === true || res.Success === true);
+            var msg = (res && (res.message || res.Message)) || "";
+            if (ok) {
+               mkNotify('success', msg || "Regla de fidelización guardada.");
+               $('#modalReglaFidelizacion').modal('hide');
+               recargarReglas();
+            } else {
+               mkNotify('error', msg || "Error al guardar la regla.");
+            }
+         },
+         error: function () {
+            mkNotify('error', "Error de comunicación con el servidor.");
+         },
+         complete: function () {
+            $btn.prop('disabled', false);
+         }
+      });
+   }
+
+   function eliminarRegla(id) {
+      if (!id) return;
+      mkConfirm({
+         title: '¿Desactivar regla de fidelización?',
+         text: "Esta regla dejará de aplicarse en la evaluación comercial de clientes.",
+         icon: 'warning',
+         confirmColor: '#dc3545',
+         confirmText: '<i class="fas fa-trash mr-1"></i>Sí, desactivar',
+         cancelText: 'Cancelar',
+         danger: true
+      }, function () {
+         $.ajax({
+            url: '@Url.Action("EliminarRegla", "EntregaCatalogo", new { Area = "MK" })',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({ id: parseInt(id) }),
+            success: function (res) {
+               var ok = res && (res.success === true || res.Success === true);
+               var msg = (res && (res.message || res.Message)) || "";
+               if (ok) {
+                  mkNotify('info', msg || "Regla desactivada.");
+                  recargarReglas();
+               } else {
+                  mkNotify('error', msg || "No se pudo desactivar la regla.");
+               }
+            },
+            error: function () {
+               mkNotify('error', "Error de comunicación con el servidor.");
+            }
+         });
+      });
+   }
+
+   function recargarReglas() {
+      $.get('@Url.Action("ListarReglas", "EntregaCatalogo", new { Area = "MK" })', function (res) {
+         var list = (res && res.success && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
+         window._mkReglasMap = {};
+         var $tbody = $('#tblBodyReglas');
+         $tbody.empty();
+         if (list.length === 0) {
+            $tbody.append('<tr><td colspan="8" class="text-center text-muted py-4">No hay reglas de fidelización configuradas.</td></tr>');
+            return;
+         }
+         $.each(list, function (i, r) {
+            var id = r.reglaId || r.ReglaId;
+            var tier = r.tierCodigo || r.TierCodigo || '';
+            var nombre = r.nombreRegla || r.NombreRegla || '';
+            var monto = Number(r.montoMinimoAnual !== undefined ? r.montoMinimoAnual : r.MontoMinimoAnual) || 0;
+            var meses = parseInt(r.mesesRecurrenciaMinima !== undefined ? r.mesesRecurrenciaMinima : r.MesesRecurrenciaMinima) || 0;
+            var cant = parseInt(r.cantidadMaxBonificada !== undefined ? r.cantidadMaxBonificada : r.CantidadMaxBonificada) || 0;
+            var badge = r.badgeColor || r.BadgeColor || 'badge-secondary';
+            var desc = r.descripcion || r.Descripcion || '';
+
+            window._mkReglasMap[id] = r;
+
+            var montoTxt = monto > 0 ? ('S/ ' + monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : 'Sin Mínimo';
+            var mesesHtml = meses > 0
+               ? '<span class="badge badge-light border font-weight-bold"><i class="fas fa-calendar-check text-info mr-1"></i>&ge; ' + meses + ' meses/año</span>'
+               : '<span class="text-muted small">No requerida</span>';
+            var cuotaHtml = cant > 0
+               ? '<span class="badge badge-success px-2 py-1" style="font-size: 0.85rem;"><i class="fas fa-gift mr-1"></i>' + cant + ' Catálogo' + (cant > 1 ? 's' : '') + ' / año</span>'
+               : '<span class="badge badge-secondary px-2 py-1">0 (Sin obsequio)</span>';
+            var modHtml = cant > 0
+               ? '<span class="badge badge-purple text-white px-2 py-1">Bonificado / Fidelización</span>'
+               : '<span class="badge badge-primary px-2 py-1">Venta Directa</span>';
+
+            $tbody.append(
+               '<tr>' +
+                  '<td class="text-center align-middle"><span class="badge ' + mkEscHtml(badge) + ' font-weight-bold px-2 py-1" style="font-size: 0.85rem;"><i class="fas fa-crown mr-1"></i>' + mkEscHtml(tier) + '</span></td>' +
+                  '<td class="align-middle font-weight-bold text-dark">' + mkEscHtml(nombre) + '</td>' +
+                  '<td class="text-right align-middle font-weight-bold text-primary" style="font-size: 0.95rem;">' + montoTxt + '</td>' +
+                  '<td class="text-center align-middle">' + mesesHtml + '</td>' +
+                  '<td class="text-center align-middle">' + cuotaHtml + '</td>' +
+                  '<td class="text-center align-middle">' + modHtml + '</td>' +
+                  '<td class="align-middle small text-muted">' + mkEscHtml(desc) + '</td>' +
+                  '<td class="text-center align-middle">' +
+                     '<div class="btn-group btn-group-sm">' +
+                        '<button type="button" class="btn btn-xs btn-outline-primary" title="Editar regla" onclick="editarRegla(' + id + ')"><i class="fas fa-edit"></i></button>' +
+                        '<button type="button" class="btn btn-xs btn-outline-danger ml-1" title="Desactivar regla" onclick="eliminarRegla(' + id + ')"><i class="fas fa-trash"></i></button>' +
+                     '</div>' +
+                  '</td>' +
+               '</tr>'
+            );
+         });
       });
    }
 </script>

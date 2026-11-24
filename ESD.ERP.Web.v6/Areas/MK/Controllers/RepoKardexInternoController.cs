@@ -309,6 +309,9 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
 
             Logger.Info($"RepoKardexInterno.ListarBandeja => Filas obtenidas de BD: {lista.Count}");
 
+            // Filtrar exclusivamente artículos pertenecientes a Marketing (INTMKT)
+            lista = lista.Where(x => x.Producto.StartsWith("INTMKT", StringComparison.OrdinalIgnoreCase)).ToList();
+
             if (codigosFiltrar != null && codigosFiltrar.Count > 0)
             {
                lista = lista.Where(x => codigosFiltrar.Contains(x.Producto)).ToList();

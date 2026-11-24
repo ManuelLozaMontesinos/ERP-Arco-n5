@@ -1,0 +1,5 @@
+@{
+    bool isAjax = Context.Request.Headers["X-Requested-With"] == "XMLHttpRequest"
+                  || Context.Request.Headers.ContainsKey("x-app-cid");
+    Layout = isAjax ? null : "~/Views/Shared/_Layout.cshtml";
+}

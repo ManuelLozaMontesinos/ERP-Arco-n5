@@ -1,0 +1,184 @@
+@using ESD.Core.Web.JS;
+@using ESD.ERP.Common;
+@{
+   bool isMulti = (ViewBag.EsMultiple == true)
+                  || string.Equals(Context.Request.Query["esMultiple"], "true", StringComparison.OrdinalIgnoreCase)
+                  || (Context.Request.QueryString.Value != null && Context.Request.QueryString.Value.IndexOf("esMultiple=true", StringComparison.OrdinalIgnoreCase) >= 0);
+   string gridId = isMulti ? "bandejaMultiPopupGrid" : "bandejaPopupGrid";
+   string pagerId = isMulti ? "bandejaMultiPopupPager" : "bandejaPopupPager";
+   string containerId = isMulti ? "bandejaMultiPopupContainer" : "bandejaPopupContainer";
+   string filtroId = isMulti ? "mkp-FiltroTextoMulti" : "mkp-FiltroTexto";
+   string panelId = isMulti ? "mp-edit-panel-multi" : "mp-edit-panel";
+}
+
+<style>
+   body.dark-mode #mmp-multi-banner,
+   html.dark-mode #mmp-multi-banner {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode #mmp-multi-banner .text-muted,
+   html.dark-mode #mmp-multi-banner .text-muted {
+      color: #cbd5e1 !important;
+   }
+   body.dark-mode #@panelId .input-group-text,
+   html.dark-mode #@panelId .input-group-text {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+   }
+   body.dark-mode #@panelId .form-control,
+   html.dark-mode #@panelId .form-control {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+   }
+</style>
+
+@if (isMulti)
+{
+   <div id="mmp-multi-banner" class="d-flex justify-content-between align-items-center px-3 py-1 mb-2 bg-light rounded border">
+      <div class="small text-muted font-weight-500">
+         <i class="fas fa-check-square text-primary mr-1"></i>
+         <span>Marca las casillas <strong>checkbox</strong> para seleccionar los productos a incluir en el Kardex:</span>
+      </div>
+      <div class="d-flex align-items-center">
+         <span id="mmp-count-badge" class="badge badge-primary px-3 py-1 font-weight-bold" style="font-size: 12.5px;">
+            <i class="fas fa-tasks mr-1"></i><span id="mmp-count-num">0</span> seleccionados
+         </span>
+         &nbsp;
+         <button type="button" class="btn btn-xs btn-outline-danger" title="Desmarcar todos" onclick="desmarcarTodosMultiPopup()">
+            <i class="fas fa-times mr-1"></i>Desmarcar
+         </button>
+      </div>
+   </div>
+}
+
+<div id="@panelId">
+   <div class="card-body py-2">
+      <div class="row align-items-center">
+         <div class="col-md-9">
+            <div class="input-group input-group-sm">
+               <div class="input-group-prepend">
+                  <span class="input-group-text bg-white"><i class="fas fa-search text-primary"></i></span>
+               </div>
+               <input type="text" id="@filtroId" class="form-control" 
+                      placeholder="Buscar catálogo Pelíkano/Vesto/Masisa, revista, muestrario o código INTMKT..." 
+                      onkeydown="if(event.key==='Enter'){event.preventDefault();$('#@gridId').appGrid('reloadJSON');}" />
+            </div>
+         </div>
+         <div class="col-md-3 d-flex">
+            <button type="button" class="btn btn-sm btn-primary btn-block" onclick="$('#@gridId').appGrid('reloadJSON');">
+               <i class="fas fa-filter mr-1"></i>Filtrar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary ml-1" title="Limpiar" onclick="$('#@filtroId').val('');$('#@gridId').appGrid('reloadJSON');">
+               <i class="fas fa-eraser"></i>
+            </button>
+         </div>
+      </div>
+   </div>
+</div>
+<div id="@containerId">
+   <table id="@gridId"></table>
+   <div id="@pagerId"></div>
+</div>
+<script type="text/javascript">
+   $(document).ready(function () {
+      var isMulti = @(isMulti ? "true" : "false");
+      var gridId = "@gridId";
+      var pagerId = "@pagerId";
+      var containerId = "@containerId";
+      var filtroId = "@filtroId";
+      var panelId = "@panelId";
+
+      window.desmarcarTodosMultiPopup = function () {
+         if (window._multiProductos_MK) {
+            window._multiProductos_MK.clear();
+         }
+         $("#" + gridId).jqGrid('resetSelection');
+         $('#mmp-count-num').text('0');
+      };
+
+      $("#" + gridId).jqGrid({
+         @GridHelper.DefaultProperties()
+         url: "@Url.Action("ListarProductosMarketing", "AlmacenInterno", new { Area = "MK" })",
+         postData: {
+            almacenId: function () {
+               return parseInt($('#AlmacenId').val() || $('#FiltroAlmacenId').val() || @(ViewBag.AlmacenId ?? 0)) || 0;
+            },
+            soloConStock: function () {
+               return @(ViewBag.SoloConStock == true ? "true" : "false");
+            },
+            filtroTexto: function () {
+               return ($('#' + filtroId).val() || '').trim();
+            }
+         },
+         colNames: ['', 'Código', 'Catálogo / Artículo de Marketing', 'Categoría', 'U.M.', 'Stock Actual'],
+         colModel: [
+            { name: 'ProductoId', index: 'ProductoId', hidden: true },
+            { name: 'Codigo', index: 'Codigo', width: 110 },
+            { name: 'Descripcion', index: 'Descripcion', width: 340 },
+            { name: 'FamiliaNombre', index: 'FamiliaNombre', width: 120 },
+            { name: 'UnidadMedidaNombre', index: 'UnidadMedidaNombre', width: 60, align: 'center' },
+            { name: 'Stock', index: 'Stock', width: 85, align: 'right', formatter: 'number' }
+         ],
+         pager: "#" + pagerId,
+         multiselect: isMulti,
+         multiboxonly: false,
+         ondblClickRow: function (rowid) {
+            if (isMulti) return;
+            var popupParams = getPopupParam(panelId);
+            var row = $(this).getRowData(rowid);
+            productoSelectedPopup(popupParams.dialogId, row);
+         },
+         onSelectRow: function (rowid, status) {
+            if (!isMulti) return;
+            var row = $(this).getRowData(rowid);
+            if (window._multiProductos_MK) {
+               if (status) {
+                  window._multiProductos_MK.set(row.Codigo, {
+                     ProductoId: parseInt(row.ProductoId),
+                     Codigo: row.Codigo,
+                     Descripcion: row.Descripcion,
+                     UnidadMedidaNombre: row.UnidadMedidaNombre
+                  });
+               } else {
+                  window._multiProductos_MK.delete(row.Codigo);
+               }
+               $('#mmp-count-num').text(window._multiProductos_MK.size);
+            }
+         },
+         onSelectAll: function (aRowids, status) {
+            if (!isMulti) return;
+            for (var i = 0; i < aRowids.length; i++) {
+               var row = $(this).getRowData(aRowids[i]);
+               if (status) {
+                  window._multiProductos_MK.set(row.Codigo, {
+                     ProductoId: parseInt(row.ProductoId),
+                     Codigo: row.Codigo,
+                     Descripcion: row.Descripcion,
+                     UnidadMedidaNombre: row.UnidadMedidaNombre
+                  });
+               } else {
+                  window._multiProductos_MK.delete(row.Codigo);
+               }
+            }
+            $('#mmp-count-num').text(window._multiProductos_MK.size);
+         },
+         gridComplete: function () {
+            $("#" + gridId).appGrid('resizeGrid', containerId);
+            if (isMulti && window._multiProductos_MK) {
+               var allRows = $("#" + gridId).jqGrid('getDataIDs');
+               for (var i = 0; i < allRows.length; i++) {
+                  var rData = $("#" + gridId).jqGrid('getRowData', allRows[i]);
+                  if (window._multiProductos_MK.has(rData.Codigo)) {
+                     $("#" + gridId).jqGrid('setSelection', allRows[i], false);
+                  }
+               }
+               $('#mmp-count-num').text(window._multiProductos_MK.size);
+            }
+         },
+         height: 280
+      });
+   });
+</script>

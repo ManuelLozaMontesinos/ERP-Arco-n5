@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using ESD.Core;
 using ESD.Core.Logging;
 using ESD.Core.Service.DTO;
@@ -37,6 +37,16 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
       }
 
       private string ConnStr => DatabaseConnectionHelper.GetConnectionString(configuration);
+
+      private static bool TryParseFechaFlexible(string raw, out DateTime result)
+      {
+         result = DateTime.Today;
+         if (string.IsNullOrWhiteSpace(raw)) return false;
+         string[] formats = { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "yyyyMMdd", "dd-MM-yyyy", "MM/dd/yyyy" };
+         if (DateTime.TryParseExact(raw.Trim(), formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out result))
+            return true;
+         return DateTime.TryParse(raw.Trim(), new System.Globalization.CultureInfo("es-PE"), System.Globalization.DateTimeStyles.None, out result);
+      }
 
       [Route("[action]")]
       public IActionResult Index()
@@ -89,11 +99,11 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
                   var root = doc.RootElement;
                   if (root.TryGetProperty("FechaDesde", out var pDesde) && pDesde.ValueKind == JsonValueKind.String)
                   {
-                     if (DateTime.TryParse(pDesde.GetString(), out var d)) desde = d;
+                     if (TryParseFechaFlexible(pDesde.GetString(), out var d)) desde = d;
                   }
                   if (root.TryGetProperty("FechaHasta", out var pHasta) && pHasta.ValueKind == JsonValueKind.String)
                   {
-                     if (DateTime.TryParse(pHasta.GetString(), out var h)) hasta = h;
+                     if (TryParseFechaFlexible(pHasta.GetString(), out var h)) hasta = h;
                   }
                   if (root.TryGetProperty("FiltroTexto", out var pFiltro) && pFiltro.ValueKind == JsonValueKind.String)
                   {
@@ -129,6 +139,8 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
                id = it.EntregaCatalogoId,
                it.EntregaCatalogoId,
                it.Codigo,
+               it.MovAlmacenId,
+               it.MovAlmacenCodigo,
                it.Fecha,
                it.SedeNombre,
                it.AlmacenNombre,
@@ -154,6 +166,8 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
                {
                   it.EntregaCatalogoId,
                   it.Codigo,
+                  it.MovAlmacenId,
+                  it.MovAlmacenCodigo,
                   it.Fecha,
                   it.SedeNombre,
                   it.AlmacenNombre,
@@ -296,7 +310,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
          }
 
          Logger.InfoFinish();
-         return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+         return Json(resultResponse, new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
       }
 
       [HttpPost("CambiarEstado")]
@@ -319,7 +333,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
          }
 
          Logger.InfoFinish();
-         return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+         return Json(resultResponse, new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
       }
 
       [HttpGet("DescargarCargoPdf")]
@@ -359,22 +373,53 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
          try
          {
             var reglas = EntregaCatalogoHelper.ListarReglasFidelizacion(ConnStr);
-            return Json(reglas, new JsonSerializerOptions() { PropertyNamingPolicy = null });
+            return Json(new { success = true, data = reglas });
          }
          catch (Exception ex)
          {
             Logger.Error(ex);
-            return StatusCode(500, ex.Message);
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpPost("GuardarRegla")]
+      public IActionResult GuardarRegla([FromBody] EntregaCatalogoReglaItem item)
+      {
+         try
+         {
+            var (success, message, reglaId) = EntregaCatalogoHelper.GuardarReglaFidelizacion(ConnStr, item, ObtenerUsuarioId());
+            return Json(new { success, message, id = reglaId });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpPost("EliminarRegla")]
+      public IActionResult EliminarRegla([FromBody] JsonElement body)
+      {
+         try
+         {
+            int reglaId = 0;
+            if (body.TryGetProperty("id", out var pId) && pId.TryGetInt32(out var idVal)) reglaId = idVal;
+            else if (body.TryGetProperty("reglaId", out var pRId) && pRId.TryGetInt32(out var rVal)) reglaId = rVal;
+
+            var (success, message) = EntregaCatalogoHelper.EliminarReglaFidelizacion(ConnStr, reglaId, ObtenerUsuarioId());
+            return Json(new { success, message });
+         }
+         catch (Exception ex)
+         {
+            Logger.Error(ex);
+            return Json(new { success = false, message = ex.Message });
          }
       }
 
       [HttpGet("BuscarClientes")]
       public JsonResult BuscarClientes(string term)
       {
-         if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
-            return Json(new List<object>());
-
-         var list = EntregaCatalogoHelper.BuscarClientes(ConnStr, term);
+         var list = EntregaCatalogoHelper.BuscarClientes(ConnStr, term ?? "");
          return Json(list);
       }
 
@@ -411,7 +456,9 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
       {
          try
          {
-            int? sedeFiltro = sedeId.HasValue && sedeId.Value > 0 ? sedeId.Value : (int?)null;
+            int? sedeFiltro = sedeId.HasValue
+               ? (sedeId.Value > 0 ? sedeId.Value : (int?)null)
+               : ObtenerPeriodoEmpresaSedeDTO().EmpresaSedeId;
             var list = EntregaCatalogoHelper.ListarClientesEnEspera(ConnStr, sedeFiltro);
             return Json(new { success = true, data = list });
          }
@@ -457,8 +504,8 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
             DateTime desde = DateTime.Today.AddDays(-30);
             DateTime hasta = DateTime.Today;
 
-            if (!string.IsNullOrWhiteSpace(fechaDesde) && DateTime.TryParse(fechaDesde, out var d)) desde = d;
-            if (!string.IsNullOrWhiteSpace(fechaHasta) && DateTime.TryParse(fechaHasta, out var h)) hasta = h;
+            if (!string.IsNullOrWhiteSpace(fechaDesde) && TryParseFechaFlexible(fechaDesde, out var d)) desde = d;
+            if (!string.IsNullOrWhiteSpace(fechaHasta) && TryParseFechaFlexible(fechaHasta, out var h)) hasta = h;
 
             byte[] bytes = EntregaCatalogoHelper.GenerarExcelBandeja(
                ConnStr, sedeId, desde, hasta, filtroTexto, tipoId, estadoId);
@@ -482,7 +529,9 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
       {
          try
          {
-            int? sedeFiltro = sedeId.HasValue && sedeId.Value > 0 ? sedeId.Value : (int?)null;
+            int? sedeFiltro = sedeId.HasValue
+               ? (sedeId.Value > 0 ? sedeId.Value : (int?)null)
+               : ObtenerPeriodoEmpresaSedeDTO().EmpresaSedeId;
             var list = EntregaCatalogoHelper.ListarEntregasUniformes(ConnStr, sedeFiltro, filtro);
             return Json(new { success = true, data = list });
          }
@@ -501,8 +550,27 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
             if (string.IsNullOrWhiteSpace(item.ColaboradorNombre)) return Json(new { success = false, message = "Debe indicar el nombre del colaborador." });
             if (string.IsNullOrWhiteSpace(item.DescripcionArticulo)) return Json(new { success = false, message = "Debe indicar la descripción del uniforme o EPP." });
 
-            var res = EntregaCatalogoHelper.GuardarEntregaUniforme(ConnStr, item, ObtenerUsuarioId());
+            int sedeId = ObtenerPeriodoEmpresaSedeDTO().EmpresaSedeId;
+            var res = EntregaCatalogoHelper.GuardarEntregaUniforme(ConnStr, item, ObtenerUsuarioId(), sedeId);
             return Json(new { success = res.Success, message = res.Message, codigo = res.Codigo });
+         }
+         catch (Exception ex)
+         {
+            return Json(new { success = false, message = ex.Message });
+         }
+      }
+
+      [HttpPost("EliminarUniforme")]
+      public IActionResult EliminarUniforme([FromBody] JsonElement body)
+      {
+         try
+         {
+            int id = 0;
+            if (body.TryGetProperty("id", out var pId) && pId.TryGetInt32(out var idVal)) id = idVal;
+            else if (body.TryGetProperty("entregaUniformeId", out var pUId) && pUId.TryGetInt32(out var uVal)) id = uVal;
+
+            var (success, message) = EntregaCatalogoHelper.EliminarEntregaUniforme(ConnStr, id, ObtenerUsuarioId());
+            return Json(new { success, message });
          }
          catch (Exception ex)
          {
@@ -515,8 +583,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
       {
          try
          {
-            if (string.IsNullOrWhiteSpace(term) || term.Length < 2) return Json(new List<object>());
-            var list = EntregaCatalogoHelper.BuscarColaboradores(ConnStr, term);
+            var list = EntregaCatalogoHelper.BuscarColaboradores(ConnStr, term ?? "");
             return Json(list);
          }
          catch (Exception ex)
@@ -634,16 +701,13 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
             }
          }
 
-         // 5. Catálogos disponibles
-         var cats = EntregaCatalogoHelper.ObtenerCatalogosDisponibles(ConnStr, model.AlmacenId);
-         model.CatalogosList = cats.Select(c =>
+         // 5. Catálogos disponibles (tipados con código, descripción y stock real)
+         var catsTipados = EntregaCatalogoHelper.ObtenerCatalogosDisponiblesTipados(ConnStr, model.AlmacenId);
+         model.CatalogosDisponiblesList = catsTipados;
+         model.CatalogosList = catsTipados.Select(d => new SelectListItem
          {
-            dynamic d = c;
-            return new SelectListItem
-            {
-               Value = d.productoId.ToString(),
-               Text = $"{d.codigo} - {d.descripcion} (Stock: {d.stockDisponible})"
-            };
+            Value = d.ProductoId.ToString(),
+            Text = $"{d.Codigo} - {d.Descripcion} (Stock: {d.StockDisponible})"
          }).ToList();
       }
    }

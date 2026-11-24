@@ -1,8 +1,81 @@
-﻿@using ESD.Core;
+@using ESD.Core;
 @using ESD.Core.Web;
 @using ESD.Core.Web.JS;
 @using ESD.ERP.Common;
 @model ESD.ERP.Web.Areas.MK.Models.EntregaCatalogoViewModel
+
+<style>
+   /* Adaptación Tema Claro / Oscuro - Modal Entrega Catálogo */
+   #pnlFidelizacionCliente {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+   }
+   body.dark-mode #pnlFidelizacionCliente,
+   html.dark-mode #pnlFidelizacionCliente {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode #pnlFidelizacionCliente .text-muted,
+   html.dark-mode #pnlFidelizacionCliente .text-muted,
+   body.dark-mode #txtDetalleCompras,
+   html.dark-mode #txtDetalleCompras {
+      color: #94a3b8 !important;
+   }
+   body.dark-mode #lblMontoAnual,
+   html.dark-mode #lblMontoAnual {
+      color: #38bdf8 !important;
+   }
+   body.dark-mode #txtElegibilidadBadge.badge-light,
+   html.dark-mode #txtElegibilidadBadge.badge-light {
+      background-color: #334155 !important;
+      color: #cbd5e1 !important;
+      border-color: #475569 !important;
+   }
+   /* Alertas de regla dentro del banner de fidelización en modo oscuro */
+   body.dark-mode #alertMensajeRegla.alert-secondary,
+   html.dark-mode #alertMensajeRegla.alert-secondary {
+      background-color: rgba(15, 23, 42, 0.75) !important;
+      border-color: #334155 !important;
+      color: #94a3b8 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-warning,
+   html.dark-mode #alertMensajeRegla.alert-warning {
+      background-color: rgba(245, 158, 11, 0.15) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+      color: #fbbf24 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-success,
+   html.dark-mode #alertMensajeRegla.alert-success {
+      background-color: rgba(16, 185, 129, 0.15) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
+      color: #34d399 !important;
+   }
+   body.dark-mode #alertMensajeRegla.alert-info,
+   html.dark-mode #alertMensajeRegla.alert-info {
+      background-color: rgba(56, 189, 248, 0.15) !important;
+      border-color: rgba(56, 189, 248, 0.35) !important;
+      color: #38bdf8 !important;
+   }
+   body.dark-mode #entregaCatalogoModalContainer .bg-light,
+   html.dark-mode #entregaCatalogoModalContainer .bg-light {
+      background-color: #242b35 !important;
+      border-color: #374151 !important;
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode #entregaCatalogoModalContainer .modal-header.bg-light,
+   html.dark-mode #entregaCatalogoModalContainer .modal-header.bg-light {
+      background-color: #1e293b !important;
+      border-bottom-color: #334155 !important;
+      color: #f8fafc !important;
+   }
+   body.dark-mode #entregaCatalogoModalContainer tfoot tr.bg-light,
+   html.dark-mode #entregaCatalogoModalContainer tfoot tr.bg-light {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+   }
+</style>
 
 <div id="entregaCatalogoModalContainer">
    <div class="modal-header bg-light py-2">
@@ -114,26 +187,48 @@
             <div class="form-row">
                <div class="form-group col-md-6 position-relative">
                   <label class="small font-weight-bold mb-1">Razón Social / Nombres <span class="text-danger">*</span></label>
-                  <input type="text" id="ClienteNombre" class="form-control form-control-sm" 
-                         placeholder="Escriba para buscar por RUC, DNI o Razón Social..." 
-                         value="@Model.ClienteNombre" required oninput="buscarClienteDebounce()" />
-                  <div id="clienteSearchResults" class="list-group position-absolute w-100 shadow-sm" 
-                       style="display:none; z-index: 1050; max-height: 180px; overflow-y: auto;"></div>
+                  <div class="input-group input-group-sm">
+                     <div class="input-group-prepend">
+                        <span class="input-group-text" id="iconEstadoCliente" title="Buscador de clientes">
+                           <i class="fas @(Model.ClienteProveedorId.HasValue && Model.ClienteProveedorId.Value > 0 ? "fa-check-circle text-success" : "fa-search text-muted")"></i>
+                        </span>
+                     </div>
+                     <input type="text" id="ClienteNombre" class="form-control form-control-sm"
+                            placeholder="Buscar y seleccionar cliente por RUC, DNI o Razón Social..."
+                            value="@Model.ClienteNombre" data-original-nombre="@Model.ClienteNombre"
+                            autocomplete="off" required
+                            oninput="buscarClienteDebounce()"
+                            onkeydown="clienteSearchKeydown(event)"
+                            onfocus="clienteSearchOnFocus()" />
+                     <div class="input-group-append">
+                        <button type="button" id="btnLimpiarCliente" class="btn btn-outline-secondary"
+                                title="Limpiar cliente seleccionado" onclick="limpiarSeleccionCliente(true)"
+                                style="@(string.IsNullOrWhiteSpace(Model.ClienteNombre) ? "display:none;" : "")">
+                           <i class="fas fa-times"></i>
+                        </button>
+                        <button type="button" id="btnDesplegarClientes" class="btn btn-outline-info"
+                                title="Mostrar lista de clientes" onclick="toggleListaClientes()">
+                           <i class="fas fa-chevron-down"></i>
+                        </button>
+                     </div>
+                  </div>
+                  <div id="clienteSearchResults" class="list-group position-absolute w-100 shadow mk-selector-dropdown"
+                       style="display:none; z-index: 1060; max-height: 220px; overflow-y: auto; left: 0; top: 100%;"></div>
                </div>
                <div class="form-group col-md-3">
                   <label class="small font-weight-bold mb-1">RUC / DNI</label>
-                  <input type="text" id="ClienteRucDni" class="form-control form-control-sm" 
-                         placeholder="10456789012" value="@Model.ClienteRucDni" />
+                  <input type="text" id="ClienteRucDni" class="form-control form-control-sm"
+                         placeholder="Automático según cliente" value="@Model.ClienteRucDni" disabled="disabled" />
                </div>
                <div class="form-group col-md-3">
                   <label class="small font-weight-bold mb-1">Teléfono / Celular</label>
-                  <input type="text" id="ClienteTelefono" class="form-control form-control-sm" 
-                         placeholder="987654321" value="@Model.ClienteTelefono" />
+                  <input type="text" id="ClienteTelefono" class="form-control form-control-sm"
+                         placeholder="Automático según cliente" value="@Model.ClienteTelefono" disabled="disabled" />
                </div>
             </div>
 
             <!-- Banner de Regla de Fidelización y Compras Anuales (Fase 2) -->
-            <div id="pnlFidelizacionCliente" class="p-2 mb-2 rounded border" style="display:none; background-color: #f8f9fa;">
+            <div id="pnlFidelizacionCliente" class="p-2 mb-2 rounded border" style="display:none;">
                <div class="d-flex justify-content-between align-items-center mb-1">
                   <div class="d-flex align-items-center">
                      <span class="small font-weight-bold mr-2 text-muted"><i class="fas fa-crown text-warning mr-1"></i>NIVEL COMERCIAL:</span>
@@ -172,10 +267,16 @@
                   <div class="form-group col-md-7 mb-0">
                      <label class="small font-weight-bold mb-1">Seleccionar Catálogo / Muestrario</label>
                      <select id="cboCatalogoSeleccion" class="form-control form-control-sm">
-                        <option value="">-- Seleccionar de los 44 Catálogos --</option>
-                        @foreach (var cat in Model.CatalogosList)
+                        <option value="">-- Seleccionar de los @(Model.CatalogosDisponiblesList?.Count ?? 0) Catálogos --</option>
+                        @if (Model.CatalogosDisponiblesList != null)
                         {
-                           <option value="@cat.Value">@cat.Text</option>
+                           foreach (var cat in Model.CatalogosDisponiblesList)
+                           {
+                              <option value="@cat.ProductoId"
+                                      data-codigo="@cat.Codigo"
+                                      data-desc="@cat.Descripcion"
+                                      data-stock="@cat.StockDisponible.ToString(System.Globalization.CultureInfo.InvariantCulture)">@cat.Codigo - @cat.Descripcion (Stock: @cat.StockDisponible.ToString("0.##"))</option>
+                           }
                         }
                      </select>
                   </div>
@@ -267,8 +368,43 @@
 <script type="text/javascript">
    var searchTimer = null;
 
+   function notifyForm(type, msg) {
+      if (typeof window.mkNotify === 'function') {
+         window.mkNotify(type, msg);
+         return;
+      }
+      var swalIcon = type === 'error' ? 'error' : (type === 'warning' ? 'warning' : (type === 'success' ? 'success' : 'info'));
+      if (typeof Swal !== 'undefined') {
+         Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: swalIcon,
+            title: msg,
+            showConfirmButton: false,
+            timer: 3200,
+            timerProgressBar: true,
+            customClass: {
+               container: 'app-toast-container',
+               popup: 'app-toast app-toast--' + swalIcon
+            }
+         });
+         return;
+      }
+      if (typeof alertify !== 'undefined') {
+         if (type === 'success') alertify.success(msg);
+         else if (type === 'error') alertify.error(msg);
+         else if (type === 'warning') alertify.warning(msg);
+         else alertify.message(msg);
+         return;
+      }
+      if (typeof msgAlert === 'function' && typeof msgAlertTypeConstant !== 'undefined') {
+         msgAlert(type === 'error' ? msgAlertTypeConstant.ERROR : msgAlertTypeConstant.INFORMATION, msg);
+      }
+   }
+
    $(document).ready(function () {
       recalcularTotalUnidades();
+      vendedorOnChange();
       var cId = parseInt($('#ClienteProveedorId').val()) || 0;
       if (cId > 0) {
          cargarPerfilFidelizacion(cId);
@@ -286,9 +422,11 @@
    }
 
    function vendedorOnChange() {
-      var selectedText = $("#VendedorId option:selected").text();
-      if ($("#VendedorId").val()) {
-         $("#VendedoraNombre").val(selectedText);
+      var val = $("#VendedorId").val();
+      if (val && parseInt(val) > 0) {
+         $("#VendedoraNombre").val($("#VendedorId option:selected").text().trim());
+      } else {
+         $("#VendedoraNombre").val('');
       }
    }
 
@@ -300,47 +438,152 @@
          if (res && res.length) {
             var $cbo = $('#cboCatalogoSeleccion');
             $cbo.empty();
-            $cbo.append('<option value="">-- Seleccionar de los 44 Catálogos --</option>');
+            $cbo.append('<option value="">-- Seleccionar de los ' + res.length + ' Catálogos --</option>');
             $.each(res, function (i, it) {
-               $cbo.append('<option value="' + it.productoId + '" data-codigo="' + it.codigo + '" data-desc="' + it.descripcion + '" data-stock="' + it.stockDisponible + '">' +
-                  it.codigo + ' - ' + it.descripcion + ' (Stock: ' + it.stockDisponible + ')' +
-               '</option>');
+               var $opt = $('<option></option>')
+                  .val(it.productoId)
+                  .attr('data-codigo', it.codigo)
+                  .attr('data-desc', it.descripcion)
+                  .attr('data-stock', it.stockDisponible)
+                  .text(it.codigo + ' - ' + it.descripcion + ' (Stock: ' + it.stockDisponible + ')');
+               $cbo.append($opt);
             });
          }
       });
    }
 
+   var clienteSearchActiveIdx = -1;
+
+   function actualizarEstadoVisualCliente(seleccionado) {
+      var $icon = $('#iconEstadoCliente i');
+      if (seleccionado) {
+         $icon.attr('class', 'fas fa-check-circle text-success');
+         $('#btnLimpiarCliente').show();
+      } else {
+         $icon.attr('class', 'fas fa-search text-muted');
+         var hasTxt = ($('#ClienteNombre').val() || '').trim().length > 0;
+         $('#btnLimpiarCliente').toggle(hasTxt);
+      }
+   }
+
+   function limpiarSeleccionCliente(enfocar) {
+      $('#ClienteProveedorId').val('0');
+      $('#ClienteNombre').val('');
+      $('#ClienteRucDni').val('');
+      $('#ClienteTelefono').val('');
+      $('#pnlFidelizacionCliente').hide();
+      $('#clienteSearchResults').hide().empty();
+      clienteSearchActiveIdx = -1;
+      actualizarEstadoVisualCliente(false);
+      if (enfocar) {
+         $('#ClienteNombre').focus();
+         ejecutarBusquedaClientes('');
+      }
+   }
+
+   function seleccionarClienteItem(c) {
+      $('#ClienteProveedorId').val(c.id || 0);
+      $('#ClienteNombre').val(c.razonSocial || '');
+      $('#ClienteRucDni').val(c.doc || '');
+      $('#ClienteTelefono').val(c.tel || '');
+      $('#clienteSearchResults').hide().empty();
+      clienteSearchActiveIdx = -1;
+      actualizarEstadoVisualCliente(true);
+      cargarPerfilFidelizacion(c.id);
+   }
+
+   function ejecutarBusquedaClientes(term) {
+      var $box = $('#clienteSearchResults');
+      clienteSearchActiveIdx = -1;
+      $box.html('<div class="list-group-item py-2 px-2 small text-muted"><i class="fas fa-spinner fa-spin mr-1"></i>Buscando clientes...</div>').show();
+
+      $.get('@Url.Action("BuscarClientes", "EntregaCatalogo")', { term: term || '' }, function (data) {
+         $box.empty();
+         if (Array.isArray(data) && data.length > 0) {
+            $.each(data, function (i, c) {
+               var $item = $('<a href="javascript:void(0)" class="list-group-item list-group-item-action py-1 px-2 small mk-selector-item"></a>');
+               var nombreEsc = $('<div>').text(c.razonSocial || '').html();
+               var docEsc = c.doc ? $('<div>').text(c.doc).html() : '';
+               var telEsc = c.tel ? $('<div>').text(c.tel).html() : '';
+               $item.html(
+                  '<div class="d-flex justify-content-between align-items-center">' +
+                     '<strong class="text-truncate pr-2">' + nombreEsc + '</strong>' +
+                     (docEsc ? '<span class="badge badge-info flex-shrink-0">' + docEsc + '</span>' : '') +
+                  '</div>' +
+                  (telEsc ? '<div class="text-muted" style="font-size: 0.72rem;"><i class="fas fa-phone-alt mr-1"></i>' + telEsc + '</div>' : '')
+               );
+               $item.on('mousedown', function (e) {
+                  e.preventDefault();
+                  seleccionarClienteItem(c);
+               });
+               $item.data('clienteObj', c);
+               $box.append($item);
+            });
+            $box.show();
+         } else {
+            $box.html('<div class="list-group-item py-2 px-2 small text-muted"><i class="fas fa-info-circle mr-1"></i>No se encontraron clientes para "' + $('<div>').text(term || '').html() + '".</div>').show();
+         }
+      }).fail(function () {
+         $box.html('<div class="list-group-item py-2 px-2 small text-danger">Error al consultar clientes.</div>').show();
+      });
+   }
+
    function buscarClienteDebounce() {
       clearTimeout(searchTimer);
-      var term = $('#ClienteNombre').val();
-      if (!term || term.length < 2) {
-         $('#clienteSearchResults').hide().empty();
+      // Al escribir manualmente, limpiar selección previa y campos automáticos hasta elegir de la lista
+      $('#ClienteProveedorId').val('0');
+      $('#ClienteRucDni').val('');
+      $('#ClienteTelefono').val('');
+      $('#pnlFidelizacionCliente').hide();
+      actualizarEstadoVisualCliente(false);
+
+      var term = ($('#ClienteNombre').val() || '').trim();
+      searchTimer = setTimeout(function () {
+         ejecutarBusquedaClientes(term);
+      }, 220);
+   }
+
+   function clienteSearchOnFocus() {
+      var cId = parseInt($('#ClienteProveedorId').val()) || 0;
+      if (cId <= 0) {
+         ejecutarBusquedaClientes(($('#ClienteNombre').val() || '').trim());
+      }
+   }
+
+   function toggleListaClientes() {
+      var $box = $('#clienteSearchResults');
+      if ($box.is(':visible')) {
+         $box.hide();
+      } else {
+         $('#ClienteNombre').focus();
+         var cId = parseInt($('#ClienteProveedorId').val()) || 0;
+         ejecutarBusquedaClientes(cId > 0 ? '' : ($('#ClienteNombre').val() || '').trim());
+      }
+   }
+
+   function clienteSearchKeydown(e) {
+      var $box = $('#clienteSearchResults');
+      var $items = $box.find('.mk-selector-item');
+      if (e.key === 'Escape') {
+         $box.hide();
          return;
       }
-      searchTimer = setTimeout(function () {
-         $.get('@Url.Action("BuscarClientes", "EntregaCatalogo")', { term: term }, function (data) {
-            var $box = $('#clienteSearchResults');
-            $box.empty();
-            if (data && data.length > 0) {
-               $.each(data, function (i, c) {
-                  var $item = $('<a href="javascript:void(0)" class="list-group-item list-group-item-action py-1 px-2 small"></a>');
-                  $item.html('<strong>' + c.razonSocial + '</strong> ' + (c.doc ? '<span class="badge badge-light border ml-1">' + c.doc + '</span>' : ''));
-                  $item.on('click', function () {
-                     $('#ClienteProveedorId').val(c.id);
-                     $('#ClienteNombre').val(c.razonSocial);
-                     $('#ClienteRucDni').val(c.doc);
-                     $('#ClienteTelefono').val(c.tel);
-                     $box.hide().empty();
-                     cargarPerfilFidelizacion(c.id);
-                  });
-                  $box.append($item);
-               });
-               $box.show();
-            } else {
-               $box.hide();
-            }
-         });
-      }, 250);
+      if (!$box.is(':visible') || $items.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+         e.preventDefault();
+         clienteSearchActiveIdx = (clienteSearchActiveIdx + 1) % $items.length;
+         $items.removeClass('active').eq(clienteSearchActiveIdx).addClass('active')[0].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+         e.preventDefault();
+         clienteSearchActiveIdx = (clienteSearchActiveIdx <= 0 ? $items.length - 1 : clienteSearchActiveIdx - 1);
+         $items.removeClass('active').eq(clienteSearchActiveIdx).addClass('active')[0].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+         e.preventDefault();
+         var idx = clienteSearchActiveIdx >= 0 ? clienteSearchActiveIdx : 0;
+         var obj = $items.eq(idx).data('clienteObj');
+         if (obj) seleccionarClienteItem(obj);
+      }
    }
 
    function cargarPerfilFidelizacion(clienteId) {
@@ -385,7 +628,7 @@
                .html('<i class="fas fa-receipt mr-1"></i>Venta Directa');
          }
 
-         $('#lblMontoAnual').text('S/ ' + monto.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+         $('#lblMontoAnual').text('S/ ' + Number(monto).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
          $('#lblMesesRecurrencia').text(meses + ' meses');
          $('#lblTotalFacturas').text(facturas);
 
@@ -410,12 +653,12 @@
       var tier = $('#TierCliente').val() || 'REGULAR';
 
       if (tipoId === 2 && (cumple !== 'S' || tier === 'REGULAR')) {
-         toastr.warning("Atención: El cliente no cumple la regla de compras anuales mínimas para Catálogo Bonificado. Se registrará como Excepción Comercial en el sistema.");
+         notifyForm('warning', "Atención: El cliente no cumple la regla de compras anuales mínimas para Catálogo Bonificado. Se registrará como Excepción Comercial en el sistema.");
       }
    }
 
-   $(document).on('click', function (e) {
-      if (!$(e.target).closest('#ClienteNombre, #clienteSearchResults').length) {
+   $(document).off('click.entregaClienteSearch').on('click.entregaClienteSearch', function (e) {
+      if (!$(e.target).closest('#ClienteNombre, #clienteSearchResults, #btnDesplegarClientes, #btnLimpiarCliente').length) {
          $('#clienteSearchResults').hide();
       }
    });
@@ -424,56 +667,73 @@
       var prodId = parseInt($('#cboCatalogoSeleccion').val()) || 0;
       var cant = parseInt($('#txtCantidadItem').val()) || 0;
       if (!prodId) {
-         toastr.warning("Seleccione un catálogo o muestrario de la lista.");
+         notifyForm('warning', "Seleccione un catálogo o muestrario de la lista.");
          return;
       }
       if (cant <= 0) {
-         toastr.warning("Ingrese una cantidad válida mayor a cero.");
+         notifyForm('warning', "Ingrese una cantidad válida mayor a cero.");
          return;
       }
 
       var $opt = $('#cboCatalogoSeleccion option:selected');
-      var codigo = $opt.data('codigo') || '';
-      var desc = $opt.data('desc') || $opt.text();
-      var stock = parseFloat($opt.data('stock')) || 0;
+      var codigo = $opt.attr('data-codigo') || '';
+      var desc = $opt.attr('data-desc') || $opt.text();
+      var stock = parseFloat($opt.attr('data-stock'));
+      if (isNaN(stock)) stock = 0;
 
-      // Si no hay stock y el estado sigue en 'Entregado', sugerir registrar en espera
+      var insertarFila = function () {
+         // Validar si ya está en la tabla
+         var exists = false;
+         $('#tblDetalleBody tr').each(function () {
+            if ($(this).attr('data-prod-id') == prodId) {
+               exists = true;
+               var currentCant = parseInt($(this).attr('data-cant')) || 0;
+               var newCant = currentCant + cant;
+               $(this).attr('data-cant', newCant).data('cant', newCant);
+               $(this).find('td:eq(3)').text(newCant);
+            }
+         });
+
+         if (!exists) {
+            $('#trEmptyRow').remove();
+            var nextNum = $('#tblDetalleBody tr').length + 1;
+            var $tr = $('<tr></tr>')
+               .attr('data-prod-id', prodId)
+               .attr('data-cant', cant);
+            $tr.append('<td class="text-center">' + nextNum + '</td>');
+            $tr.append($('<td></td>').append($('<strong></strong>').text(codigo)));
+            $tr.append($('<td></td>').text(desc));
+            $tr.append('<td class="text-right font-weight-bold">' + cant + '</td>');
+            $tr.append('<td class="text-center"><button type="button" class="btn btn-xs btn-outline-danger" onclick="eliminarFilaItem(this)"><i class="fas fa-trash"></i></button></td>');
+            $('#tblDetalleBody').append($tr);
+         }
+
+         recalcularTotalUnidades();
+         $('#txtCantidadItem').val(1);
+         $('#cboCatalogoSeleccion').val('').focus();
+      };
+
+      // Si no hay stock y el estado sigue en 'Entregado', sugerir registrar en espera con SweetAlert2
       if (stock < cant && parseInt($('#EstadoEntregaId').val()) === 1) {
-         if (confirm("Atención: El catálogo seleccionado tiene stock disponible de " + stock + " unidades. ¿Desea registrar esta entrega como 'PENDIENTE / EN ESPERA' para avisar cuando ingrese stock?")) {
-            $('#EstadoEntregaId').val('2'); // 2 = PENDIENTE
+         if (typeof window.mkConfirm === 'function') {
+            window.mkConfirm({
+               title: 'Stock insuficiente en almacén',
+               text: "El catálogo seleccionado tiene stock disponible de " + stock + " unidades en este almacén. ¿Desea cambiar el estado a 'PENDIENTE / EN ESPERA' para avisar cuando ingrese stock?",
+               icon: 'warning',
+               confirmColor: '#f59e0b',
+               confirmText: '<i class="fas fa-clock mr-1"></i>Sí, pasar a Espera',
+               cancelText: 'Mantener Entregado'
+            }, function () {
+               $('#EstadoEntregaId').val('2'); // 2 = PENDIENTE
+               insertarFila();
+            }, function () {
+               insertarFila();
+            });
+            return;
          }
       }
 
-      // Validar si ya está en la tabla
-      var exists = false;
-      $('#tblDetalleBody tr').each(function () {
-         if ($(this).data('prod-id') == prodId) {
-            exists = true;
-            var currentCant = parseInt($(this).data('cant')) || 0;
-            var newCant = currentCant + cant;
-            $(this).data('cant', newCant);
-            $(this).find('td:eq(3)').text(newCant);
-         }
-      });
-
-      if (!exists) {
-         $('#trEmptyRow').remove();
-         var nextNum = $('#tblDetalleBody tr').length + 1;
-         var rowHtml = '<tr data-prod-id="' + prodId + '" data-cant="' + cant + '">' +
-            '<td class="text-center">' + nextNum + '</td>' +
-            '<td><strong>' + codigo + '</strong></td>' +
-            '<td>' + desc + '</td>' +
-            '<td class="text-right font-weight-bold">' + cant + '</td>' +
-            '<td class="text-center">' +
-               '<button type="button" class="btn btn-xs btn-outline-danger" onclick="eliminarFilaItem(this)"><i class="fas fa-trash"></i></button>' +
-            '</td>' +
-         '</tr>';
-         $('#tblDetalleBody').append(rowHtml);
-      }
-
-      recalcularTotalUnidades();
-      $('#txtCantidadItem').val(1);
-      $('#cboCatalogoSeleccion').val('').focus();
+      insertarFila();
    }
 
    function eliminarFilaItem(btn) {
@@ -501,25 +761,54 @@
    function recalcularTotalUnidades() {
       var total = 0;
       $('#tblDetalleBody tr').each(function () {
-         var c = parseInt($(this).data('cant')) || 0;
-         total += c;
+         if (!$(this).is('#trEmptyRow')) {
+            var c = parseInt($(this).attr('data-cant')) || 0;
+            total += c;
+         }
       });
       $('#lblTotalUnidades').text(total);
    }
 
    function guardarEntregaOnClick() {
-      var clienteNombre = $('#ClienteNombre').val().trim();
-      if (!clienteNombre) {
-         toastr.error("Por favor ingrese el nombre del cliente o receptor.");
-         $('#ClienteNombre').focus();
+      var almacenId = parseInt($('#AlmacenId').val()) || 0;
+      if (almacenId <= 0) {
+         notifyForm('error', "Por favor seleccione un almacén de despacho.");
+         $('#AlmacenId').focus();
          return;
       }
+
+      var vendedorId = parseInt($('#VendedorId').val()) || 0;
+      var vendNombre = ($("#VendedoraNombre").val() || '').trim();
+      if (vendedorId > 0 && (!vendNombre || vendNombre.indexOf('--') === 0)) {
+         vendNombre = $("#VendedorId option:selected").text().trim();
+      }
+      if (!vendNombre || vendNombre.indexOf('--') === 0) {
+         notifyForm('error', "Por favor seleccione la vendedora o responsable de la entrega.");
+         $('#VendedorId').focus();
+         return;
+      }
+
+      var entregaIdActual = parseInt($('#EntregaCatalogoId').val()) || 0;
+      var clienteIdSel = parseInt($('#ClienteProveedorId').val()) || 0;
+      var clienteNombre = ($('#ClienteNombre').val() || '').trim();
+      var clienteOriginal = ($('#ClienteNombre').attr('data-original-nombre') || '').trim();
+      var esHistoricoSinCambio = entregaIdActual > 0 && clienteOriginal !== '' && clienteNombre === clienteOriginal;
+
+      if (!clienteNombre || (clienteIdSel <= 0 && !esHistoricoSinCambio)) {
+         notifyForm('warning', "Por favor busque y seleccione un cliente válido de la lista desplegable.");
+         $('#ClienteNombre').focus();
+         ejecutarBusquedaClientes(clienteNombre);
+         return;
+      }
+
+      var tipoId = parseInt($('#TipoEntregaId').val()) || 1;
+      var compNum = ($('#ComprobanteSerieNum').val() || '').trim();
 
       var items = [];
       $('#tblDetalleBody tr').each(function () {
          if (!$(this).is('#trEmptyRow')) {
-            var pId = parseInt($(this).data('prod-id')) || 0;
-            var cant = parseInt($(this).data('cant')) || 0;
+            var pId = parseInt($(this).attr('data-prod-id')) || 0;
+            var cant = parseInt($(this).attr('data-cant')) || 0;
             if (pId > 0 && cant > 0) {
                items.push({
                   ProductoId: pId,
@@ -531,27 +820,26 @@
       });
 
       if (items.length === 0) {
-         toastr.error("Debe agregar al menos un catálogo o muestrario a la entrega.");
+         notifyForm('error', "Debe agregar al menos un catálogo o muestrario a la entrega.");
          return;
       }
 
-      var vendNombre = $("#VendedoraNombre").val() || $("#VendedorId option:selected").text();
       var postData = {
          EntregaCatalogoId: parseInt($('#EntregaCatalogoId').val()) || 0,
          EmpresaSedeId: parseInt($('#EmpresaSedeId').val()) || 1,
-         AlmacenId: parseInt($('#AlmacenId').val()) || 5,
-         TipoEntregaId: parseInt($('#TipoEntregaId').val()) || 1,
+         AlmacenId: almacenId,
+         TipoEntregaId: tipoId,
          EstadoEntregaId: parseInt($('#EstadoEntregaId').val()) || 1,
          FechaEntrega: $('#FechaEntrega').val(),
          ClienteProveedorId: parseInt($('#ClienteProveedorId').val()) || null,
          ClienteNombre: clienteNombre,
-         ClienteRucDni: $('#ClienteRucDni').val().trim(),
-         ClienteTelefono: $('#ClienteTelefono').val().trim(),
-         VendedorId: parseInt($('#VendedorId').val()) || null,
+         ClienteRucDni: ($('#ClienteRucDni').val() || '').trim(),
+         ClienteTelefono: ($('#ClienteTelefono').val() || '').trim(),
+         VendedorId: vendedorId > 0 ? vendedorId : null,
          VendedoraNombre: vendNombre,
-         ComprobanteTipo: $('#ComprobanteTipo').val(),
-         ComprobanteSerieNum: $('#ComprobanteSerieNum').val().trim(),
-         Observaciones: $('#Observaciones').val().trim(),
+         ComprobanteTipo: tipoId === 1 ? ($('#ComprobanteTipo').val() || '') : '',
+         ComprobanteSerieNum: tipoId === 1 ? compNum : '',
+         Observaciones: ($('#Observaciones').val() || '').trim(),
          TierCliente: $('#TierCliente').val() || 'REGULAR',
          MontoCompraAnual: parseFloat($('#MontoCompraAnual').val()) || 0,
          MesesRecurrencia: parseInt($('#MesesRecurrencia').val()) || 0,
@@ -559,7 +847,7 @@
          DetalleItems: items
       };
 
-      $('#btnGuardarEntrega').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>Guardando y descargando inventario...');
+      $('#btnGuardarEntrega').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>Guardando...');
 
       $.ajax({
          url: '@Url.Action("Grabar", "EntregaCatalogo")',
@@ -568,21 +856,36 @@
          data: JSON.stringify(postData),
          success: function (res) {
             $('#btnGuardarEntrega').prop('disabled', false).html('<i class="fas fa-save mr-1"></i>Guardar y Emitir Cargo');
-            if (res && res.success) {
-               toastr.success(res.message || "Entrega registrada y stock descargado.");
-               var id = res.data ? res.data.id : res.id;
-               if (id && confirm("Entrega registrada con éxito. ¿Desea descargar o imprimir el Cargo Digital en PDF ahora?")) {
-                  descargarCargoPdf(id);
-               }
+            var ok = res && (res.success === true || res.Success === true);
+            var msg = (res && (res.message || res.Message)) || '';
+            var dataObj = res && (res.data || res.Data);
+            if (ok) {
+               var id = dataObj ? (dataObj.id || dataObj.Id) : (res.id || 0);
                $('#modalEntregaCatalogo').modal('hide');
-               consultarBandeja();
+               if (typeof consultarBandeja === 'function') consultarBandeja();
+               if (typeof recargarClientesEspera === 'function') recargarClientesEspera();
+               if (id && typeof window.mkConfirm === 'function') {
+                  window.mkConfirm({
+                     title: '¡Entrega guardada con éxito!',
+                     text: (msg || 'Entrega registrada y stock actualizado.') + ' ¿Desea descargar o imprimir el Cargo Digital en PDF ahora?',
+                     icon: 'success',
+                     confirmColor: '#0d6efd',
+                     confirmText: '<i class="fas fa-file-pdf mr-1"></i>Sí, ver Cargo PDF',
+                     cancelText: 'Ahora no'
+                  }, function () {
+                     if (typeof descargarCargoPdf === 'function') descargarCargoPdf(id);
+                  });
+               } else {
+                  notifyForm('success', msg || "Entrega registrada y stock actualizado.");
+               }
             } else {
-               toastr.error(res ? res.message : "Error al registrar entrega.");
+               notifyForm('error', msg || "Error al registrar entrega.");
             }
          },
          error: function (xhr) {
             $('#btnGuardarEntrega').prop('disabled', false).html('<i class="fas fa-save mr-1"></i>Guardar y Emitir Cargo');
-            toastr.error("Ocurrió un error al procesar la solicitud: " + (xhr.statusText || ''));
+            var errMsg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.Message)) || xhr.statusText || 'Error inesperado';
+            notifyForm('error', "Ocurrió un error al procesar la solicitud: " + errMsg);
          }
       });
    }
