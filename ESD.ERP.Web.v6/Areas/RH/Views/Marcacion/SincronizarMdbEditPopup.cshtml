@@ -1,40 +1,49 @@
 @using ESD.ERP.Web.Infrastructure;
 @model ESD.ERP.Web.Areas.RH.Models.MarcacionViewModel
 @{
-   string nombreReloj = ViewBag.NombreRelojMdb as string ?? "RELOJ BIOMÉTRICO";
-   string rutaReloj = ViewBag.RutaRelojMdb as string ?? "";
-   bool archivoExiste = ViewBag.ArchivoMdbExiste is bool b && b;
-   string ultimaMod = ViewBag.UltimaModMdb as string ?? "-";
-   string tamanoMb = ViewBag.TamanoMdbMb as string ?? "-";
+   var relojes = ViewBag.Relojes as List<RelojConfigInfo> ?? new List<RelojConfigInfo>();
+   string errorRelojes = ViewBag.ErrorRelojes as string;
 }
 <div id="mp-mdb-panel">
    <div class="card mb-2">
       <div class="card-body py-2">
-         <div class="alert @(archivoExiste ? "alert-info" : "alert-danger") py-2 px-3 mb-3" style="font-size: 0.88rem;">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-               <strong><i class="fas fa-fingerprint mr-1"></i>@nombreReloj (Base ZKTeco ATT2000.MDB)</strong>
-               @if (archivoExiste)
-               {
-                  <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i>Accesible</span>
-               }
-               else
-               {
-                  <span class="badge badge-danger px-2 py-1"><i class="fas fa-exclamation-triangle mr-1"></i>No accesible</span>
-               }
-            </div>
-            <div class="small">
-               <strong>Ruta configurada:</strong> <code>@(string.IsNullOrWhiteSpace(rutaReloj) ? "(Sin configurar en dbo.reloj)" : rutaReloj)</code>
-            </div>
-            @if (archivoExiste)
+         @if (!string.IsNullOrEmpty(errorRelojes))
+         {
+            <div class="alert alert-danger py-2 px-3 mb-3 small">@errorRelojes</div>
+         }
+         else if (relojes.Count == 0)
+         {
+            <div class="alert alert-danger py-2 px-3 mb-3 small">No hay relojes activos configurados en <code>dbo.reloj</code>.</div>
+         }
+         <div class="small font-weight-bold mb-1">
+            <i class="fas fa-fingerprint mr-1"></i>Se leerán estos relojes (Base ZKTeco ATT2000.MDB):
+         </div>
+         <div class="list-group mb-3">
+            @foreach (var reloj in relojes)
             {
-               <div class="small mt-1">
-                  <strong>Última actualización:</strong> @ultimaMod &nbsp;|&nbsp; <strong>Tamaño:</strong> @tamanoMb MB
-               </div>
-            }
-            else
-            {
-               <div class="small mt-1">
-                  Verifique que la ruta en <code>dbo.reloj</code> exista y que el servidor tenga permisos de lectura sobre el recurso compartido.
+               <div class="list-group-item py-2 px-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                     <strong class="small">@reloj.Nombre</strong>
+                     @if (!reloj.ArchivoExiste)
+                     {
+                        <span class="badge badge-danger px-2 py-1"><i class="fas fa-exclamation-triangle mr-1"></i>No accesible</span>
+                     }
+                     else if (reloj.ArchivoAntiguo)
+                     {
+                        <span class="badge badge-warning px-2 py-1"><i class="fas fa-clock mr-1"></i>Archivo sin actualizar</span>
+                     }
+                     else
+                     {
+                        <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i>Accesible</span>
+                     }
+                  </div>
+                  <div class="small"><code>@(string.IsNullOrWhiteSpace(reloj.RutaArchivo) ? "(Sin ruta configurada en dbo.reloj)" : reloj.RutaArchivo)</code></div>
+                  @if (reloj.ArchivoExiste)
+                  {
+                     <div class="small text-muted">
+                        Última actualización: @reloj.UltimaModificacion?.ToString("dd/MM/yyyy HH:mm") &nbsp;|&nbsp; Tamaño: @((reloj.TamanoBytes / (1024.0 * 1024.0)).ToString("N2")) MB
+                     </div>
+                  }
                </div>
             }
          </div>
@@ -46,14 +55,14 @@
 
          <small class="form-text text-muted">
             <i class="fas fa-shield-alt text-success mr-1"></i>
-            Lectura segura sobre copia temporal (no bloquea el archivo <code>ATT2000.ldb</code> ni a RRHH/StarSoft). Solo inserta marcaciones nuevas y recalcula automáticamente jornadas, tardanzas y horas extras.
+            Lectura segura sobre copia temporal (no bloquea el archivo <code>ATT2000.ldb</code> ni a RRHH/StarSoft). Si un reloj no responde, se sincronizan los demás. Solo inserta marcaciones nuevas y recalcula automáticamente jornadas, tardanzas y horas extras.
          </small>
 
          <div id="mp-mdb-loading" class="text-center py-3 d-none">
             <div class="spinner-border text-primary" role="status">
                <span class="sr-only">Sincronizando...</span>
             </div>
-            <div class="mt-2 text-primary font-weight-bold">Leyendo ATT2000.MDB y sincronizando marcaciones con SQL Server...</div>
+            <div class="mt-2 text-primary font-weight-bold">Leyendo los relojes y sincronizando marcaciones (puede tardar unos minutos)...</div>
          </div>
       </div>
    </div>

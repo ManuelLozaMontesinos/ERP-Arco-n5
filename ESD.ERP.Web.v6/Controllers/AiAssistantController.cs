@@ -1,6 +1,7 @@
 using ESD.ERP.DTO;
 using ESD.ERP.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,6 +15,7 @@ namespace ESD.ERP.Web.Controllers
         public string RutaActual { get; set; }
         public string ModuloActual { get; set; }
         public List<HistorialMensajeItem> Historial { get; set; }
+        public string ClientRequestId { get; set; }
         public string ArchivoAdjuntoBase64 { get; set; }
         public string ArchivoAdjuntoNombre { get; set; }
         public string ArchivoAdjuntoMime { get; set; }
@@ -23,10 +25,12 @@ namespace ESD.ERP.Web.Controllers
     public class AiAssistantController : AuthorizedController
     {
         private readonly IGeminiAgentService _agentService;
+        private readonly IHubContext<NotifyHub> _hubContext;
 
-        public AiAssistantController(IGeminiAgentService agentService)
+        public AiAssistantController(IGeminiAgentService agentService, IHubContext<NotifyHub> hubContext)
         {
             _agentService = agentService;
+            _hubContext = hubContext;
         }
 
         [HttpPost("Preguntar")]
@@ -41,13 +45,13 @@ namespace ESD.ERP.Web.Controllers
             {
                 int usuarioId = ObtenerUsuarioId();
 
-                // Validación de acceso a Bowie (Exclusivo Administradores)
-                if (!CopilotSecurityHelper.UsuarioTieneAccesoBowie(usuarioId, HttpContext))
+                // Validación estricta: BOWIE es de uso exclusivo para usuarios con rol Administrador
+                if (!EsAdministrador() || !CopilotSecurityHelper.UsuarioTieneAccesoBowie(usuarioId, HttpContext))
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "Acceso restringido: El asistente inteligente BOWIE está disponible exclusivamente para usuarios administradores del sistema."
+                        message = "Acceso restringido: BOWIE es de uso exclusivo para usuarios con rol de Administrador."
                     });
                 }
 
@@ -69,10 +73,15 @@ namespace ESD.ERP.Web.Controllers
                 string sedeNombre = "Sede Central";
                 string empresaNombre = "Grupo Arco";
                 int empresaSedeId = 0;
+                int periodoAnio = DateTime.Today.Year;
 
                 try
                 {
                     var pesDto = ObtenerPeriodoEmpresaSedeDTO();
+                    if (pesDto?.PeriodoDTO != null && pesDto.PeriodoDTO.Codigo > 2000)
+                    {
+                        periodoAnio = pesDto.PeriodoDTO.Codigo;
+                    }
                     if (pesDto?.EmpresaSedeDTO != null)
                     {
                         empresaSedeId = pesDto.EmpresaSedeDTO.EmpresaSedeId;
@@ -99,10 +108,24 @@ namespace ESD.ERP.Web.Controllers
                     AreasPermitidas = areas,
                     SedeNombre = sedeNombre,
                     EmpresaSedeId = empresaSedeId,
+                    PeriodoAnio = periodoAnio,
                     EmpresaNombre = empresaNombre,
+                    ClientRequestId = input.ClientRequestId,
                     ArchivoAdjuntoBase64 = input.ArchivoAdjuntoBase64,
                     ArchivoAdjuntoNombre = input.ArchivoAdjuntoNombre,
-                    ArchivoAdjuntoMime = input.ArchivoAdjuntoMime
+                    ArchivoAdjuntoMime = input.ArchivoAdjuntoMime,
+                    OnProgressAsync = async paso =>
+                    {
+                        try
+                        {
+                            if (_hubContext != null && usuarioId > 0 && !string.IsNullOrWhiteSpace(input.ClientRequestId) && !string.IsNullOrWhiteSpace(paso))
+                            {
+                                await _hubContext.Clients.User(usuarioId.ToString())
+                                    .SendAsync("bowieProgress", input.ClientRequestId, paso);
+                            }
+                        }
+                        catch { }
+                    }
                 };
 
                 var resultado = await _agentService.ProcesarConsultaAsync(req);
@@ -114,6 +137,9 @@ namespace ESD.ERP.Web.Controllers
                     accionSugerida = resultado.AccionSugerida,
                     urlSugerida = resultado.UrlSugerida,
                     nombreModuloSugerido = resultado.NombreModuloSugerido,
+                    esGeminiActivo = resultado.EsGeminiActivo,
+                    modeloUsado = resultado.ModeloUsado,
+                    fuentesConsultadas = resultado.FuentesConsultadas,
                     archivoDescarga = resultado.ArchivoDescarga,
                     grafico = resultado.Grafico
                 });
@@ -134,9 +160,16 @@ namespace ESD.ERP.Web.Controllers
             if (string.IsNullOrWhiteSpace(fileId))
                 return NotFound();
 
+            int usuarioId = ObtenerUsuarioId();
+            if (!EsAdministrador() || !CopilotSecurityHelper.UsuarioTieneAccesoBowie(usuarioId, HttpContext))
+                return StatusCode(403, "Acceso denegado: BOWIE es de uso exclusivo para administradores.");
+
             var archivo = CopilotFileService.ObtenerArchivo(fileId);
             if (archivo == null)
                 return Content("<div style='font-family:Segoe UI,sans-serif;padding:30px;color:#B91C1C;'><h3>Archivo no disponible</h3><p>El enlace ha expirado o ya no existe en el servidor. Por favor pídele a Bowie en el chat que vuelva a generar el documento.</p></div>", "text/html");
+
+            if (archivo.SolicitanteUsuarioId > 0 && archivo.SolicitanteUsuarioId != usuarioId && !EsAdministrador())
+                return StatusCode(403, "No tienes permiso para descargar este archivo.");
 
             return File(archivo.Bytes, archivo.TipoMime, archivo.NombreArchivo);
         }
@@ -145,7 +178,7 @@ namespace ESD.ERP.Web.Controllers
         public IActionResult Estado()
         {
             int usuarioId = ObtenerUsuarioId();
-            bool tieneAcceso = CopilotSecurityHelper.UsuarioTieneAccesoBowie(usuarioId, HttpContext);
+            bool tieneAcceso = EsAdministrador() && CopilotSecurityHelper.UsuarioTieneAccesoBowie(usuarioId, HttpContext);
 
             return Json(new
             {
@@ -155,6 +188,30 @@ namespace ESD.ERP.Web.Controllers
                 tieneAcceso = tieneAcceso,
                 modoAdmin = EsAdministrador()
             });
+        }
+
+        [HttpGet("AlertasProactivas")]
+        public async Task<IActionResult> AlertasProactivas()
+        {
+            int usuarioId = ObtenerUsuarioId();
+            if (!EsAdministrador() || !CopilotSecurityHelper.UsuarioTieneAccesoBowie(usuarioId, HttpContext))
+            {
+                return Json(new { success = false, alertas = Array.Empty<object>() });
+            }
+
+            int empresaSedeId = 0;
+            int? periodoAnio = null;
+            try
+            {
+                var pesDto = ObtenerPeriodoEmpresaSedeDTO();
+                if (pesDto?.EmpresaSedeDTO != null) empresaSedeId = pesDto.EmpresaSedeDTO.EmpresaSedeId;
+                if (pesDto?.PeriodoDTO != null && pesDto.PeriodoDTO.Codigo > 2000)
+                    periodoAnio = pesDto.PeriodoDTO.Codigo;
+            }
+            catch { }
+
+            var alertas = await _agentService.ObtenerAlertasProactivasAsync(empresaSedeId, periodoAnio);
+            return Json(new { success = true, alertas });
         }
     }
 }

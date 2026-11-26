@@ -5,12 +5,13 @@
     string pedidosMesMonto = ViewBag.PedidosMesMonto ?? "S/ 0.00";
     int pedidosMesCantidad = ViewBag.PedidosMesCantidad != null ? Convert.ToInt32(ViewBag.PedidosMesCantidad) : 0;
     bool esAdmin = ViewBag.EsAdmin != null ? (bool)ViewBag.EsAdmin : false;
+    bool esAdminTotal = ViewBag.EsAdminTotal != null ? (bool)ViewBag.EsAdminTotal : false;
     bool esAdminOGerencia = ViewBag.EsAdminOGerencia != null ? (bool)ViewBag.EsAdminOGerencia : esAdmin;
     bool puedeFiltrarVendedorClientes = ViewBag.PuedeFiltrarVendedorClientes != null ? (bool)ViewBag.PuedeFiltrarVendedorClientes : esAdmin;
     string usuarioLogonActual = ViewBag.Usuario ?? "administrador";
     string rolActualCodigo = ViewBag.RolActualCodigo ?? "S0001";
-    int vendedorIdInicial = ViewBag.VendedorIdInicial != null ? Convert.ToInt32(ViewBag.VendedorIdInicial) : 50;
-    string vendedorNombreInicial = ViewBag.VendedorNombreInicial ?? "Cristian";
+    int vendedorIdInicial = ViewBag.VendedorIdInicial != null ? Convert.ToInt32(ViewBag.VendedorIdInicial) : 0;
+    string vendedorNombreInicial = ViewBag.VendedorNombreInicial ?? "Todos los vendedores";
     var vendedorCantidadesDefault = ViewBag.VendedorCantidades as List<int> ?? new List<int> { 0, 0, 0, 0, 0, 0 };
     var vendedorMontosDefault = ViewBag.VendedorMontos as List<double> ?? new List<double> { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
     int cotizacionVendedorIdInicial = ViewBag.CotizacionVendedorIdInicial != null ? Convert.ToInt32(ViewBag.CotizacionVendedorIdInicial) : vendedorIdInicial;
@@ -50,8 +51,9 @@
     var areasAgenda = ViewBag.AreasAgenda as List<ESD.ERP.Web.Controllers.CalendarioAreaDTO> ?? new List<ESD.ERP.Web.Controllers.CalendarioAreaDTO>();
     bool tieneMultiplesAreasAgenda = ViewBag.TieneMultiplesAreasAgenda != null ? (bool)ViewBag.TieneMultiplesAreasAgenda : false;
     bool esAdminAgenda = ViewBag.EsAdminAgenda != null ? (bool)ViewBag.EsAdminAgenda : esAdmin;
-    int areaAgendaInicialId = ViewBag.AreaAgendaInicialId != null ? Convert.ToInt32(ViewBag.AreaAgendaInicialId) : (esAdminAgenda ? 1 : 2);
-    string areaAgendaInicialNombre = ViewBag.AreaAgendaInicialNombre ?? (esAdminAgenda ? "Administración" : "Ventas");
+    int areaAgendaInicialId = ViewBag.AreaAgendaInicialId != null ? Convert.ToInt32(ViewBag.AreaAgendaInicialId) : 0;
+    bool sinCalendarioAgenda = ViewBag.SinCalendarioAgenda != null ? (bool)ViewBag.SinCalendarioAgenda : areasAgenda.Count == 0;
+    string areaAgendaInicialNombre = ViewBag.AreaAgendaInicialNombre ?? "";
     int sedeDashboardInicial = ViewBag.SedeDashboardInicial != null ? Convert.ToInt32(ViewBag.SedeDashboardInicial) : 0;
     int sedeVentasInicial = ViewBag.SedeVentasInicial != null ? Convert.ToInt32(ViewBag.SedeVentasInicial) : 0;
     int anioSesion = ViewBag.AnioSesion != null ? Convert.ToInt32(ViewBag.AnioSesion) : 2026;
@@ -423,12 +425,12 @@
                                 </div>
                             </div>
                             <div class="btn-group btn-group-sm mr-2" role="group" aria-label="Filtro de meses">
-                                <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="btn-ventas-6" onclick="setVentasMeses(6);">6m</button>
+                                <button type="button" class="btn btn-primary active btn-sm px-2" id="btn-ventas-6" onclick="setVentasMeses(6);">6m</button>
                                 <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="btn-ventas-8" onclick="setVentasMeses(8);">8m</button>
                                 <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="btn-ventas-10" onclick="setVentasMeses(10);">10m</button>
-                                <button type="button" class="btn btn-primary active btn-sm px-2" id="btn-ventas-12" onclick="setVentasMeses(12);">12m</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="btn-ventas-12" onclick="setVentasMeses(12);">12m</button>
                             </div>
-                            <span class="badge badge-success px-2 py-1 mr-2" id="badge-meses-ventas"><i class="fas fa-calendar-alt mr-1"></i>@(mesesVentasDefault != null && mesesVentasDefault.Length > 0 && mesesVentasDefault[0].StartsWith("Ene", StringComparison.OrdinalIgnoreCase) ? "12 Meses (Año " + anioSesion + ")" : "12 Meses (Últimos 12 meses)")</span>
+                            <span class="badge badge-success px-2 py-1 mr-2" id="badge-meses-ventas"><i class="fas fa-calendar-alt mr-1"></i>Últimos 6 meses</span>
                             <div class="btn-group btn-group-sm widget-size-control mr-1">
                                 <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o y posici&oacute;n del widget">
                                     <i class="fas fa-expand-arrows-alt"></i>
@@ -1657,7 +1659,7 @@
                             <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span> <h3 class="card-title font-weight-bold m-0" style="font-size: 1rem;">
                                 <i class="fas fa-calendar-check text-primary mr-1"></i> Agenda de Eventos
                             </h3>
-                            @if (!esAdminAgenda && !tieneMultiplesAreasAgenda)
+                            @if (!sinCalendarioAgenda && !esAdminAgenda && !tieneMultiplesAreasAgenda)
                             {
                                 <span class="badge badge-primary px-2 py-1 font-weight-600 shadow-none" id="badge-agenda-area-fija" title="Área asignada">
                                     <i class="fas fa-layer-group mr-1"></i>@areaAgendaInicialNombre
@@ -1666,7 +1668,7 @@
                             }
                         </div>
                         <div class="card-tools d-inline-flex flex-wrap align-items-center ml-auto m-0" style="gap: 6px;">
-                            @if (esAdminAgenda || tieneMultiplesAreasAgenda)
+                            @if (!sinCalendarioAgenda && (esAdminAgenda || tieneMultiplesAreasAgenda))
                             {
                                 <div class="d-inline-flex align-items-center">
                                     <label for="select-agenda-area" class="text-xs text-muted mb-0 mr-1 d-none d-sm-inline font-weight-normal">&Aacute;rea:</label>
@@ -1685,9 +1687,12 @@
                                     </select>
                                 </div>
                             }
+                            @if (!sinCalendarioAgenda)
+                            {
                             <a href="javascript:void(0);" onclick="if (window.updateNavbarBreadcrumb) { window.updateNavbarBreadcrumb(['Inicio', 'Calendario']); } $(this).getView({ urlAction: 'calendario/index' });" class="btn btn-xs btn-outline-primary px-2 py-1 font-weight-600" title="Abrir Calendario completo" style="height: 28px; display: inline-flex; align-items: center;">
                                 <i class="fas fa-calendar-alt mr-1"></i> Ir al Calendario
                             </a>
+                            }
                             <div class="btn-group btn-group-sm widget-size-control mr-1">
                                 <button type="button" class="btn btn-tool" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tama&ntilde;o y posici&oacute;n del widget">
                                     <i class="fas fa-expand-arrows-alt"></i>
@@ -1715,16 +1720,28 @@
                         </div>
                     </div>
                     <div class="card-body p-2" style="position: relative;">
+                        @if (sinCalendarioAgenda)
+                        {
+                            <!-- Sin calendario de área asignado: no se muestra ninguna agenda (antes caía en "Ventas"). -->
+                            <div id="agenda-sin-calendario" class="text-center text-muted py-5 px-3" style="min-height: 200px;">
+                                <i class="far fa-calendar-times fa-2x text-warning mb-2"></i>
+                                <div class="font-weight-bold">No tienes un calendario asignado</div>
+                                <div class="small">Solicítalo a un administrador del sistema.</div>
+                            </div>
+                        }
+                        else
+                        {
                         <!-- Contenedor FullCalendar de Agenda -->
                         <div id="calendar-agenda-widget" style="min-height: 260px; max-height: 380px; overflow-y: auto;"></div>
                         <div id="agenda-loading-spinner" class="d-none text-center py-4 text-muted">
                             <i class="fas fa-circle-notch fa-spin fa-2x text-primary mb-2"></i>
                             <div class="font-weight-500 text-sm">Cargando agenda...</div>
                         </div>
+                        }
                     </div>
                     <div class="card-footer py-1 px-3 bg-light border-top-0 d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
                         <span class="text-muted"><i class="fas fa-info-circle text-info mr-1"></i> Vista de agenda semanal continua</span>
-                        <span class="text-muted font-weight-bold" id="agenda-area-info-footer">@areaAgendaInicialNombre</span>
+                        <span class="text-muted font-weight-bold" id="agenda-area-info-footer">@(sinCalendarioAgenda ? "Sin calendario" : areaAgendaInicialNombre)</span>
                     </div>
                     <div class="dashboard-card-resize-bar" title="Arrastra hacia arriba o abajo para cambiar la altura del widget"><div class="resize-grip"></div></div>
                 </div>
@@ -1889,15 +1906,17 @@
                 <div class="card card-warning card-outline shadow-sm mb-4">
                     <div class="card-header border-0 d-flex flex-wrap justify-content-between align-items-center py-2 pl-3 pr-2" style="gap: 6px;">
                         <span class="widget-drag-handle mr-2" title="Arrastra para reordenar este widget"><i class="fas fa-grip-vertical"></i></span> <h3 class="card-title font-weight-bold m-0">
-                            <i class="fas fa-user-clock text-warning mr-2"></i>Clientes sin Compras (<span id="label-meses-inactivos">&ge; 5 Meses</span>)
+                            <i class="fas fa-user-clock text-warning mr-2"></i>Clientes sin Compras (<span id="label-meses-inactivos">&ge; 1 Mes</span>)
                             <span class="badge badge-light border text-warning ml-2 font-weight-bold" style="font-size: 0.75rem;"><i class="fas fa-filter mr-1"></i>@sedeSesionNombre</span>
                         </h3>
                         <div class="card-tools d-inline-flex flex-wrap align-items-center ml-auto m-0" style="gap: 5px;">
                             <div class="d-inline-flex align-items-center mr-2">
                                 <select id="select-meses-inactivos" class="form-control form-control-sm" style="width: auto; height: 28px; padding: 2px 8px; font-size: 0.8rem;">
+                                    <option value="1" selected>&ge; 1 Mes</option>
+                                    <option value="2">&ge; 2 Meses</option>
                                     <option value="3">&ge; 3 Meses</option>
                                     <option value="4">&ge; 4 Meses</option>
-                                    <option value="5" selected>&ge; 5 Meses</option>
+                                    <option value="5">&ge; 5 Meses</option>
                                     <option value="6">&ge; 6 Meses</option>
                                 </select>
                             </div>
@@ -1981,7 +2000,7 @@
                                 {
                                     <tr>
                                         <td colspan="@(esAdmin ? 3 : 2)" class="text-center text-muted py-3">
-                                            <i class="fas fa-check-circle text-success mr-1"></i> No se encontraron clientes con inactividad superior a 5 meses
+                                            <i class="fas fa-check-circle text-success mr-1"></i> No se encontraron clientes con inactividad de 1 mes o más
                                         </td>
                                     </tr>
                                 }
@@ -2092,7 +2111,8 @@
                                                 @prod.ConsumoMesFormateado <small class="font-weight-normal text-muted">@prod.UnidadMedida</small>
                                             </td>
                                             <td class="text-right py-2" style="white-space: nowrap;">
-                                                <div class="d-inline-flex align-items-center justify-content-end" style="gap: 8px;">
+                                                <!-- Cantidad arriba y etiqueta de estado debajo (flex-column-reverse: el DOM sigue siendo estado, cantidad) -->
+                                                <div class="d-inline-flex flex-column-reverse align-items-end" style="gap: 3px;">
                                                     @if (prod.BadgeColor == "success")
                                                     {
                                                         <span class="badge badge-success px-2 py-1 font-weight-600" style="font-size: 0.75rem;"><i class="fas fa-check-circle mr-1"></i>@prod.EstadoStock</span>
@@ -2262,7 +2282,7 @@
                                                 <span class="text-muted font-weight-500">@prod.CategoriaCompleta</span>
                                             </td>
                                             <td class="text-right py-2" style="white-space: nowrap;">
-                                                <div class="d-inline-flex align-items-center justify-content-end" style="gap: 8px;">
+                                                <div class="d-inline-flex flex-column-reverse align-items-end" style="gap: 3px;">
                                                     @if (prod.BadgeColor == "danger")
                                                     {
                                                         <span class="badge badge-danger px-2 py-1 font-weight-600" style="font-size: 0.75rem;"><i class="fas fa-times-circle mr-1"></i>@prod.EstadoStock</span>
@@ -2623,7 +2643,7 @@
                             </div>
                             <div>
                                 <div class="font-weight-600 text-dark mb-0" style="font-size: 0.95rem;">Clientes sin Compras (Inactivos)</div>
-                                <small class="text-muted">Tabla de seguimiento a clientes inactivos con selector de antig&uuml;edad (&ge; 3, 5, 6, 9, 12 meses)</small>
+                                <small class="text-muted">Tabla de seguimiento a clientes inactivos con selector de antig&uuml;edad (&ge; 1 a 6 meses)</small>
                             </div>
                         </div>
                         <div class="custom-control custom-switch custom-switch-md" style="flex-shrink: 0;">
@@ -2686,8 +2706,8 @@
                     </label>
                     }
 
-                    <!-- 13. Asistente IA BOWIE -->
-                    @if (esAdmin || (permisosDashboardRol.ContainsKey("bowie-ai") && permisosDashboardRol["bowie-ai"]))
+                    <!-- 13. Asistente IA BOWIE (Exclusivo Administrador) -->
+                    @if (esAdminTotal)
                     {
                     <label class="dashboard-area-card d-flex align-items-center justify-content-between p-3 m-0 rounded bg-white border shadow-sm" for="chk-area-bowie-ai" style="cursor: pointer; transition: all 0.2s ease; border-left: 4px solid #f59e0b !important;">
                         <div class="d-flex align-items-center mr-3">
@@ -3226,17 +3246,17 @@
 
                     <!-- 13. Asistente IA BOWIE -->
                     <div class="col-12 mb-3">
-                        <label class="dashboard-area-card d-flex align-items-center justify-content-between p-3 m-0 rounded bg-white border shadow-sm" for="chk-rol-area-bowie-ai" style="cursor: pointer; transition: all 0.2s ease; border-left: 4px solid #f59e0b !important;">
+                        <label class="dashboard-area-card d-flex align-items-center justify-content-between p-3 m-0 rounded bg-white border shadow-sm" id="card-rol-area-bowie-ai" for="chk-rol-area-bowie-ai" style="cursor: pointer; transition: all 0.2s ease; border-left: 4px solid #f59e0b !important;">
                             <div class="d-flex align-items-center mr-3">
                                 <div class="area-icon-box mr-3 d-flex align-items-center justify-content-center rounded" style="width: 38px; height: 38px; background-color: rgba(245, 158, 11, 0.12); color: #f59e0b; flex-shrink: 0;">
                                     <i class="fas fa-robot"></i>
                                 </div>
                                 <div>
                                     <div class="d-flex align-items-center">
-                                        <span class="d-block font-weight-600 text-dark" style="font-size: 0.95rem;">Asistente IA BOWIE (Gemini 3.5)</span>
-                                        <span class="badge badge-warning text-dark ml-2 font-weight-bold" style="font-size: 0.68rem;">ADMINS</span>
+                                        <span class="d-block font-weight-600 text-dark" style="font-size: 0.95rem;">Asistente IA BOWIE</span>
+                                        <span class="badge badge-warning text-dark ml-2 font-weight-bold" style="font-size: 0.68rem;">SOLO ADMIN</span>
                                     </div>
-                                    <small class="text-muted">Habilitar el asistente inteligente interactivo, consultas operativas, an&aacute;lisis de documentos y generaci&oacute;n de reportes para este rol</small>
+                                    <small class="text-muted" id="desc-rol-area-bowie-ai">Uso exclusivo para usuarios con rol Administrador (S0001, S0002, 00020)</small>
                                 </div>
                             </div>
                             <div class="custom-control custom-switch custom-switch-lg m-0" style="flex-shrink: 0;">
@@ -3374,7 +3394,7 @@
         }
 
         var nivelesMesesVentas = [6, 8, 10, 12];
-        var mesesVentasActuales = 12;
+        var mesesVentasActuales = 6; // rango inicial: 6 meses (coincide con el botón 6m activo y la etiqueta "Últimos 6 meses")
 
         function stepVentasMeses(direccion) {
             var curIdx = nivelesMesesVentas.indexOf(mesesVentasActuales);
@@ -3421,7 +3441,7 @@
         function actualizarChartVentasMeses() {
             if (!salesChartInstance) return;
 
-            var series = generarSeriesVentas(mesesVentasActuales || 12);
+            var series = generarSeriesVentas(mesesVentasActuales || 6);
             var eneIdx = (allSalesMeses || []).findIndex(function (l) { return (l || '').toLowerCase().indexOf('ene') === 0; });
             if (eneIdx > 0) { $('#legend-puente-dic-ene').show(); } else { $('#legend-puente-dic-ene').hide(); }
             salesChartInstance.data.labels = series.meses;
@@ -3700,7 +3720,7 @@
             if (data && data.ventasActual && data.ventasActual.length) allSalesActual = data.ventasActual;
             if (data && data.ventasBarraActual && data.ventasBarraActual.length) allSalesBarraActual = data.ventasBarraActual;
 
-            var series = generarSeriesVentas(mesesVentasActuales || 12);
+            var series = generarSeriesVentas(mesesVentasActuales || 6);
 
             salesChartInstance = new Chart(canvas.getContext('2d'), {
                 type: 'bar',
@@ -4521,6 +4541,7 @@
         var currentUsername = '@usuarioLogonActual';
         var currentRoleCode = '@rolActualCodigo';
         var esUsuarioAdmin = @(esAdmin ? "true" : "false");
+        var esUsuarioAdminTotal = @(esAdminTotal ? "true" : "false");
         var STORAGE_ROLES_KEY = 'arco_dashboard_roles_config_v2';
         window._serverRolesConfig = @Html.Raw(ViewBag.DashboardRolesConfig ?? "{}");
 
@@ -4635,7 +4656,7 @@
         function esRolAdministrador(rolCod) {
             if (!rolCod) return false;
             var c = rolCod.toString().trim().toUpperCase();
-            return c === 'S0001' || c === 'S0002' || c === '00020' || c === 'ADMIN';
+            return c === 'S0001' || c === 'S0002' || c === '00020';
         }
 
         function obtenerConfigRolesGuardada() {
@@ -4667,14 +4688,21 @@
             var rolesObj = obtenerConfigRolesGuardada();
             var esAdminRol = esRolAdministrador(rolCod) || (rolCod === '@rolActualCodigo' && esUsuarioAdmin);
             var basePreset = esAdminRol ? adminPreset : nonAdminDefaultPreset;
+            var resolved;
 
             if (rolCod && rolesObj && rolesObj[rolCod]) {
-                return $.extend({}, basePreset, rolesObj[rolCod]);
+                resolved = $.extend({}, basePreset, rolesObj[rolCod]);
+            } else if (rolCod && defaultRolePresets[rolCod]) {
+                resolved = $.extend({}, defaultRolePresets[rolCod]);
+            } else {
+                resolved = $.extend({}, basePreset);
             }
-            if (rolCod && defaultRolePresets[rolCod]) {
-                return $.extend({}, defaultRolePresets[rolCod]);
+
+            // BOWIE es exclusivo para roles de Administrador (S0001, S0002, 00020)
+            if (!esRolAdministrador(rolCod)) {
+                resolved['bowie-ai'] = false;
             }
-            return $.extend({}, basePreset);
+            return resolved;
         }
 
         function cargarConfiguracionAreas() {
@@ -4759,6 +4787,11 @@
                 var permitidoPorRol = (rolPermisos[key] !== undefined) ? Boolean(rolPermisos[key]) : true;
                 if (key === 'agenda-calendario' && !tienePermisoCalendario) {
                     permitidoPorRol = false;
+                } else if (key === 'bowie-ai') {
+                    var enVistaPreviaNoAdmin = $('#badge-rol-usuario-indicador').length > 0 && !esRolAdministrador(currentRoleCode);
+                    if (!esUsuarioAdminTotal || enVistaPreviaNoAdmin) {
+                        permitidoPorRol = false;
+                    }
                 }
 
                 if (!permitidoPorRol) {
@@ -5045,11 +5078,22 @@
             var esAdminRol = esRolAdministrador(rolCod);
             var activasCount = 0;
 
-            // 1. Sincronizar 12 areas principales
+            // 1. Sincronizar areas principales
             $('.chk-dashboard-rol-area').each(function () {
                 var areaKey = $(this).data('area');
                 var isChecked = (configRol[areaKey] !== undefined) ? Boolean(configRol[areaKey]) : esAdminRol;
-                $(this).prop('checked', isChecked);
+                if (areaKey === 'bowie-ai') {
+                    if (!esAdminRol) {
+                        isChecked = false;
+                        $(this).prop('checked', false).prop('disabled', true);
+                        $('#card-rol-area-bowie-ai').css({ opacity: 0.55, cursor: 'not-allowed' });
+                    } else {
+                        $(this).prop('disabled', false).prop('checked', isChecked);
+                        $('#card-rol-area-bowie-ai').css({ opacity: 1, cursor: 'pointer' });
+                    }
+                } else {
+                    $(this).prop('checked', isChecked);
+                }
                 if (isChecked) activasCount++;
             });
 
@@ -5078,10 +5122,11 @@
             var rolesObj = obtenerConfigRolesGuardada();
             var rolConfig = {};
 
-            // 1. Guardar areas principales
+            // 1. Guardar areas principales (BOWIE siempre false para roles no administradores)
+            var esAdminRolGuardar = esRolAdministrador(rolCod);
             $('.chk-dashboard-rol-area').each(function () {
                 var areaKey = $(this).data('area');
-                rolConfig[areaKey] = $(this).is(':checked');
+                rolConfig[areaKey] = (areaKey === 'bowie-ai' && !esAdminRolGuardar) ? false : $(this).is(':checked');
             });
 
             // 2. Guardar sub-tarjetas de KPIs
@@ -5166,11 +5211,11 @@
 
         // Acciones rapidas en modal por rol
         $('#btn-modal-rol-marcar-todos').on('click', function () {
-            $('.chk-dashboard-rol-area').prop('checked', true);
+            $('.chk-dashboard-rol-area:not(:disabled)').prop('checked', true);
             $('.chk-rol-sub-kpi').prop('checked', true);
             $('#rol-sub-kpis-container').slideDown(250);
             guardarConfiguracionRolActualEnModal();
-            $('#modal-rol-conteo-areas-activas').text($('.chk-dashboard-rol-area').length);
+            $('#modal-rol-conteo-areas-activas').text($('.chk-dashboard-rol-area:checked').length);
         });
 
         $('#btn-modal-rol-desmarcar-todos').on('click', function () {
@@ -5512,7 +5557,7 @@
                 currentClientesInactivosLimit = 5;
             }
             actualizarBotonesVerMasUI();
-            var meses = parseInt($('#select-meses-inactivos').val()) || 5;
+            var meses = parseInt($('#select-meses-inactivos').val()) || 1;
             renderClientesInactivos(currentClientesInactivosData, meses, currentClientesInactivosLimit);
         }
         window.alternarVerMasClientesInactivos = alternarVerMasClientesInactivos;
@@ -5534,7 +5579,7 @@
             var colspan = esAdminTable ? 3 : 2;
 
             if (!lista || !lista.length) {
-                $tbody.html('<tr><td colspan="' + colspan + '" class="text-center text-muted py-3"><i class="fas fa-check-circle text-success mr-1"></i> No se encontraron clientes con inactividad superior a ' + meses + ' meses</td></tr>');
+                $tbody.html('<tr><td colspan="' + colspan + '" class="text-center text-muted py-3"><i class="fas fa-check-circle text-success mr-1"></i> No se encontraron clientes con inactividad de ' + meses + (parseInt(meses, 10) === 1 ? ' mes' : ' meses') + ' o m00E1s</td></tr>');
                 return;
             }
             var maxItems = limit || currentClientesInactivosLimit || 5;
@@ -5568,7 +5613,7 @@
             var meses = $(this).val();
             var vendedorId = $('#select-vendedor-inactivos').val() || null;
             var colspan = esUsuarioAdmin ? 3 : 2;
-            $('#label-meses-inactivos').text('\u2265 ' + meses + ' Meses');
+            $('#label-meses-inactivos').text('\u2265 ' + meses + (parseInt(meses, 10) === 1 ? ' Mes' : ' Meses'));
 
             var $tbody = $('#tabla-clientes-inactivos tbody');
             $tbody.html('<tr><td colspan="' + colspan + '" class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin mr-1"></i> Consultando clientes...</td></tr>');
@@ -5682,7 +5727,7 @@
 
         function sincronizarDashboard() {
             if ($('#dashboard-empty-state').is(':visible') && $('#dashboard-content-container').hasClass('d-none')) return;
-            var mesesAct = parseInt($('#select-meses-inactivos').val()) || 5;
+            var mesesAct = parseInt($('#select-meses-inactivos').val()) || 1;
             var rawVend = $('#select-vendedor-chart').val();
             var vendChartId = (rawVend !== undefined && rawVend !== null && rawVend !== '') ? parseInt(rawVend, 10) : null;
             var rawCotiz = $('#select-cotizacion-vendedor-chart').val();
@@ -5828,7 +5873,7 @@
                         escapeDashboardHtml(prod.consumoMesFormateado) + ' <small class="font-weight-normal text-muted">' + escapeDashboardHtml(prod.unidadMedida) + '</small>' +
                     '</td>' +
                     '<td class="text-right py-2" style="white-space: nowrap;">' +
-                        '<div class="d-inline-flex align-items-center justify-content-end" style="gap: 8px;">' +
+                        '<div class="d-inline-flex flex-column-reverse align-items-end" style="gap: 3px;">' +
                             badgeHtml +
                             '<span class="font-weight-bold ' + stockColorClass + '" style="font-size: 0.95rem;">' +
                                 escapeDashboardHtml(prod.stockActualFormateado) + ' <small class="font-weight-normal text-muted">' + escapeDashboardHtml(prod.unidadMedida) + '</small>' +
@@ -6028,7 +6073,7 @@
                         '<span class="text-muted font-weight-500">' + escapeDashboardHtml(catText) + '</span>' +
                     '</td>' +
                     '<td class="text-right py-2" style="white-space: nowrap;">' +
-                        '<div class="d-inline-flex align-items-center justify-content-end" style="gap: 8px;">' +
+                        '<div class="d-inline-flex flex-column-reverse align-items-end" style="gap: 3px;">' +
                             badgeHtml +
                             '<span class="font-weight-bold text-danger" style="font-size: 1rem;">' +
                                 escapeDashboardHtml(prod.cantidadFormateada) + ' <small class="font-weight-bold text-secondary">' + escapeDashboardHtml(prod.unidadMedida) + '</small>' +

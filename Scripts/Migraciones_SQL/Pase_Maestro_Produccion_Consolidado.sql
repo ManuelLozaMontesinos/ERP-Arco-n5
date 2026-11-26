@@ -3814,29 +3814,22 @@ BEGIN TRY
             VALUES (@menuAlmIntFolderId, 'Almacenes Internos', 'mk', '', 'fas fa-boxes', @menuMkRootId, 2, 'A');
         END
 
-        -- 2. Movimientos Internos (ID 183 o nuevo)
+        -- 2. Movimientos Internos
+        -- (Antes reutilizaba el menu_id 183 si existia. En produccion ese ID puede ser
+        --  otro menu, asi que ahora siempre se busca por URL y, si no existe, se crea.)
         DECLARE @menuMovIntId INT;
         SELECT @menuMovIntId = menu_id FROM dbo.menu WHERE url = 'almacenInterno/index' AND area = 'mk';
         IF @menuMovIntId IS NULL
         BEGIN
-            IF EXISTS (SELECT 1 FROM dbo.menu WHERE menu_id = 183)
-            BEGIN
-                UPDATE dbo.menu
-                SET nombre = 'Movimientos Internos',
-                    url = 'almacenInterno/index',
-                    icono = 'fas fa-exchange-alt',
-                    menu_padre_id = @menuAlmIntFolderId,
-                    orden = 1,
-                    estado = 'A'
-                WHERE menu_id = 183;
-                SET @menuMovIntId = 183;
-            END
-            ELSE
-            BEGIN
-                SET @menuMovIntId = NEXT VALUE FOR dbo.menu_seq;
-                INSERT INTO dbo.menu (menu_id, nombre, area, url, icono, menu_padre_id, orden, estado)
-                VALUES (@menuMovIntId, 'Movimientos Internos', 'mk', 'almacenInterno/index', 'fas fa-exchange-alt', @menuAlmIntFolderId, 1, 'A');
-            END
+            SET @menuMovIntId = NEXT VALUE FOR dbo.menu_seq;
+            INSERT INTO dbo.menu (menu_id, nombre, area, url, icono, menu_padre_id, orden, estado)
+            VALUES (@menuMovIntId, 'Movimientos Internos', 'mk', 'almacenInterno/index', 'fas fa-exchange-alt', @menuAlmIntFolderId, 1, 'A');
+        END
+        ELSE
+        BEGIN
+            UPDATE dbo.menu
+            SET menu_padre_id = @menuAlmIntFolderId, orden = 1, estado = 'A'
+            WHERE menu_id = @menuMovIntId;
         END
 
         -- 3. Saldos Internos

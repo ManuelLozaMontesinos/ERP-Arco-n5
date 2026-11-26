@@ -72,6 +72,36 @@ namespace ESD.ERP.Web.Infrastructure
          }
       }
 
+      /// <summary>Celda con una cantidad entera (Marc. HE: 0, 1 o 2), centrada y resaltada si es mayor a 0.</summary>
+      public static void SetCantidadCell(ExcelRange cell, int cantidad, Color textColor)
+      {
+         cell.Value = cantidad;
+         cell.Style.Numberformat.Format = "0";
+         cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+         if (cantidad > 0)
+         {
+            cell.Style.Font.Bold = true;
+            cell.Style.Font.Color.SetColor(textColor);
+         }
+      }
+
+      /// <summary>Celda de total (suma) para una columna de cantidad entera.</summary>
+      public static void SetTotalCantidadCell(ExcelRange cell, string colLetra, int filaIni, int filaFin, Color totalBg, Color textColor)
+      {
+         if (filaFin >= filaIni)
+            cell.Formula = $"SUM({colLetra}{filaIni}:{colLetra}{filaFin})";
+         else
+            cell.Value = 0;
+         cell.Style.Numberformat.Format = "0";
+         cell.Style.Font.Bold = true;
+         cell.Style.Font.Size = 9;
+         cell.Style.Font.Color.SetColor(textColor);
+         cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+         cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+         cell.Style.Fill.BackgroundColor.SetColor(totalBg);
+         cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, ColorTranslator.FromHtml("#94A3B8"));
+      }
+
       public class MarcacionFilaExcel
       {
          public string TipoDoc { get; set; } = "";
@@ -93,6 +123,20 @@ namespace ESD.ERP.Web.Infrastructure
          public int MinHe20 { get; set; }
          public int MinHtard { get; set; }
          public int MinHrefri { get; set; }
+         /// <summary>Marc. HE: cantidad de marcaciones de horas extra del día (0, 1 o 2).</summary>
+         public int CantMarcHe { get; set; }
+         /// <summary>Día sin marcaciones y sin registro en perso_marca (fila calculada al exportar).</summary>
+         public bool SinRegistro { get; set; }
+      }
+
+      /// <summary>
+      /// Reparte el tiempo extra del día entre HEN y HE15 (regla vigente desde 26-11-2026):
+      /// hasta 2 h (120 min) todo va a HEN; si pasa de 2 h, HEN queda en 0 y todo el tiempo va a HE15.
+      /// </summary>
+      public static (int MinHen, int MinHe15) RepartirHenHe15(int minExtra)
+      {
+         if (minExtra <= 0) return (0, 0);
+         return minExtra > 120 ? (0, minExtra) : (minExtra, 0);
       }
 
       /// <summary>
@@ -235,9 +279,9 @@ namespace ESD.ERP.Web.Infrastructure
          return (0, 0);
       }
 
-      public static byte[] GenerarResumenHorasEmpleadoExcel(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta)
+      public static byte[] GenerarResumenHorasEmpleadoExcel(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta, int sedeId = SedeLaboralHelper.Todas)
       {
-         var filas = CargarDatosMarcaciones(connStr, empresaId, fechaDesde, fechaHasta);
+         var filas = CargarDatosMarcaciones(connStr, empresaId, fechaDesde, fechaHasta, sedeId);
 
          using var package = new ExcelPackage();
 
@@ -252,6 +296,7 @@ namespace ESD.ERP.Web.Infrastructure
          Color heMadTxt = ColorTranslator.FromHtml("#EA580C");   // Naranja Horas Extra Madrugada
          Color heNocheTxt = ColorTranslator.FromHtml("#7C3AED"); // Morado Horas Extra Noche
          Color hnTxt = ColorTranslator.FromHtml("#16A34A");      // Verde Horario Normal
+         Color heMarcTxt = ColorTranslator.FromHtml("#7C3AED");  // Marc. HE (cantidad de marcaciones de horas extra)
          Color totalBg = ColorTranslator.FromHtml("#E2E8F0");
 
          var ws = package.Workbook.Worksheets.Add("Resumen de Horas");
@@ -265,22 +310,22 @@ namespace ESD.ERP.Web.Infrastructure
 
          // Banner Superior (Centrado continuo sin Merge para no bloquear ordenamiento en Excel)
          ws.Cells["A1"].Value = "RESUMEN DE HORAS TRABAJADAS POR COLABORADOR";
-         ws.Cells["A1:L1"].Style.Font.Size = 13;
-         ws.Cells["A1:L1"].Style.Font.Bold = true;
-         ws.Cells["A1:L1"].Style.Font.Color.SetColor(Color.White);
-         ws.Cells["A1:L1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws.Cells["A1:L1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
-         ws.Cells["A1:L1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws.Cells["A1:L1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws.Cells["A1:M1"].Style.Font.Size = 13;
+         ws.Cells["A1:M1"].Style.Font.Bold = true;
+         ws.Cells["A1:M1"].Style.Font.Color.SetColor(Color.White);
+         ws.Cells["A1:M1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws.Cells["A1:M1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
+         ws.Cells["A1:M1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws.Cells["A1:M1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws.Row(1).Height = 24;
 
          ws.Cells["A2"].Value = $"Periodo: {fechaDesde:dd/MM/yyyy} al {fechaHasta:dd/MM/yyyy}   |   Generado el: {DateTime.Now:dd/MM/yyyy HH:mm:ss}   |   Total Colaboradores: {agrupados.Count}";
-         ws.Cells["A2:L2"].Style.Font.Size = 9;
-         ws.Cells["A2:L2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
-         ws.Cells["A2:L2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws.Cells["A2:L2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
-         ws.Cells["A2:L2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws.Cells["A2:L2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws.Cells["A2:M2"].Style.Font.Size = 9;
+         ws.Cells["A2:M2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
+         ws.Cells["A2:M2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws.Cells["A2:M2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
+         ws.Cells["A2:M2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws.Cells["A2:M2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws.Row(2).Height = 18;
 
          // Encabezados de Columna
@@ -288,7 +333,7 @@ namespace ESD.ERP.Web.Infrastructure
             "Tipo Doc.", "N° Documento", "Apellidos y Nombres",
             "H.EXT MAD", "H.EXT.NOCHE",
             "Total HN", "Total HEN", "Total HE15", "Total HE20",
-            "Total Horas Trabajadas", "Total HTARD", "Total HREFRI"
+            "Total Horas Trabajadas", "Total HTARD", "Total HREFRI", "Total Marc. HE"
          };
 
          int r = 4;
@@ -345,15 +390,9 @@ namespace ESD.ERP.Web.Infrastructure
                int extraDia = mad + noc;
                if (extraDia > 0)
                {
-                  if (extraDia > 120)
-                  {
-                     empHen += 120;
-                     empHe15 += (extraDia - 120);
-                  }
-                  else
-                  {
-                     empHen += extraDia;
-                  }
+                  var (henDia, he15Dia) = RepartirHenHe15(extraDia);
+                  empHen += henDia;
+                  empHe15 += he15Dia;
                }
                else
                {
@@ -363,6 +402,7 @@ namespace ESD.ERP.Web.Infrastructure
             }
 
             int empHe20 = g.Sum(x => x.MinHe20);
+            int empMarcHe = g.Sum(x => x.CantMarcHe);
             int empTrabajadas = empHn + empHen + empHe15 + empHe20;
             int empHtard = g.Sum(x => x.MinHtard);
             int empHrefri = g.Sum(x => x.MinHrefri);
@@ -418,7 +458,10 @@ namespace ESD.ERP.Web.Infrastructure
             // Col 12: Total HREFRI
             SetHoraCell(ws.Cells[r, 12], empHrefri, null, false);
 
-            for (int c = 1; c <= 12; c++)
+            // Col 13: Total Marc. HE (cantidad de marcaciones de horas extra en el periodo)
+            SetCantidadCell(ws.Cells[r, 13], empMarcHe, heMarcTxt);
+
+            for (int c = 1; c <= 13; c++)
             {
                var cell = ws.Cells[r, c];
                cell.Style.Font.Size = 9;
@@ -463,7 +506,7 @@ namespace ESD.ERP.Web.Infrastructure
             else if ((c == 7 || c == 8 || c == 9) && (totGralHen > 0 || totGralHe15 > 0 || totGralHe20 > 0)) cell.Style.Font.Color.SetColor(hextraTxt);
          }
 
-         for (int c = 1; c <= 12; c++)
+         for (int c = 1; c <= 13; c++)
          {
             var cell = ws.Cells[r, c];
             cell.Style.Font.Bold = true;
@@ -473,17 +516,18 @@ namespace ESD.ERP.Web.Infrastructure
             cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, ColorTranslator.FromHtml("#94A3B8"));
             if (c >= 4) cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
          }
+         SetTotalCantidadCell(ws.Cells[r, 13], "M", filaIni, filaFin, totalBg, heMarcTxt);
          ws.Row(r).Height = 20;
 
          // Auto-filtro y anchos
          if (r > 4)
          {
-            ws.Cells[4, 1, r - 1, 12].AutoFilter = true;
-            ws.Cells[4, 1, r - 1, 12].AutoFitColumns();
+            ws.Cells[4, 1, r - 1, 13].AutoFilter = true;
+            ws.Cells[4, 1, r - 1, 13].AutoFitColumns();
          }
          else
          {
-            ws.Cells[4, 1, 4, 12].AutoFitColumns();
+            ws.Cells[4, 1, 4, 13].AutoFitColumns();
          }
 
          ws.Column(1).Width = 11; // Tipo Doc.
@@ -500,9 +544,10 @@ namespace ESD.ERP.Web.Infrastructure
          return package.GetAsByteArray();
       }
 
-      public static byte[] GenerarReporteExcel(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta)
+      public static byte[] GenerarReporteExcel(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta, int sedeId = SedeLaboralHelper.Todas)
       {
-         var filas = CargarDatosMarcaciones(connStr, empresaId, fechaDesde, fechaHasta);
+         var filas = CargarDatosMarcaciones(connStr, empresaId, fechaDesde, fechaHasta, sedeId);
+         AgregarDiasSinMarcacion(filas, connStr, empresaId, fechaDesde, fechaHasta, sedeId);
 
          using var package = new ExcelPackage();
 
@@ -517,6 +562,7 @@ namespace ESD.ERP.Web.Infrastructure
          Color tardanzaTxt = ColorTranslator.FromHtml("#DC2626");
          Color hextraTxt = ColorTranslator.FromHtml("#0891B2");
          Color hnTxt = ColorTranslator.FromHtml("#16A34A");
+         Color heMarcTxt = ColorTranslator.FromHtml("#7C3AED");   // Marc. HE (cantidad de marcaciones de horas extra)
          Color totalBg = ColorTranslator.FromHtml("#E2E8F0");
 
          // =========================================================================================
@@ -527,29 +573,29 @@ namespace ESD.ERP.Web.Infrastructure
 
          // Banner Superior (Centrado continuo sin celdas combinadas para permitir ordenamiento y filtrado)
          ws1.Cells["A1"].Value = "REPORTE DETALLADO DE ASISTENCIAS Y MARCACIONES BIOMÉTRICAS";
-         ws1.Cells["A1:S1"].Style.Font.Size = 13;
-         ws1.Cells["A1:S1"].Style.Font.Bold = true;
-         ws1.Cells["A1:S1"].Style.Font.Color.SetColor(Color.White);
-         ws1.Cells["A1:S1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws1.Cells["A1:S1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
-         ws1.Cells["A1:S1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws1.Cells["A1:S1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws1.Cells["A1:T1"].Style.Font.Size = 13;
+         ws1.Cells["A1:T1"].Style.Font.Bold = true;
+         ws1.Cells["A1:T1"].Style.Font.Color.SetColor(Color.White);
+         ws1.Cells["A1:T1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws1.Cells["A1:T1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
+         ws1.Cells["A1:T1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws1.Cells["A1:T1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws1.Row(1).Height = 24;
 
          ws1.Cells["A2"].Value = $"Periodo: {fechaDesde:dd/MM/yyyy} al {fechaHasta:dd/MM/yyyy}   |   Generado el: {DateTime.Now:dd/MM/yyyy HH:mm:ss}   |   Total Registros: {filas.Count}";
-         ws1.Cells["A2:S2"].Style.Font.Size = 9;
-         ws1.Cells["A2:S2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
-         ws1.Cells["A2:S2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws1.Cells["A2:S2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
-         ws1.Cells["A2:S2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws1.Cells["A2:S2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws1.Cells["A2:T2"].Style.Font.Size = 9;
+         ws1.Cells["A2:T2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
+         ws1.Cells["A2:T2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws1.Cells["A2:T2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
+         ws1.Cells["A2:T2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws1.Cells["A2:T2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws1.Row(2).Height = 18;
 
          // Encabezados de Columna
          string[] cabeceras1 = {
             "N°", "Tipo Doc.", "N° Documento", "Apellidos y Nombres", "Sede", "Cargo",
             "Fecha", "Día", "Marcaciones del Reloj", "Estado Marca", "Falta", "Remun.", "Verif.",
-            "HN", "HEN", "HE15", "HE20", "HTARD", "HREFRI"
+            "HN", "HEN", "HE15", "HE20", "HTARD", "HREFRI", "Marc. HE"
          };
 
          int r = 4;
@@ -639,10 +685,10 @@ namespace ESD.ERP.Web.Infrastructure
             ws1.Cells[r, 11].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
             if (f.EsFalta) ws1.Cells[r, 11].Style.Font.Color.SetColor(tardanzaTxt);
 
-            ws1.Cells[r, 12].Value = f.EsRemunera ? "S" : "N";
+            ws1.Cells[r, 12].Value = f.SinRegistro ? "-" : (f.EsRemunera ? "S" : "N");
             ws1.Cells[r, 12].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
-            ws1.Cells[r, 13].Value = f.Verificado ? "S" : "N";
+            ws1.Cells[r, 13].Value = f.SinRegistro ? "-" : (f.Verificado ? "S" : "N");
             ws1.Cells[r, 13].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
             if (f.Verificado) ws1.Cells[r, 13].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#15803D"));
 
@@ -665,16 +711,9 @@ namespace ESD.ERP.Web.Infrastructure
             int totalExtraDia = madDia + nocDia;
             if (totalExtraDia > 0)
             {
-               if (totalExtraDia > 120)
-               {
-                  f.MinHen = 120;
-                  f.MinHe15 = totalExtraDia - 120;
-               }
-               else
-               {
-                  f.MinHen = totalExtraDia;
-                  f.MinHe15 = 0;
-               }
+               var (henDia, he15Dia) = RepartirHenHe15(totalExtraDia);
+               f.MinHen = henDia;
+               f.MinHe15 = he15Dia;
             }
 
             sumMinHn += f.MinHn;
@@ -690,9 +729,10 @@ namespace ESD.ERP.Web.Infrastructure
             SetHoraCell(ws1.Cells[r, 17], f.MinHe20, f.MinHe20 > 0 ? (Color?)hextraTxt : null, f.MinHe20 > 0);
             SetHoraCell(ws1.Cells[r, 18], f.MinHtard, f.MinHtard > 0 ? (Color?)tardanzaTxt : null, f.MinHtard > 0);
             SetHoraCell(ws1.Cells[r, 19], f.MinHrefri, null, false);
+            SetCantidadCell(ws1.Cells[r, 20], f.CantMarcHe, heMarcTxt);
 
             // Bordes y fondo
-            for (int c = 1; c <= 19; c++)
+            for (int c = 1; c <= 20; c++)
             {
                var cell = ws1.Cells[r, c];
                cell.Style.Font.Size = 9;
@@ -738,17 +778,18 @@ namespace ESD.ERP.Web.Infrastructure
             else if ((c == 15 || c == 16 || c == 17) && (sumMinHen > 0 || sumMinHe15 > 0 || sumMinHe20 > 0)) cell.Style.Font.Color.SetColor(hextraTxt);
             else if (c == 18 && sumMinHtard > 0) cell.Style.Font.Color.SetColor(tardanzaTxt);
          }
+         SetTotalCantidadCell(ws1.Cells[r, 20], "T", filaIni1, filaFin1, totalBg, heMarcTxt);
          ws1.Row(r).Height = 20;
 
          // Auto-filtro y anchos
          if (r > 4)
          {
-            ws1.Cells[4, 1, r - 1, 19].AutoFilter = true;
-            ws1.Cells[4, 1, r - 1, 19].AutoFitColumns();
+            ws1.Cells[4, 1, r - 1, 20].AutoFilter = true;
+            ws1.Cells[4, 1, r - 1, 20].AutoFitColumns();
          }
          else
          {
-            ws1.Cells[4, 1, 4, 19].AutoFitColumns();
+            ws1.Cells[4, 1, 4, 20].AutoFitColumns();
          }
 
          ws1.Column(1).Width = 7;  // N° (compacto)
@@ -770,28 +811,28 @@ namespace ESD.ERP.Web.Infrastructure
 
          // Banner Superior (Centrado continuo sin celdas combinadas)
          ws2.Cells["A1"].Value = "CONSOLIDADO DE ASISTENCIA Y HORAS POR TRABAJADOR (CIERRE DE PLANILLA)";
-         ws2.Cells["A1:P1"].Style.Font.Size = 13;
-         ws2.Cells["A1:P1"].Style.Font.Bold = true;
-         ws2.Cells["A1:P1"].Style.Font.Color.SetColor(Color.White);
-         ws2.Cells["A1:P1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws2.Cells["A1:P1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
-         ws2.Cells["A1:P1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws2.Cells["A1:P1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws2.Cells["A1:Q1"].Style.Font.Size = 13;
+         ws2.Cells["A1:Q1"].Style.Font.Bold = true;
+         ws2.Cells["A1:Q1"].Style.Font.Color.SetColor(Color.White);
+         ws2.Cells["A1:Q1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws2.Cells["A1:Q1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
+         ws2.Cells["A1:Q1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws2.Cells["A1:Q1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws2.Row(1).Height = 24;
 
          ws2.Cells["A2"].Value = $"Periodo: {fechaDesde:dd/MM/yyyy} al {fechaHasta:dd/MM/yyyy}   |   Generado el: {DateTime.Now:dd/MM/yyyy HH:mm:ss}";
-         ws2.Cells["A2:P2"].Style.Font.Size = 9;
-         ws2.Cells["A2:P2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
-         ws2.Cells["A2:P2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws2.Cells["A2:P2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
-         ws2.Cells["A2:P2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws2.Cells["A2:P2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws2.Cells["A2:Q2"].Style.Font.Size = 9;
+         ws2.Cells["A2:Q2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
+         ws2.Cells["A2:Q2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws2.Cells["A2:Q2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
+         ws2.Cells["A2:Q2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws2.Cells["A2:Q2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws2.Row(2).Height = 18;
 
          string[] cabeceras2 = {
             "N°", "Tipo Doc.", "N° Documento", "Apellidos y Nombres", "Sede", "Cargo",
             "Días Asist.", "Faltas", "Incompletas", "Total HN", "Total HEN", "Total HE15",
-            "Total HE20", "Total HTARD", "Total HREFRI", "Estado Auditoría"
+            "Total HE20", "Total HTARD", "Total HREFRI", "Total Marc. HE", "Estado Auditoría"
          };
 
          r = 4;
@@ -804,7 +845,7 @@ namespace ESD.ERP.Web.Infrastructure
             cell.Style.Font.Color.SetColor(Color.White);
             cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
             cell.Style.Fill.BackgroundColor.SetColor(navyHeader);
-            cell.Style.HorizontalAlignment = (i >= 6 && i <= 14) ? ExcelHorizontalAlignment.Right : (i == 0 || i == 1 || i == 2 || i == 15 ? ExcelHorizontalAlignment.Center : ExcelHorizontalAlignment.Left);
+            cell.Style.HorizontalAlignment = (i >= 6 && i <= 14) ? ExcelHorizontalAlignment.Right : (i == 0 || i == 1 || i == 2 || i == 15 || i == 16 ? ExcelHorizontalAlignment.Center : ExcelHorizontalAlignment.Left);
             cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
             cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, headerBorder);
          }
@@ -828,7 +869,7 @@ namespace ESD.ERP.Web.Infrastructure
             int diasAsist = g.Count(x => !x.EsFalta && x.CantMarcas > 0);
             int diasFalta = g.Count(x => x.EsFalta);
             int incompletas = g.Count(x => x.EsIncompleta);
-            int sinVerif = g.Count(x => !x.Verificado);
+            int sinVerif = g.Count(x => !x.Verificado && !x.SinRegistro);
 
             int empHn = 0;
             int empHen = 0;
@@ -852,15 +893,9 @@ namespace ESD.ERP.Web.Infrastructure
                int extraDia = mad + noc;
                if (extraDia > 0)
                {
-                  if (extraDia > 120)
-                  {
-                     empHen += 120;
-                     empHe15 += (extraDia - 120);
-                  }
-                  else
-                  {
-                     empHen += extraDia;
-                  }
+                  var (henDia, he15Dia) = RepartirHenHe15(extraDia);
+                  empHen += henDia;
+                  empHe15 += he15Dia;
                }
                else
                {
@@ -913,13 +948,14 @@ namespace ESD.ERP.Web.Infrastructure
             SetHoraCell(ws2.Cells[r, 13], empHe20, empHe20 > 0 ? (Color?)hextraTxt : null, empHe20 > 0);
             SetHoraCell(ws2.Cells[r, 14], empHtard, empHtard > 0 ? (Color?)tardanzaTxt : null, empHtard > 0);
             SetHoraCell(ws2.Cells[r, 15], empHrefri, null, false);
+            SetCantidadCell(ws2.Cells[r, 16], g.Sum(x => x.CantMarcHe), heMarcTxt);
 
-            string estadoAuditoria = sinVerif == 0 ? "100% Verificado" : $"{sinVerif} Pendiente(s)";
-            ws2.Cells[r, 16].Value = estadoAuditoria;
-            ws2.Cells[r, 16].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-            ws2.Cells[r, 16].Style.Font.Color.SetColor(sinVerif == 0 ? ColorTranslator.FromHtml("#15803D") : ColorTranslator.FromHtml("#D97706"));
+            string estadoAuditoria = g.All(x => x.SinRegistro) ? "Sin marcaciones" : (sinVerif == 0 ? "100% Verificado" : $"{sinVerif} Pendiente(s)");
+            ws2.Cells[r, 17].Value = estadoAuditoria;
+            ws2.Cells[r, 17].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+            ws2.Cells[r, 17].Style.Font.Color.SetColor(sinVerif == 0 ? ColorTranslator.FromHtml("#15803D") : ColorTranslator.FromHtml("#D97706"));
 
-            for (int c = 1; c <= 16; c++)
+            for (int c = 1; c <= 17; c++)
             {
                var cell = ws2.Cells[r, c];
                cell.Style.Font.Size = 9;
@@ -966,9 +1002,10 @@ namespace ESD.ERP.Web.Infrastructure
             else if ((c == 11 || c == 12 || c == 13) && (totConsHen > 0 || totConsHe15 > 0 || totConsHe20 > 0)) cell.Style.Font.Color.SetColor(hextraTxt);
             else if (c == 14 && totConsHtard > 0) cell.Style.Font.Color.SetColor(tardanzaTxt);
          }
-         ws2.Cells[r, 16].Value = "-";
+         SetTotalCantidadCell(ws2.Cells[r, 16], "P", filaIni2, filaFin2, totalBg, heMarcTxt);
+         ws2.Cells[r, 17].Value = "-";
 
-         for (int c = 1; c <= 16; c++)
+         for (int c = 1; c <= 17; c++)
          {
             var cell = ws2.Cells[r, c];
             cell.Style.Font.Bold = true;
@@ -982,12 +1019,12 @@ namespace ESD.ERP.Web.Infrastructure
 
          if (r > 4)
          {
-            ws2.Cells[4, 1, r - 1, 16].AutoFilter = true;
-            ws2.Cells[4, 1, r - 1, 16].AutoFitColumns();
+            ws2.Cells[4, 1, r - 1, 17].AutoFilter = true;
+            ws2.Cells[4, 1, r - 1, 17].AutoFitColumns();
          }
          else
          {
-            ws2.Cells[4, 1, 4, 16].AutoFitColumns();
+            ws2.Cells[4, 1, 4, 17].AutoFitColumns();
          }
 
          ws2.Column(1).Width = 7;  // N° (compacto)
@@ -1053,7 +1090,8 @@ namespace ESD.ERP.Web.Infrastructure
                if (inc.EsIncompleta) tags.Add($"Marca Incompleta ({inc.CantMarcas}m)");
                if (inc.EsFalta) tags.Add("Falta");
                if (inc.MinHtard > 0) tags.Add($"Tardanza ({FormatMinutosAHora(inc.MinHtard)})");
-               if (!inc.Verificado) tags.Add("Sin Verificar");
+               if (inc.SinRegistro) tags.Add("Sin Marcaciones");
+               else if (!inc.Verificado) tags.Add("Sin Verificar");
 
                ws3.Cells[r, 1].Value = idxInc;
                ws3.Cells[r, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
@@ -1093,7 +1131,7 @@ namespace ESD.ERP.Web.Infrastructure
 
                ws3.Cells[r, 7].Value = string.Join(" | ", tags);
                SetHoraCell(ws3.Cells[r, 8], inc.MinHtard, inc.MinHtard > 0 ? (Color?)tardanzaTxt : null, inc.MinHtard > 0);
-               ws3.Cells[r, 9].Value = inc.Verificado ? "S" : "N";
+               ws3.Cells[r, 9].Value = inc.SinRegistro ? "-" : (inc.Verificado ? "S" : "N");
                ws3.Cells[r, 9].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
                for (int c = 1; c <= 9; c++)
@@ -1127,7 +1165,41 @@ namespace ESD.ERP.Web.Infrastructure
          return package.GetAsByteArray();
       }
 
-      private static List<MarcacionFilaExcel> CargarDatosMarcaciones(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta)
+      /// <summary>
+      /// Agrega las filas de quienes no marcaron (mismas reglas que la grilla, ver MarcacionAusenciaHelper)
+      /// y deja todo ordenado por colaborador y fecha. No suman horas.
+      /// </summary>
+      private static void AgregarDiasSinMarcacion(List<MarcacionFilaExcel> filas, string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta, int sedeId)
+      {
+         var ausencias = MarcacionAusenciaHelper.Listar(connStr, empresaId, fechaDesde, fechaHasta, null, sedeId);
+         if (ausencias.Count == 0) return;
+
+         var cultureEs = new CultureInfo("es-PE");
+         foreach (var a in ausencias)
+         {
+            string dia = cultureEs.DateTimeFormat.GetDayName(a.Fecha.DayOfWeek);
+            filas.Add(new MarcacionFilaExcel
+            {
+               TipoDoc = a.TipoDoc,
+               NumDocIden = a.NumDocIden,
+               RazonSocial = a.RazonSocial,
+               Sede = a.Sede,
+               Cargo = a.Cargo,
+               Fecha = a.Fecha,
+               DiaSemana = string.IsNullOrEmpty(dia) ? "" : char.ToUpper(dia[0]) + dia.Substring(1),
+               SinRegistro = true
+            });
+         }
+
+         var ordenadas = filas
+            .OrderBy(x => x.RazonSocial, StringComparer.Create(cultureEs, true))
+            .ThenBy(x => x.Fecha)
+            .ToList();
+         filas.Clear();
+         filas.AddRange(ordenadas);
+      }
+
+      private static List<MarcacionFilaExcel> CargarDatosMarcaciones(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta, int sedeId)
       {
          var filas = new List<MarcacionFilaExcel>();
 
@@ -1139,7 +1211,7 @@ namespace ESD.ERP.Web.Infrastructure
                ISNULL(td.abrev, 'DNI') AS tipo_doc,
                ISNULL(pr.num_doc_iden, '') AS num_doc_iden,
                ISNULL(pr.razon_social, '') AS razon_social,
-               ISNULL(es.nombre, 'SEDE CENTRAL') AS sede,
+               ISNULL(sl.nombre, 'Sin asignar') AS sede,
                ISNULL(cp.nombre, '-') AS cargo,
                pm.fecha,
                DATENAME(dw, pm.fecha) AS dia_semana,
@@ -1152,13 +1224,15 @@ namespace ESD.ERP.Web.Infrastructure
                ISNULL(piv.HE15, '00.00') AS he15,
                ISNULL(piv.HE20, '00.00') AS he20,
                ISNULL(piv.HTARDA, '00.00') AS htard,
-               ISNULL(piv.HREFRI, '00.00') AS hrefri
+               ISNULL(piv.HREFRI, '00.00') AS hrefri,
+               ISNULL(piv.MARCHE, 0) AS marche
             FROM dbo.perso_marca pm
             INNER JOIN dbo.personal p ON pm.personal_id = p.personal_id
             INNER JOIN dbo.proveedor pr ON p.proveedor_id = pr.proveedor_id
             LEFT JOIN dbo.tipo_doc_iden td ON pr.tipo_doc_iden_id = td.tipo_doc_iden_id
             LEFT JOIN dbo.empresa_sede es ON p.empresa_sede_id = es.empresa_sede_id
             LEFT JOIN dbo.cargo_perso cp ON p.cargo_perso_id = cp.cargo_perso_id
+            LEFT JOIN dbo.sede_laboral sl ON sl.sede_laboral_id = p.sede_laboral_id
             LEFT JOIN (
                SELECT perso_marca_id,
                       FORMAT(ISNULL([HN], 0), '00.00') AS HN,
@@ -1166,7 +1240,8 @@ namespace ESD.ERP.Web.Infrastructure
                       FORMAT(ISNULL([HE15], 0), '00.00') AS HE15,
                       FORMAT(ISNULL([HE20], 0), '00.00') AS HE20,
                       FORMAT(ISNULL([HTARDA], 0), '00.00') AS HTARDA,
-                      FORMAT(ISNULL([HREFRI], 0), '00.00') AS HREFRI
+                      FORMAT(ISNULL([HREFRI], 0), '00.00') AS HREFRI,
+                      CONVERT(INT, ISNULL([MARCHE], 0)) AS MARCHE
                FROM (
                   SELECT pmh.perso_marca_id, pmh.cantidad, vc.var_calc
                   FROM dbo.perso_m_hora pmh
@@ -1174,17 +1249,19 @@ namespace ESD.ERP.Web.Infrastructure
                   INNER JOIN dbo.var_calc vc ON hr.var_calc_id = vc.var_calc_id
                ) src
                PIVOT (
-                  SUM(cantidad) FOR var_calc IN ([HN], [HEN], [HE15], [HE20], [HTARDA], [HREFRI])
+                  SUM(cantidad) FOR var_calc IN ([HN], [HEN], [HE15], [HE20], [HTARDA], [HREFRI], [MARCHE])
                ) pvt
             ) piv ON pm.perso_marca_id = piv.perso_marca_id
             WHERE pm.fecha >= @fDesde AND pm.fecha <= @fHasta
               AND (@empresaId <= 0 OR es.empresa_id = @empresaId)
+              AND (@sedeId < 0 OR ISNULL(p.sede_laboral_id, 0) = @sedeId)
             ORDER BY pr.razon_social, pm.fecha;";
 
          using var cmd = new SqlCommand(sql, conn);
          cmd.Parameters.AddWithValue("@fDesde", fechaDesde.Date);
          cmd.Parameters.AddWithValue("@fHasta", fechaHasta.Date);
          cmd.Parameters.AddWithValue("@empresaId", empresaId > 0 ? empresaId : 1);
+         cmd.Parameters.AddWithValue("@sedeId", sedeId);
          cmd.CommandTimeout = 90;
 
          var cultureEs = new CultureInfo("es-PE");
@@ -1210,7 +1287,7 @@ namespace ESD.ERP.Web.Infrastructure
                TipoDoc = r.IsDBNull(0) ? "DNI" : r.GetString(0).Trim(),
                NumDocIden = r.IsDBNull(1) ? "" : r.GetString(1).Trim(),
                RazonSocial = r.IsDBNull(2) ? "" : r.GetString(2).Trim(),
-               Sede = r.IsDBNull(3) ? "SEDE CENTRAL" : r.GetString(3).Trim(),
+               Sede = r.IsDBNull(3) ? SedeLaboralHelper.NombreSinAsignar : r.GetString(3).Trim(),
                Cargo = r.IsDBNull(4) ? "-" : r.GetString(4).Trim(),
                Fecha = f,
                DiaSemana = dia,
@@ -1225,7 +1302,8 @@ namespace ESD.ERP.Web.Infrastructure
                MinHe15 = ParseHoraAMinutos(r.IsDBNull(13) ? "00.00" : r.GetString(13)),
                MinHe20 = ParseHoraAMinutos(r.IsDBNull(14) ? "00.00" : r.GetString(14)),
                MinHtard = ParseHoraAMinutos(r.IsDBNull(15) ? "00.00" : r.GetString(15)),
-               MinHrefri = ParseHoraAMinutos(r.IsDBNull(16) ? "00.00" : r.GetString(16))
+               MinHrefri = ParseHoraAMinutos(r.IsDBNull(16) ? "00.00" : r.GetString(16)),
+               CantMarcHe = r.IsDBNull(17) ? 0 : Convert.ToInt32(r.GetValue(17))
             });
          }
 

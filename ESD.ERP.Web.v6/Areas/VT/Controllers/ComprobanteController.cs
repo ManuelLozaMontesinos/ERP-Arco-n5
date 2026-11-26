@@ -955,6 +955,24 @@ namespace ESD.ERP.Web.Areas.VT.Controllers
          if (comprobanteDTO.EstadoComprobanteDTO.Codigo == EstadoComprobanteConstante.ANULADO)
             throw new Exception(SR.GetString("VT_comprobante_ya_esta_anulado"));
       }
+      // Misma regla que la bandeja (PermitirEliminar): solo se anula el día de emisión.
+      // Excepción: comprobantes internos anulados por SYS_ADMIN/TI (botón anularInt).
+      // Antes solo lo controlaba la vista y la Caja Cobranza no lo aplicaba.
+      private void validarAnulacionPermitida(ComprobanteDTO comprobanteDTO)
+      {
+         if (comprobanteDTO == null)
+            throw new Exception("No se encontró el comprobante.");
+
+         if (comprobanteDTO.EstadoComprobanteDTO?.Codigo == EstadoComprobanteConstante.ANULADO)
+            throw new Exception(SR.GetString("VT_comprobante_ya_esta_anulado"));
+
+         bool esInternoConPermiso =
+            comprobanteDTO.TipoDocumentoComercialDTO?.Codigo == TipoDocumentoComercialConstante.INTERNO &&
+            UsuarioEnRol(new List<string>() { RolConstante.SYS_ADMIN, RolConstante.TI });
+
+         if (comprobanteDTO.Fecha.Date != DateTime.Today && !esInternoConPermiso)
+            throw new Exception($"No se puede anular el comprobante {comprobanteDTO.SerieNumero}: solo se anula el mismo día de su emisión ({comprobanteDTO.Fecha:dd/MM/yyyy}).");
+      }
       [HttpPost("Eliminar")]
       public ActionResult Eliminar([FromBody] ComprobanteViewModel model)
       {
@@ -965,6 +983,8 @@ namespace ESD.ERP.Web.Areas.VT.Controllers
          try
          {
             model.ComprobanteDTO.DTOState = DTOState.Modified;
+
+            validarAnulacionPermitida(comprobanteProxy.GetById(model.ComprobanteDTO));
 
             AuditDTO(model.ComprobanteDTO);
             comprobanteProxy.Delete(model.ComprobanteDTO);

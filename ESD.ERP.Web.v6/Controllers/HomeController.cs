@@ -524,7 +524,7 @@ namespace ESD.ERP.Web.Controllers
          return kpis;
       }
 
-      private dynamic ObtenerMetricasDesdeBD(int? vendedorIdFiltro = null, int mesesInactivos = 5, int? vendedorClientesFiltro = null, int? sedeIdFiltro = null, int? anioSesion = null, int? sedeSesionId = null, int? vendedorGraficoId = null, int? cotizacionGraficoId = null, int? sedeVentasGraficoId = null)
+      private dynamic ObtenerMetricasDesdeBD(int? vendedorIdFiltro = null, int mesesInactivos = 1, int? vendedorClientesFiltro = null, int? sedeIdFiltro = null, int? anioSesion = null, int? sedeSesionId = null, int? vendedorGraficoId = null, int? cotizacionGraficoId = null, int? sedeVentasGraficoId = null, bool graficosSoloPropios = false)
       {
          decimal facturacionMes = 0m;
          int pedidosActivos = 0;
@@ -540,8 +540,9 @@ namespace ESD.ERP.Web.Controllers
          double sumatoriaPedidosMes = 0;
          int cantidadPedidosMes = 0;
          var listaVendedores = new List<VendedorDTO>();
-         int primerVendedorId = vendedorIdFiltro ?? (vendedorGraficoId.HasValue ? vendedorGraficoId.Value : 50);
-         string primerVendedorNombre = "CRISTIAN";
+         // Por defecto el gráfico carga con "Todos los vendedores" (id 0); antes salía un vendedor fijo (id 50, CRISTIAN).
+         int primerVendedorId = vendedorIdFiltro ?? (vendedorGraficoId.HasValue ? vendedorGraficoId.Value : 0);
+         string primerVendedorNombre = "Todos los vendedores";
          var vendedorCantidades = new List<int>();
          var vendedorMontos = new List<double>();
          int primerCotizacionVendedorId = vendedorIdFiltro ?? (cotizacionGraficoId.HasValue ? cotizacionGraficoId.Value : primerVendedorId);
@@ -953,6 +954,17 @@ namespace ESD.ERP.Web.Controllers
                   catch { }
                }
 
+               // No administradores: los gráficos de Pedidos/Cotizaciones por Vendedor muestran solo sus propios números.
+               // Sin vendedor asociado se usa -1 (no trae datos) para no mostrar los de todos.
+               if (graficosSoloPropios)
+               {
+                  var (vidPropio, nomPropio) = ObtenerVendedorUsuarioActual();
+                  primerVendedorId = vidPropio ?? -1;
+                  primerVendedorNombre = vidPropio.HasValue ? (string.IsNullOrWhiteSpace(nomPropio) ? "Mi vendedor" : nomPropio) : "Sin vendedor asignado";
+                  primerCotizacionVendedorId = primerVendedorId;
+                  primerCotizacionVendedorNombre = primerVendedorNombre;
+               }
+
                // Pedidos diarios del vendedor seleccionado/inicial (ultimos 12 dias)
                try
                {
@@ -967,7 +979,7 @@ namespace ESD.ERP.Web.Controllers
                         FROM cotiza c
                          {SqlTipoCambioApply}
                         WHERE c.estado = 'A' AND c.estado_cotiza_id NOT IN (1, 5)
-                          AND (@vid <= 0 OR c.vendedor_id = @vid)
+                          AND (@vid = 0 OR c.vendedor_id = @vid)
                           AND c.fecha >= @fDesde AND c.fecha < @fHasta
                         GROUP BY CAST(c.fecha AS DATE)";
                      cmd.Parameters.AddWithValue("@vid", primerVendedorId);
@@ -1017,7 +1029,7 @@ namespace ESD.ERP.Web.Controllers
                         FROM cotiza c
                          {SqlTipoCambioApply}
                         WHERE c.estado = 'A' AND c.estado_cotiza_id <> 5
-                          AND (@vid <= 0 OR c.vendedor_id = @vid)
+                          AND (@vid = 0 OR c.vendedor_id = @vid)
                           AND c.fecha >= @fDesde AND c.fecha < @fHasta
                         GROUP BY CAST(c.fecha AS DATE)";
                      cmd.Parameters.AddWithValue("@vid", primerCotizacionVendedorId);
@@ -1169,7 +1181,7 @@ namespace ESD.ERP.Web.Controllers
          if (!EsAdministrador())
          {
             var (vendedorClienteId, _) = ObtenerVendedorUsuarioActual();
-            vendedorClientesInicial = vendedorClienteId;
+            vendedorClientesInicial = vendedorClienteId ?? -1;
          }
          int? sedeDashboard = null;
          if (Request.Query.ContainsKey("sedeDashboard") && int.TryParse(Request.Query["sedeDashboard"], out int sId) && sId > 0)
@@ -1183,7 +1195,7 @@ namespace ESD.ERP.Web.Controllers
             sedeVentas = svId;
          }
          ViewBag.SedeVentasInicial = sedeVentas ?? 0;
-         var metricas = ObtenerMetricasDesdeBD(vendedorIdFiltro, 5, vendedorClientesInicial, sedeDashboard, anioSesion, sedeSesionId, null, null, (int?)ViewBag.SedeVentasInicial);
+         var metricas = ObtenerMetricasDesdeBD(vendedorIdFiltro, 1, vendedorClientesInicial, sedeDashboard, anioSesion, sedeSesionId, null, null, (int?)ViewBag.SedeVentasInicial, !EsAdministrador());
 
          List<string> userRoles = new List<string>();
          try { userRoles = ObtenerRoles(); } catch { }
@@ -1236,8 +1248,9 @@ namespace ESD.ERP.Web.Controllers
          ViewBag.AreasAgenda = areasAgenda;
          ViewBag.TieneMultiplesAreasAgenda = esAdminAgenda || (areasAgenda != null && areasAgenda.Count > 1);
          ViewBag.EsAdminAgenda = esAdminAgenda;
-         ViewBag.AreaAgendaInicialId = areasAgenda.Count > 0 ? areasAgenda[0].AreaId : (esAdminAgenda ? 1 : 2);
-         ViewBag.AreaAgendaInicialNombre = areasAgenda.Count > 0 ? areasAgenda[0].Nombre : (esAdminAgenda ? "Administración" : "Ventas");
+         ViewBag.AreaAgendaInicialId = areasAgenda.Count > 0 ? areasAgenda[0].AreaId : 0;
+         ViewBag.AreaAgendaInicialNombre = areasAgenda.Count > 0 ? areasAgenda[0].Nombre : "";
+         ViewBag.SinCalendarioAgenda = areasAgenda.Count == 0;
 
          bool tienePermisoCalendario = TienePermisoLectura("calendario/index");
          ViewBag.TienePermisoCalendario = tienePermisoCalendario;
@@ -1334,7 +1347,7 @@ namespace ESD.ERP.Web.Controllers
       }
 
       [HttpGet]
-      public JsonResult ObtenerDatosDashboard(string cid, int mesesInactivos = 5, int? vendedorClientesId = null, int? sedeId = null, int? anio = null, int? vendedorId = null, int? cotizacionVendedorId = null, int? sedeVentasId = null)
+      public JsonResult ObtenerDatosDashboard(string cid, int mesesInactivos = 1, int? vendedorClientesId = null, int? sedeId = null, int? anio = null, int? vendedorId = null, int? cotizacionVendedorId = null, int? sedeVentasId = null)
       {
          try
          {
@@ -1352,7 +1365,7 @@ namespace ESD.ERP.Web.Controllers
                vendedorIdFiltro = vid;
             }
 
-            int mesesFiltro = new[] { 3, 4, 5, 6 }.Contains(mesesInactivos) ? mesesInactivos : 5;
+            int mesesFiltro = (mesesInactivos >= 1 && mesesInactivos <= 6) ? mesesInactivos : 1; // Clientes sin compras: de 1 a 6 meses, por defecto 1
             int? vendedorInactivosFiltro = null;
             if (EsAdministrador())
             {
@@ -1361,7 +1374,7 @@ namespace ESD.ERP.Web.Controllers
             else
             {
                var (vendedorClienteId, _) = ObtenerVendedorUsuarioActual();
-               vendedorInactivosFiltro = vendedorClienteId;
+               vendedorInactivosFiltro = vendedorClienteId ?? -1; // sin vendedor asociado: no ve clientes de otros
             }
             PeriodoEmpresaSedeDTO periodoEmpresaSedeDTO = null;
             try
@@ -1392,7 +1405,7 @@ namespace ESD.ERP.Web.Controllers
             {
                cotizacionGrafico = cotizacionVendedorId.Value;
             }
-            var metricas = ObtenerMetricasDesdeBD(vendedorIdFiltro, mesesFiltro, vendedorInactivosFiltro, sedeFiltro, anioSesion, sedeSesionId, vendedorGrafico, cotizacionGrafico, sedeVentasId);
+            var metricas = ObtenerMetricasDesdeBD(vendedorIdFiltro, mesesFiltro, vendedorInactivosFiltro, sedeFiltro, anioSesion, sedeSesionId, vendedorGrafico, cotizacionGrafico, sedeVentasId, !EsAdministrador());
 
             var response = new
             {
@@ -1478,14 +1491,12 @@ namespace ESD.ERP.Web.Controllers
       {
          try
          {
-            bool esAdminOGerencia = EsAdminOGerencia();
-            if (!esAdminOGerencia)
+            // Solo los administradores consultan cualquier vendedor o "Todos" (0). El resto solo ve lo suyo;
+            // si su usuario no tiene vendedor asociado se usa -1, que no trae datos.
+            if (!EsAdministrador())
             {
                var (vid, _) = ObtenerVendedorUsuarioActual();
-               if (vid.HasValue)
-               {
-                  vendedorId = vid.Value; // El vendedor solo puede consultar sus propias ventas
-               }
+               vendedorId = vid ?? -1; // El vendedor solo puede consultar sus propias ventas
             }
 
             if (dias < 4 || dias > 30) dias = 12;
@@ -1548,7 +1559,7 @@ namespace ESD.ERP.Web.Controllers
                      FROM cotiza c
                       {SqlTipoCambioApply}
                      WHERE c.estado = 'A' AND c.estado_cotiza_id NOT IN (1, 5)
-                       AND (@vid <= 0 OR c.vendedor_id = @vid)
+                       AND (@vid = 0 OR c.vendedor_id = @vid)
                        AND c.fecha >= @fDesde AND c.fecha < @fHasta
                      GROUP BY CAST(c.fecha AS DATE)";
                   cmd.Parameters.AddWithValue("@vid", vendedorId);
@@ -1610,14 +1621,12 @@ namespace ESD.ERP.Web.Controllers
       {
          try
          {
-            bool esAdminOGerencia = EsAdminOGerencia();
-            if (!esAdminOGerencia)
+            // Solo los administradores consultan cualquier vendedor o "Todos" (0). El resto solo ve lo suyo;
+            // si su usuario no tiene vendedor asociado se usa -1, que no trae datos.
+            if (!EsAdministrador())
             {
                var (vid, _) = ObtenerVendedorUsuarioActual();
-               if (vid.HasValue)
-               {
-                  vendedorId = vid.Value; // El vendedor solo puede consultar sus propias cotizaciones
-               }
+               vendedorId = vid ?? -1; // El vendedor solo puede consultar sus propias cotizaciones
             }
 
             if (dias < 4 || dias > 30) dias = 12;
@@ -1680,7 +1689,7 @@ namespace ESD.ERP.Web.Controllers
                      FROM cotiza c
                       {SqlTipoCambioApply}
                      WHERE c.estado = 'A' AND c.estado_cotiza_id <> 5
-                       AND (@vid <= 0 OR c.vendedor_id = @vid)
+                       AND (@vid = 0 OR c.vendedor_id = @vid)
                        AND c.fecha >= @fDesde AND c.fecha < @fHasta
                      GROUP BY CAST(c.fecha AS DATE)";
                   cmd.Parameters.AddWithValue("@vid", vendedorId);
@@ -1738,7 +1747,7 @@ namespace ESD.ERP.Web.Controllers
       }
 
       [HttpGet]
-      public JsonResult ObtenerClientesInactivos(int meses = 5, string cid = "", int? vendedorId = null)
+      public JsonResult ObtenerClientesInactivos(int meses = 1, string cid = "", int? vendedorId = null)
       {
          try
          {
@@ -1770,10 +1779,10 @@ namespace ESD.ERP.Web.Controllers
             else
             {
                var (vid, _) = ObtenerVendedorUsuarioActual();
-               vendedorIdFiltro = vid;
+               vendedorIdFiltro = vid ?? -1; // sin vendedor asociado: no ve clientes de otros
             }
 
-            int mesesFiltro = new[] { 3, 4, 5, 6 }.Contains(meses) ? meses : 5;
+            int mesesFiltro = (meses >= 1 && meses <= 6) ? meses : 1; // de 1 a 6 meses, por defecto 1
             var lista = new List<ClienteInactivoDTO>();
             using (var conn = new SqlConnection(GetDbConnectionString()))
             {
@@ -2310,6 +2319,7 @@ namespace ESD.ERP.Web.Controllers
          }
       }
 
+      // Misma lógica que el módulo Calendario (CalendarioAreaHelper): la primera área es la Principal del usuario.
       private List<CalendarioAreaDTO> ObtenerAreasUsuarioAgenda(int usuarioId, bool esAdmin)
       {
          var areas = new List<CalendarioAreaDTO>();
@@ -2317,52 +2327,9 @@ namespace ESD.ERP.Web.Controllers
 
          try
          {
-            using (var conn = new SqlConnection(GetDbConnectionString()))
+            foreach (var a in CalendarioAreaHelper.ObtenerAreasUsuario(GetDbConnectionString(), usuarioId, esAdmin))
             {
-               conn.Open();
-               using (var cmd = conn.CreateCommand())
-               {
-                  if (esAdmin)
-                  {
-                     cmd.CommandText = @"
-                        SELECT area_id, nombre, descripcion, color 
-                        FROM dbo.calendario_area 
-                        WHERE estado = 'A' 
-                        ORDER BY orden ASC, nombre ASC";
-                  }
-                  else
-                  {
-                     cmd.CommandText = @"
-                        IF EXISTS (SELECT 1 FROM dbo.calendario_usuario_area WHERE usuario_id = @usuarioId)
-                           AND NOT EXISTS (SELECT 1 FROM dbo.calendario_usuario_area WHERE usuario_id = @usuarioId AND es_principal = 1)
-                        BEGIN
-                            UPDATE TOP (1) dbo.calendario_usuario_area 
-                            SET es_principal = 1 
-                            WHERE usuario_id = @usuarioId;
-                        END
-
-                        SELECT a.area_id, a.nombre, a.descripcion, a.color 
-                        FROM dbo.calendario_area a
-                        INNER JOIN dbo.calendario_usuario_area cua ON a.area_id = cua.area_id
-                        WHERE cua.usuario_id = @usuarioId AND a.estado = 'A'
-                        ORDER BY cua.es_principal DESC, a.orden ASC, a.nombre ASC";
-                     cmd.Parameters.AddWithValue("@usuarioId", usuarioId);
-                  }
-
-                  using (var reader = cmd.ExecuteReader())
-                  {
-                     while (reader.Read())
-                     {
-                        areas.Add(new CalendarioAreaDTO
-                        {
-                           AreaId = Convert.ToInt32(reader["area_id"]),
-                           Nombre = reader["nombre"].ToString(),
-                           Descripcion = reader["descripcion"] != DBNull.Value ? reader["descripcion"].ToString() : "",
-                           Color = reader["color"] != DBNull.Value ? reader["color"].ToString() : "#0d6efd"
-                        });
-                     }
-                  }
-               }
+               areas.Add(new CalendarioAreaDTO { AreaId = a.AreaId, Nombre = a.Nombre, Descripcion = a.Descripcion, Color = a.Color });
             }
          }
          catch { }
@@ -2390,19 +2357,21 @@ namespace ESD.ERP.Web.Controllers
          bool esAdmin = EsAdministrador() || EsAdminOGerencia();
          var areasPermitidas = ObtenerAreasUsuarioAgenda(usuarioActualId, esAdmin);
 
+         // Sin calendario asignado no se muestra nada (ni siquiera para un área "por defecto").
+         if (areasPermitidas.Count == 0)
+         {
+            return Json(eventos);
+         }
+
          int idAreaFinal;
          if (esAdmin)
          {
             idAreaFinal = (areaId.HasValue && areaId.Value > 0)
                ? areaId.Value
-               : (areasPermitidas.Count > 0 ? areasPermitidas[0].AreaId : 1);
+               : areasPermitidas[0].AreaId;
          }
          else
          {
-            if (areasPermitidas.Count == 0)
-            {
-               return Json(eventos);
-            }
             idAreaFinal = (areaId.HasValue && areaId.Value > 0 && areasPermitidas.Any(a => a.AreaId == areaId.Value))
                ? areaId.Value
                : areasPermitidas[0].AreaId;
@@ -2791,15 +2760,18 @@ namespace ESD.ERP.Web.Controllers
             {
                try { permitido = (bool)rolObj[key]; } catch { }
             }
-            else if (key == "bowie-ai")
-            {
-               // De momento, Bowie solo está habilitado por defecto para administradores
-               permitido = esAdminRol;
-            }
 
             if (key == "agenda-calendario" && !tienePermisoCalendario)
             {
                permitido = false;
+            }
+            else if (key == "bowie-ai")
+            {
+               // BOWIE es de uso exclusivo para usuarios con rol Administrador (S0001, S0002, 00020)
+               bool esRolAdminEstricto = rolNorm == RolConstante.SYS_ADMIN
+                                      || rolNorm == RolConstante.LOCAL_ADMIN
+                                      || rolNorm == RolConstante.TI;
+               permitido = esAdmin && esRolAdminEstricto && permitido;
             }
 
             result[key] = permitido;
@@ -2836,6 +2808,20 @@ namespace ESD.ERP.Web.Controllers
             }
 
             rolCodigo = rolCodigo.Trim();
+            string rolNormGuardar = rolCodigo.ToUpperInvariant();
+            bool esRolAdminGuardar = rolNormGuardar == RolConstante.SYS_ADMIN
+                                  || rolNormGuardar == RolConstante.LOCAL_ADMIN
+                                  || rolNormGuardar == RolConstante.TI;
+            if (!esRolAdminGuardar)
+            {
+               try
+               {
+                  var cfgObj = Newtonsoft.Json.Linq.JObject.Parse(configJson);
+                  cfgObj["bowie-ai"] = false;
+                  configJson = cfgObj.ToString(Formatting.None);
+               }
+               catch { }
+            }
 
             using (var conn = new SqlConnection(GetDbConnectionString()))
             {

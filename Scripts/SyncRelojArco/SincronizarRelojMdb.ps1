@@ -130,9 +130,31 @@ ORDER BY CASE WHEN es_central = 'S' THEN 0 ELSE 1 END, reloj_id ASC
    Write-Log "INFO" "Rango de consulta: $($fechaDesde.ToString('dd/MM/yyyy')) al $($fechaHasta.ToString('dd/MM/yyyy'))"
 
    # 5. Leer CHECKINOUT + USERINFO + Machines desde la copia temporal MDB
-   $mdbCs = "Driver={Microsoft Access Driver (*.mdb, *.accdb)};Dbq=$tempMdb;ReadOnly=1;"
-   $mdbConn = New-Object System.Data.Odbc.OdbcConnection($mdbCs)
-   $mdbConn.Open()
+   #    Se prueban varios proveedores de Access de 32 bits (el primero que abra se usa)
+   $intentosMdb = @(
+      @{ Tipo = 'Odbc';  Cs = "Driver={Microsoft Access Driver (*.mdb, *.accdb)};Dbq=$tempMdb;ReadOnly=1;" },
+      @{ Tipo = 'OleDb'; Cs = "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=$tempMdb;Mode=Read;" },
+      @{ Tipo = 'Odbc';  Cs = "Driver={Microsoft Access Driver (*.mdb)};Dbq=$tempMdb;ReadOnly=1;" },
+      @{ Tipo = 'OleDb'; Cs = "Provider=Microsoft.ACE.OLEDB.16.0;Data Source=$tempMdb;Mode=Read;" },
+      @{ Tipo = 'OleDb'; Cs = "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=$tempMdb;Mode=Read;" }
+   )
+   $fallosMdb = New-Object System.Collections.Generic.List[string]
+   foreach ($it in $intentosMdb) {
+      $desc = ($it.Cs -replace '(Dbq|Data Source)=[^;]*;', '')
+      try {
+         if ($it.Tipo -eq 'OleDb') { $c = New-Object System.Data.OleDb.OleDbConnection($it.Cs) }
+         else { $c = New-Object System.Data.Odbc.OdbcConnection($it.Cs) }
+         $c.Open()
+         $mdbConn = $c
+         Write-Log "INFO" "MDB abierto con proveedor: $($it.Tipo) [$desc]"
+         break
+      } catch {
+         $fallosMdb.Add("$($it.Tipo) [$desc]: $($_.Exception.Message)")
+      }
+   }
+   if ($null -eq $mdbConn) {
+      throw ('No hay un driver de Access de 32 bits disponible en el servidor. Instale "Microsoft Access Database Engine 2016 Redistributable" (AccessDatabaseEngine.exe, version x86 / 32 bits). Intentos: ' + ($fallosMdb -join ' | '))
+   }
 
    $machinesMap = @{}
    try {

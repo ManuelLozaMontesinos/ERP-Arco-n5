@@ -17,7 +17,7 @@ namespace ESD.ERP.Web.Services
 {
    public interface INotifyService
    {
-      void SendNotification(NotificacionPushDTO notificacionPushDTO);
+      void SendNotification(NotificacionPushDTO notificacionPushDTO, bool mostrarAviso = true);
       Task SendCalendarReminderAsync(int usuarioId, string tituloEvento, DateTime fechaInicio, string areaNombre = null, int? eventoId = null, int? areaId = null);
       Task SendCalendarReminderToUsersAsync(IEnumerable<int> usuarioIds, string tituloEvento, DateTime fechaInicio, string areaNombre = null, int? eventoId = null, int? areaId = null);
    }
@@ -41,34 +41,34 @@ namespace ESD.ERP.Web.Services
          this.configuration = configuration;
       }
 
-      public void SendNotification(NotificacionPushDTO notificacionPushDTO)
+      // mostrarAviso = false: solo actualiza la campana (sin aviso emergente ni sonido), p.ej. cobranzas.
+      public void SendNotification(NotificacionPushDTO notificacionPushDTO, bool mostrarAviso = true)
       {
-         notificacionPushProxy.Insert(notificacionPushDTO);
+         if (notificacionPushDTO == null || notificacionPushDTO.UsuarioId <= 0) return;
 
-         List<NotificacionPushDTO> notificacionPushDTOList = notificacionPushProxy.Search(new NotificacionPushDTO()
+         try
          {
-            OrderBy = "fecha_reg desc",
-            Fecha = DateTime.Today,
-            UsuarioId = notificacionPushDTO.UsuarioId
-         });
-
-         object data = new
+            notificacionPushProxy.Insert(notificacionPushDTO);
+         }
+         catch (Exception ex)
          {
-            Total = notificacionPushDTOList.Count,
-            List = from f in notificacionPushDTOList.AsEnumerable()
-                   select new
-                   {
-                      f.NotificacionPushId,
-                      f.Titulo,
-                      f.Descripcion,
-                      Fecha = string.Format(StringFormatConstant.DATE_TIME, f.FechaRegistro)
-                   }
-         };
+            logger.LogError(ex, "No se pudo registrar la notificación push para el usuario {UserId}.", notificacionPushDTO.UsuarioId);
+            return;
+         }
 
-         JsonSerializerOptions options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
-         hubContext.Clients.User(notificacionPushDTO.UsuarioId.ToString()).SendAsync("refreshNotifications", notificacionPushDTO.UsuarioId,
-            JsonSerializer.Serialize(data, options));
+         try
+         {
+            string uid = notificacionPushDTO.UsuarioId.ToString();
+            if (mostrarAviso)
+            {
+               hubContext.Clients.User(uid).SendAsync("notificationAlert", notificacionPushDTO.Titulo, notificacionPushDTO.Descripcion);
+            }
+            hubContext.Clients.User(uid).SendAsync("refreshNotificationList");
+         }
+         catch (Exception ex)
+         {
+            logger.LogError(ex, "La notificación se guardó, pero no se pudo avisar en tiempo real al usuario {UserId}.", notificacionPushDTO.UsuarioId);
+         }
       }
 
       public async Task SendCalendarReminderAsync(int usuarioId, string tituloEvento, DateTime fechaInicio, string areaNombre = null, int? eventoId = null, int? areaId = null)

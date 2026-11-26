@@ -313,6 +313,7 @@
    <script src="~/plugins/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
     <script src="~/plugins/fullcalendar/index.global.min.js" asp-append-version="true"></script>
     <script src="~/plugins/fullcalendar/es.global.min.js" asp-append-version="true"></script>
+   <script>window.appPathBase = '@Url.Content("~/")';</script>
    <script src="~/js/app.main.js" asp-append-version="true"></script>
    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>
    <script src="~/js/app.signalr.js" asp-append-version="true"></script>
@@ -770,7 +771,7 @@
       </div>
    </div>
 
-   <!-- ArcoCopilot: Asistente IA Integrado (Fase de Pruebas: Exclusivo Administradores / Gestionado desde Dashboard) -->
+   <!-- ArcoCopilot (BOWIE): Asistente IA Integrado (Uso exclusivo para roles de Administrador) -->
    @if (puedeUsarBowie)
    {
       <partial name="_ArcoCopilotWidget" />

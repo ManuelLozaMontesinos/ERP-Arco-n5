@@ -85,7 +85,9 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
 
             model.MovimientoAlmacenDTO.PeriodoEmpresaSedeId = ObtenerPeriodoEmpresaSedeId(model.ViewModelState.CID);
 
-            model.MovimientoAlmacenDTO.AlmacenId = 4;
+            // Solo movimientos del almacén de Marketing (interno) de la sede activa.
+            AlmacenDTO almacenMarketing = obtenerAlmacenesMarketing(ObtenerPeriodoEmpresaSedeDTO(model.ViewModelState.CID)).FirstOrDefault();
+            model.MovimientoAlmacenDTO.AlmacenId = almacenMarketing != null ? almacenMarketing.Id : -1;
 
             string transaccionAlmacenRestringida = string.Concat(TransaccionAlmacenConstante.SALIDA_POR_VENTAS, SeparadorConstante.COMA,
                TransaccionAlmacenConstante.DEVOLUCION_DE_VENTA, TransaccionAlmacenConstante.RECLASIFICACION_DE_ITEMS_INGRESO,
@@ -266,15 +268,26 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
         {
             PeriodoEmpresaSedeDTO periodoEmpresaSedeDTO = ObtenerPeriodoEmpresaSedeDTO(model.ViewModelState.CID);
 
+            List<AlmacenDTO> almacenDTOList = obtenerAlmacenesMarketing(periodoEmpresaSedeDTO);
+            model.AlmacenList = WebHelper.ToSelectListItem(almacenDTOList, x => x.Id.ToString(), x => x.Nombre,
+               SelectListFirstOptionType.Select);
+        }
+        // Almacenes de Marketing de la sede activa: internos (es_venta='I'), activos y de Marketing (excluye EPP).
+        private List<AlmacenDTO> obtenerAlmacenesMarketing(PeriodoEmpresaSedeDTO periodoEmpresaSedeDTO)
+        {
             List<AlmacenDTO> almacenDTOList = almacenProxy.Search(new AlmacenDTO()
             {
                 EmpresaSedeDTO = new EmpresaSedeDTO() { EmpresaId = periodoEmpresaSedeDTO.EmpresaSedeDTO.EmpresaId },
                 EmpresaSedeId = periodoEmpresaSedeDTO.EmpresaSedeId,
-                Nombre = "ALMACEN MARKETING LIMA",
+                EsVenta = AlmacenEsVentaConstante.INTERNO,
                 Estado = EstadoConstante.ACTIVO
-            });
-            model.AlmacenList = WebHelper.ToSelectListItem(almacenDTOList, x => x.Id.ToString(), x => x.Nombre,
-               SelectListFirstOptionType.Select);
+            }) ?? new List<AlmacenDTO>();
+
+            return almacenDTOList
+                .Where(x => (x.Nombre ?? string.Empty).ToUpper().Contains("MARKET")
+                    || (x.Abreviatura ?? string.Empty).ToUpper().StartsWith("MK"))
+                .OrderBy(x => x.Id)
+                .ToList();
         }
         private void cargarListaTransaccionAlmacen(MerchandisingViewModel model)
         {
@@ -688,13 +701,7 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
             {
                 PeriodoEmpresaSedeDTO periodoEmpresaSedeDTO = ObtenerPeriodoEmpresaSedeDTO();
 
-                List<AlmacenDTO> almacenDTOList = almacenProxy.Search(new AlmacenDTO()
-                {
-                    EmpresaSedeDTO = new EmpresaSedeDTO() { EmpresaId = periodoEmpresaSedeDTO.EmpresaSedeDTO.EmpresaId },
-                    EmpresaSedeId = periodoEmpresaSedeDTO.EmpresaSedeId,
-                    Nombre = "ALMACEN MARKETING LIMA",
-                    Estado = EstadoConstante.ACTIVO
-                });
+                List<AlmacenDTO> almacenDTOList = obtenerAlmacenesMarketing(periodoEmpresaSedeDTO);
                 model.AlmacenList = WebHelper.ToSelectListItem(almacenDTOList, x => x.Id.ToString(), x => x.Nombre,
                    SelectListFirstOptionType.Select);
 

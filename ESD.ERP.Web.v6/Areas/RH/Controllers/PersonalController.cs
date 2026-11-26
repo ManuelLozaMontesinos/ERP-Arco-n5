@@ -173,20 +173,29 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          return PartialView(personalViewModel);
       }
       [HttpPost("ListarBandeja")]
-      public ActionResult ListarBandeja(string jsonModel)
+      public ActionResult ListarBandeja(string jsonModel, string filtroCese = "")
       {
 
          Logger.InfoStart();
 
          PersonalViewModel model = JsonSerializer.Deserialize<PersonalViewModel>(jsonModel);
 
-         model.PersonalDTO.PageSize = ObtenerMaximoRegistrosBusqueda();
+         // Filtro de cese: "SI" = cesados (tienen Fecha Cese), "NO" = no cesados, vacío = todos.
+         // Con filtro se pide sin tope (0) y se recorta después, para no perder filas pasado el máximo.
+         bool filtrarCese = filtroCese == "SI" || filtroCese == "NO";
+         model.PersonalDTO.PageSize = filtrarCese ? 0 : ObtenerMaximoRegistrosBusqueda();
          model.PersonalDTO.OrderBy = "p.personal DESC";
          //model.PersonalDTO.PersonalDependienteId = ObtenerPeriodoEmpresaSedeDTO(model.ViewModelState.CID);
 
          try
          {
             List<PersonalDTO> personalDTOList = personalProxy.Search(model.PersonalDTO);
+            if (filtrarCese)
+               personalDTOList = personalDTOList
+                  .Where(x => (x.FechaCese != null) == (filtroCese == "SI"))
+                  .Take(ObtenerMaximoRegistrosBusqueda())
+                  .ToList();
+            var sedes = SedeLaboralHelper.ObtenerPorPersonal(DatabaseConnectionHelper.GetConnectionString());
 
             int index = 1;
             var jsonData = new
@@ -206,6 +215,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                             f.ProveedorId,
                             f.ProveedorDTO.NumeroDocumentoIdentidad,
                             f.ProveedorDTO.RazonSocial,
+                            Sede = sedes.TryGetValue(f.PersonalId, out var sede) ? sede.Nombre : string.Empty,
                             f.ProveedorDTO.Direccion,
                             FechaIngreso = f.FechaIngreso.ToShortDateString(),
                             FechaAlta = f.FechaAlta == null ? string.Empty : f.FechaAlta.Value.ToShortDateString(),
@@ -440,6 +450,12 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          WebHelper.SelectedListItemSetValue(model.BancoList, personalDTO.BancoId);
          WebHelper.SelectedListItemSetValue(model.BancoCTSList, personalDTO.BancoCTSId);
          WebHelper.SelectedListItemSetValue(model.CentroCostoList, personalDTO.CentroCostoId);
+
+         string connSede = DatabaseConnectionHelper.GetConnectionString();
+         model.SedeLaboralId = personalDTO.Id > 0
+            ? SedeLaboralHelper.ObtenerSedeId(connSede, personalDTO.Id)
+            : SedeLaboralHelper.SinAsignar;
+         model.SedeLaboralList = SedeLaboralHelper.ListarOpciones(connSede, model.SedeLaboralId.Value);
          WebHelper.SelectedListItemSetValue(model.ConvenioDobleTributacionList, personalDTO.ConvenioDobleTributacionId);
 
          cargarParametrosConfiguracion(model);
@@ -866,6 +882,10 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                   messageResourceKey = "RH_personal_actualizado";
                   break;
             }
+
+            // La sede se graba aparte (no pasa por la WebApi). null = la pantalla no la envió.
+            if (model.SedeLaboralId.HasValue && newId > 0)
+               SedeLaboralHelper.Guardar(DatabaseConnectionHelper.GetConnectionString(), newId, model.SedeLaboralId.Value, ObtenerUsuarioId());
 
             personalDTO = personalProxy.GetById(new PersonalDTO() { PersonalId = newId });
 

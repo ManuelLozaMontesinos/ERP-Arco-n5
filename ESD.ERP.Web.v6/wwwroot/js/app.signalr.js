@@ -142,14 +142,15 @@ $(function () {
 // ========================================================
 // CARGA Y GESTIÓN DE NOTIFICACIONES
 // ========================================================
-function listarNotificaciones() {
+// silencioso = true: actualiza contador y lista sin sonido ni animación (p.ej. cobranzas).
+function listarNotificaciones(silencioso) {
    $(this).getAction({
       urlAction: getBaseUrl() + '/ListarNotificaciones',
       showLoading: false,
       hideLoading: false,
       onSuccess: function (response) {
          if (response.success) {
-            buildNotificationDropdown(response.data);
+            buildNotificationDropdown(response.data, silencioso === true);
          } else {
             msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
          }
@@ -157,7 +158,7 @@ function listarNotificaciones() {
    });
 }
 
-function buildNotificationDropdown(data) {
+function buildNotificationDropdown(data, silencioso) {
    var dropdown = $('#app-notification-dropdown');
    var notifications = data && Array.isArray(data.list) ? data.list : [];
    var total = data && Number(data.total) ? Number(data.total) : notifications.length;
@@ -189,7 +190,7 @@ function buildNotificationDropdown(data) {
 
    if (!_hasInitialLoaded) {
       _hasInitialLoaded = true;
-   } else if (hayNuevas) {
+   } else if (hayNuevas && !silencioso) {
       reproducirCampanitaNotificacion();
       animarCampanitaNavbar();
    }
@@ -406,7 +407,7 @@ $(document)
 // CONEXIÓN SIGNALR CON REINTENTO AUTOMÁTICO
 // ========================================================
 var connection = new signalR.HubConnectionBuilder()
-   .withUrl((window.location.origin || getBaseUrl()) + "/NotifyHub")
+   .withUrl(getBaseUrl() + "/NotifyHub")
    .withAutomaticReconnect()
    .build();
 
@@ -415,7 +416,7 @@ connection.on("refreshNotifications", function (userId, data) {
 });
 
 connection.on("refreshNotificationList", function () {
-   listarNotificaciones();
+   listarNotificaciones(true);
 });
 
 connection.on("calendarReminder", function (customMsg) {
@@ -423,7 +424,15 @@ connection.on("calendarReminder", function (customMsg) {
    msgAlert(msgAlertTypeConstant.INFORMATION, msg);
    reproducirCampanitaNotificacion();
    animarCampanitaNavbar();
-   listarNotificaciones();
+   listarNotificaciones(true);
+});
+
+connection.on("notificationAlert", function (titulo, descripcion) {
+   var msg = titulo ? (descripcion ? titulo + ': ' + descripcion : titulo) : 'Tienes una nueva notificación. Revisa la campana.';
+   msgAlert(msgAlertTypeConstant.INFORMATION, msg);
+   reproducirCampanitaNotificacion();
+   animarCampanitaNavbar();
+   listarNotificaciones(true);
 });
 
 connection.onreconnected(function () {
@@ -434,5 +443,6 @@ connection.start().then(function () {
    console.log("Hub Connected!");
    listarNotificaciones();
 }).catch(function (err) {
-   return console.error(err.toString());
+   console.error(err.toString());
+   listarNotificaciones();
 });

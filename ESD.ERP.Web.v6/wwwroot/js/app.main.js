@@ -1,12 +1,8 @@
 function getBaseUrl() {
-   if (window.location && window.location.origin) {
-      return window.location.origin;
-   }
-   var url = window.location.href;
-   var lastIndex = url.lastIndexOf("/");
-   var result = url.substring(0, lastIndex);
-
-   return result;
+   var loc = window.location;
+   var origin = (loc && loc.origin) ? loc.origin : (loc.protocol + '//' + loc.host);
+   var pathBase = (typeof window.appPathBase === 'string') ? window.appPathBase : '';
+   return origin + pathBase.replace(/\/+$/, '');
 };
 
 $.isNullOrEmpty = function (s) {

@@ -51,7 +51,10 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
          ConsultaLlegadaViewModel model = JsonSerializer.Deserialize<ConsultaLlegadaViewModel>(jsonModel);
 
          model.OrdenCompraEntregaDTO.PageSize = ObtenerMaximoRegistrosBusqueda();
-         model.OrdenCompraEntregaDTO.OrderBy = "oce.fecha asc,prv.razon_social";
+         // El SP aplica TOP(N): con esta expresión se queda con las N llegadas más cercanas a hoy
+         // (antes "oce.fecha asc" se quedaba con las más antiguas). @orderBy es VARCHAR(100): mantenerla corta.
+         // El orden final de presentación lo da OrdenarPorProximidad.
+         model.OrdenCompraEntregaDTO.OrderBy = "ABS(DATEDIFF(d,GETDATE(),oce.fecha)),prv.razon_social,p.producto";
 
          model.OrdenCompraEntregaDTO.OrdenCompraProductoDTO.OrdenCompraDTO.PeriodoEmpresaSedeDTO = ObtenerPeriodoEmpresaSedeDTO(model.ViewModelState.CID);
          model.OrdenCompraEntregaDTO.OrdenCompraProductoDTO.OrdenCompraDTO.EstadoAprobacionDTO = new EstadoAprobacionDTO() { Codigo = EstadoAprobacionConstante.APROBADO };
@@ -62,7 +65,7 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
 
          try
          {
-            List<OrdenCompraEntregaDTO> ordenCompraEntregaDTOList = ordenCompraEntregaProxy.Search(model.OrdenCompraEntregaDTO);
+            List<OrdenCompraEntregaDTO> ordenCompraEntregaDTOList = OrdenarPorProximidad(ordenCompraEntregaProxy.Search(model.OrdenCompraEntregaDTO));
 
             int index = 1;
             var jsonData = new
@@ -97,6 +100,22 @@ namespace ESD.ERP.Web.Areas.IV.Controllers
             throw;
          }
       }
-      
+
+      /// <summary>
+      /// Orden inicial de la bandeja: 1) Fecha, de la más próxima a hoy a la más lejana
+      /// (primero hoy y las próximas llegadas en orden ascendente; luego las ya vencidas, de la más reciente a la más antigua),
+      /// 2) Proveedor, 3) Código de producto. El usuario puede reordenar después desde la cabecera de la grilla.
+      /// </summary>
+      private static List<OrdenCompraEntregaDTO> OrdenarPorProximidad(List<OrdenCompraEntregaDTO> lista)
+      {
+         DateTime hoy = DateTime.Today;
+
+         return (lista ?? new List<OrdenCompraEntregaDTO>())
+            .OrderBy(x => x.Fecha.HasValue ? (x.Fecha.Value.Date >= hoy ? 0 : 1) : 2)
+            .ThenBy(x => x.Fecha.HasValue ? Math.Abs((x.Fecha.Value.Date - hoy).Days) : int.MaxValue)
+            .ThenBy(x => x.OrdenCompraProductoDTO?.OrdenCompraDTO?.ProveedorDTO?.RazonSocial ?? string.Empty, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.OrdenCompraProductoDTO?.ProductoDTO?.Codigo ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+      }
    }
 }

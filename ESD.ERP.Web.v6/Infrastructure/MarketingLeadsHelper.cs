@@ -271,10 +271,10 @@ namespace ESD.ERP.Web.Infrastructure
                 cmdM.CommandText = @"
                     SELECT 
                         COUNT(*) AS TotalLeads,
-                        SUM(CASE WHEN estado_lead = 'NUEVO' THEN 1 ELSE 0 END) AS TotalNuevos,
-                        SUM(CASE WHEN estado_lead = 'CALIFICADO' THEN 1 ELSE 0 END) AS TotalCalificados,
-                        SUM(CASE WHEN estado_lead = 'COTIZANDO' THEN 1 ELSE 0 END) AS TotalCotizando,
-                        SUM(CASE WHEN estado_lead = 'CONVERTIDO_CLIENTE' THEN 1 ELSE 0 END) AS TotalConvertidos,
+                        ISNULL(SUM(CASE WHEN estado_lead = 'NUEVO' THEN 1 ELSE 0 END), 0) AS TotalNuevos,
+                        ISNULL(SUM(CASE WHEN estado_lead = 'CALIFICADO' THEN 1 ELSE 0 END), 0) AS TotalCalificados,
+                        ISNULL(SUM(CASE WHEN estado_lead = 'COTIZANDO' THEN 1 ELSE 0 END), 0) AS TotalCotizando,
+                        ISNULL(SUM(CASE WHEN estado_lead = 'CONVERTIDO_CLIENTE' THEN 1 ELSE 0 END), 0) AS TotalConvertidos,
                         ISNULL(SUM(total_facturado), 0) AS MontoTotalFacturado
                     FROM dbo.mk_lead
                     WHERE estado = 'A'";
@@ -601,10 +601,10 @@ namespace ESD.ERP.Web.Infrastructure
                 cmdM.CommandText = @"
                     SELECT 
                         COUNT(*) AS TotalAgendadas,
-                        SUM(CASE WHEN estado_operativo = 'REALIZADA' THEN 1 ELSE 0 END) AS TotalRealizadas,
-                        SUM(CASE WHEN estado_comercial IN ('COTIZACION_ENVIADA', 'GANADA_FACTURADA') THEN 1 ELSE 0 END) AS TotalCotizadas,
-                        SUM(CASE WHEN estado_comercial = 'GANADA_FACTURADA' THEN 1 ELSE 0 END) AS TotalGanadasFacturadas,
-                        SUM(CASE WHEN estado_comercial = 'PERDIDA' THEN 1 ELSE 0 END) AS TotalPerdidas,
+                        ISNULL(SUM(CASE WHEN estado_operativo = 'REALIZADA' THEN 1 ELSE 0 END), 0) AS TotalRealizadas,
+                        ISNULL(SUM(CASE WHEN estado_comercial IN ('COTIZACION_ENVIADA', 'GANADA_FACTURADA') THEN 1 ELSE 0 END), 0) AS TotalCotizadas,
+                        ISNULL(SUM(CASE WHEN estado_comercial = 'GANADA_FACTURADA' THEN 1 ELSE 0 END), 0) AS TotalGanadasFacturadas,
+                        ISNULL(SUM(CASE WHEN estado_comercial = 'PERDIDA' THEN 1 ELSE 0 END), 0) AS TotalPerdidas,
                         ISNULL(SUM(monto_facturado), 0) AS MontoTotalFacturado
                     FROM dbo.mk_visita_guiada
                     WHERE estado = 'A'";

@@ -50,6 +50,8 @@ namespace ESD.ERP.Web.Areas.RH.Models
       public List<SelectListItem> BancoList { get; set; }
       public List<SelectListItem> BancoCTSList { get; set; }
       public List<SelectListItem> CentroCostoList { get; set; }
+      public List<SelectListItem> SedeLaboralList { get; set; }
+      public int? SedeLaboralId { get; set; }
       public List<SelectListItem> ConvenioDobleTributacionList { get; set; }
       public List<SelectListItem> VinculoFamiliarList { get; set; }
       public List<SelectListItem> TipoDocumentoVinculoFamiliarList { get; set; }

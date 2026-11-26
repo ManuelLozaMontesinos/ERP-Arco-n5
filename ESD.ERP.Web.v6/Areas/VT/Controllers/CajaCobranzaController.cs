@@ -358,6 +358,10 @@ namespace ESD.ERP.Web.Areas.VT.Controllers
 
                 ComprobanteDTO comprobanteDTO = comprobanteProxy.GetById(model.ComprobanteDTO);
 
+                // Solo se anula el día de emisión (misma regla que la bandeja de comprobantes).
+                if (comprobanteDTO.Fecha.Date != DateTime.Today)
+                    throw new Exception($"No se puede anular el comprobante {comprobanteDTO.SerieNumero}: solo se anula el mismo día de su emisión ({comprobanteDTO.Fecha:dd/MM/yyyy}).");
+
                 EstadoComprobanteDTO estadoComprobanteDTO = estadoComprobanteProxy.ObtenerPorCodigo(new EstadoComprobanteDTO()
                 {
                     Codigo = EstadoComprobanteConstante.ANULADO
@@ -434,7 +438,7 @@ namespace ESD.ERP.Web.Areas.VT.Controllers
                     Titulo = SR.GetString("VT_comprobante_cobranza_notificacion_titulo"),
                     Descripcion = SR.GetString("VT_comprobante_cobranza_notificacion_descripcion", comprobanteDTO.SerieNumero,
                       comprobanteDTO.ProveedorDTO.RazonSocial)
-                });
+                }, mostrarAviso: false);
 
                 resultResponse.Message = SR.GetString("VT_comprobante_emitido", comprobanteDTO.SerieNumero);
             }
@@ -704,7 +708,7 @@ namespace ESD.ERP.Web.Areas.VT.Controllers
                     Titulo = SR.GetString("VT_anticipo_cobranza_notificacion_titulo"),
                     Descripcion = SR.GetString("VT_anticipo_cobranza_notificacion_descripcion", anticipoClienteDTO.NumeroOperacion,
                       anticipoClienteDTO.ProveedorDTO.RazonSocial)
-                });
+                }, mostrarAviso: false);
 
                 resultResponse.Message = SR.GetString("VT_anticipo_emitido", anticipoClienteDTO.NumeroOperacion);
             }

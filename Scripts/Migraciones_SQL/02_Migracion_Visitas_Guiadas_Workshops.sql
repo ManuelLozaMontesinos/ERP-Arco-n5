@@ -1,4 +1,4 @@
--- =============================================================================
+﻿-- =============================================================================
 -- SCRIPT 02: MIGRACIÓN DE VISITAS GUIADAS Y TALLERES (MOODBOARD / WORKSHOPS)
 -- Sistema: ERP-ARCO (SIGANET 6) - BD: esderp_v6
 -- Generado: 19/11/2026 17:30:46
@@ -7,6 +7,7 @@
 -- USE esderp_v6; -- Seleccionar base de datos de destino antes de ejecutar
 GO
 SET NOCOUNT ON;
+SET DATEFORMAT ymd;  -- Pase 25-11-2026: el login de producción está en español (dmy); sin esto falla con Msg 242
 
 PRINT '>>> INICIANDO MIGRACIÓN DE VISITAS GUIADAS Y TALLERES WORKSHOPS...';
 

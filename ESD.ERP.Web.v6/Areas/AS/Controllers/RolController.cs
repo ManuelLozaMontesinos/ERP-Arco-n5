@@ -342,7 +342,7 @@ namespace ESD.ERP.Web.Areas.AS.Controllers
 
          try
          {
-            List<RolMenuDTO> rolMenuDTOList = rolMenuProxy.ListarPorRolId(new RolMenuDTO() { RolId = model .RolUsuarioDTO.RolId});
+            List<RolMenuDTO> rolMenuDTOList = ordenarComoArbol(rolMenuProxy.ListarPorRolId(new RolMenuDTO() { RolId = model .RolUsuarioDTO.RolId}));
 
             var jsonData = new
             {
@@ -382,6 +382,36 @@ namespace ESD.ERP.Web.Areas.AS.Controllers
             return 1;
          else
             return 1 + getLevel(list, rolMenuDTO.MenuDTO.MenuPadreId);
+      }
+
+      // El treeGrid (adjacency) pinta las filas en el orden en que llegan. El SP las devuelve por menu_id,
+      // asi que un menu creado despues (ej. Marketing 195-206) salia al final, lejos de su padre.
+      // Se ordena en preorden (padre y luego sus hijos), con el mismo criterio del menu lateral: Orden y MenuId.
+      private List<RolMenuDTO> ordenarComoArbol(List<RolMenuDTO> list)
+      {
+         HashSet<int> ids = new HashSet<int>(list.Select(x => x.MenuId));
+         ILookup<int, RolMenuDTO> hijosPorPadre = list
+            .Where(x => x.MenuDTO.MenuPadreId.HasValue && ids.Contains(x.MenuDTO.MenuPadreId.Value))
+            .ToLookup(x => x.MenuDTO.MenuPadreId.Value);
+
+         List<RolMenuDTO> result = new List<RolMenuDTO>(list.Count);
+         HashSet<int> agregados = new HashSet<int>();
+
+         void agregar(IEnumerable<RolMenuDTO> nodos)
+         {
+            foreach (RolMenuDTO nodo in nodos.OrderBy(x => x.MenuDTO.Orden).ThenBy(x => x.MenuId))
+            {
+               if (!agregados.Add(nodo.MenuId))
+                  continue;
+               result.Add(nodo);
+               agregar(hijosPorPadre[nodo.MenuId]);
+            }
+         }
+
+         agregar(list.Where(x => x.MenuDTO.MenuPadreId == null));
+         // Lo que no cuelga de una raiz (padre ausente o ciclo) se deja al final, como antes.
+         result.AddRange(list.Where(x => !agregados.Contains(x.MenuId)));
+         return result;
       }
       [Route("ListPopup")]
       public IActionResult ListPopup()

@@ -175,6 +175,13 @@ tr.jqgrid-deletedrow td,
 .sidebar-mini .nav-sidebar, .sidebar-mini .nav-sidebar .nav-link, .sidebar-mini .nav-sidebar > .nav-header {
    white-space: normal;
 }
+/* Barra lateral colapsada: AdminLTE quita la sangría de los submenús (.nav-treeview { padding: 0 })
+   y no la devuelve al expandirla al pasar el mouse. Se restaura la misma sangría por nivel que en la
+   barra normal (nav-child-indent = 1rem por nivel) mientras está expandida por hover o con foco. */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(.sidebar-no-expand):hover .nav-sidebar.nav-child-indent .nav-treeview,
+.sidebar-mini.sidebar-collapse .main-sidebar.sidebar-focused .nav-sidebar.nav-child-indent .nav-treeview {
+   padding-left: 1rem;
+}
 /* ARCO Brand Logo Styles */
 .brand-link-arco {
    display: flex !important;

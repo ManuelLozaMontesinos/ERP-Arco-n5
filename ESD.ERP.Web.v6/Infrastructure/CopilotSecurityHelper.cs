@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Security.Claims;
+using ESD.ERP.Common;
 using Microsoft.AspNetCore.Http;
 
 namespace ESD.ERP.Web.Infrastructure
@@ -14,8 +15,7 @@ namespace ESD.ERP.Web.Infrastructure
 
         /// <summary>
         /// Valida si el usuario actual tiene autorización para ver y utilizar a BOWIE (Asistente IA).
-        /// De momento, está restringido exclusivamente a usuarios con roles administradores (S0001, S0002, 00020, ADMIN),
-        /// o aquellos a los que se les haya habilitado explícitamente desde la gestión del Dashboard por Rol.
+        /// Acceso exclusivo para usuarios activos con rol de Administrador activo (S0001, S0002 o 00020).
         /// </summary>
         public static bool UsuarioTieneAccesoBowie(int usuarioId, HttpContext context = null)
         {
@@ -37,7 +37,7 @@ namespace ESD.ERP.Web.Infrastructure
                 return false;
             }
 
-            string cacheKey = usuarioId > 0 ? usuarioId.ToString() : logon.ToLowerInvariant();
+            string cacheKey = usuarioId > 0 ? $"uid:{usuarioId}" : $"logon:{logon.ToLowerInvariant()}";
 
             // 1. Revisar cache en memoria (1 minuto de TTL para alto rendimiento)
             if (_cacheAcceso.TryGetValue(cacheKey, out var cached) && cached.Expiracion > DateTime.UtcNow)
@@ -52,17 +52,18 @@ namespace ESD.ERP.Web.Infrastructure
                 {
                     conn.Open();
 
-                    // Obtener roles asignados al usuario cruzando usuario -> rol_usuario -> rol
-                    // NOTA: dbo.rol_usuario contiene solo (rol_usuario_id, usuario_id, rol_id). El estado está en dbo.rol
+                    // Obtener roles activos asignados al usuario activo cruzando usuario -> rol_usuario -> rol
+                    // NOTA: dbo.rol_usuario contiene solo (rol_usuario_id, usuario_id, rol_id). El estado está en dbo.usuario y dbo.rol
                     var roles = new List<string>();
                     using (var cmd = conn.CreateCommand())
                     {
                         cmd.CommandText = @"
-                            SELECT r.rol 
+                            SELECT r.rol
                             FROM dbo.usuario u
                             INNER JOIN dbo.rol_usuario ru ON ru.usuario_id = u.usuario_id
                             INNER JOIN dbo.rol r ON r.rol_id = ru.rol_id
-                            WHERE (u.usuario_id = @uid OR (@logon <> '' AND u.usuario_logon = @logon))
+                            WHERE ((@uid > 0 AND u.usuario_id = @uid) OR (@uid <= 0 AND @logon <> '' AND u.usuario_logon = @logon))
+                              AND (u.estado IS NULL OR u.estado = 'A')
                               AND (r.estado IS NULL OR r.estado = 'A')";
                         cmd.Parameters.AddWithValue("@uid", usuarioId);
                         cmd.Parameters.AddWithValue("@logon", logon ?? string.Empty);
@@ -77,44 +78,17 @@ namespace ESD.ERP.Web.Infrastructure
                         }
                     }
 
-                    // Regla: Roles de administradores (S0001, S0002, 00020, ADMIN, SYSADMIN, GERENCIA)
-                    bool esAdmin = roles.Any(r =>
-                        r.Equals("S0001", StringComparison.OrdinalIgnoreCase) ||
-                        r.Equals("S0002", StringComparison.OrdinalIgnoreCase) ||
-                        r.Equals("00020", StringComparison.OrdinalIgnoreCase) ||
-                        r.IndexOf("ADMIN", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        r.IndexOf("GERENC", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        r.IndexOf("SISTEM", StringComparison.OrdinalIgnoreCase) >= 0);
-
-                    // Si el logon es de administradores conocidos del sistema, garantizar acceso
-                    if (!esAdmin && !string.IsNullOrEmpty(logon))
-                    {
-                        if (logon.Equals("ploaiza", StringComparison.OrdinalIgnoreCase) ||
-                            logon.Equals("admin", StringComparison.OrdinalIgnoreCase) ||
-                            logon.Equals("sysadmin", StringComparison.OrdinalIgnoreCase))
-                        {
-                            esAdmin = true;
-                        }
-                    }
-
-                    // Bowie queda restringido de forma exclusiva para administradores del sistema
-                    tieneAcceso = esAdmin;
+                    // Regla estricta: solo roles oficiales de Administrador (SYS_ADMIN=S0001, LOCAL_ADMIN=S0002, TI=00020)
+                    tieneAcceso = roles.Any(r =>
+                        r.Equals(RolConstante.SYS_ADMIN, StringComparison.OrdinalIgnoreCase) ||
+                        r.Equals(RolConstante.LOCAL_ADMIN, StringComparison.OrdinalIgnoreCase) ||
+                        r.Equals(RolConstante.TI, StringComparison.OrdinalIgnoreCase));
                 }
             }
             catch
             {
-                // Fallback de contingencia: si el logon es administrador principal, permitir acceso aun si la BD tiene problemas
-                if (!string.IsNullOrEmpty(logon) &&
-                    (logon.Equals("ploaiza", StringComparison.OrdinalIgnoreCase) ||
-                     logon.Equals("admin", StringComparison.OrdinalIgnoreCase) ||
-                     logon.Equals("sysadmin", StringComparison.OrdinalIgnoreCase)))
-                {
-                    tieneAcceso = true;
-                }
-                else
-                {
-                    tieneAcceso = false;
-                }
+                // Fail-closed: ante cualquier error de conexión/consulta no otorgar acceso
+                tieneAcceso = false;
             }
 
             _cacheAcceso[cacheKey] = (tieneAcceso, DateTime.UtcNow.AddMinutes(1));
@@ -125,6 +99,7 @@ namespace ESD.ERP.Web.Infrastructure
         {
             if (usuarioId > 0)
             {
+                _cacheAcceso.TryRemove($"uid:{usuarioId}", out _);
                 _cacheAcceso.TryRemove(usuarioId.ToString(), out _);
             }
             else

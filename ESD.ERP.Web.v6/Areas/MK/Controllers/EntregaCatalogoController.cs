@@ -61,7 +61,6 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
          model.ReglasFidelizacionList = EntregaCatalogoHelper.ListarReglasFidelizacion(ConnStr);
          model.Dashboard = EntregaCatalogoHelper.ObtenerDashboardGerencial(ConnStr, DateTime.Today.Year, sedeId);
          model.ClientesEnEsperaList = EntregaCatalogoHelper.ListarClientesEnEspera(ConnStr, sedeId);
-         model.UniformesList = EntregaCatalogoHelper.ListarEntregasUniformes(ConnStr, sedeId, null);
 
          // Métricas iniciales
          var result = EntregaCatalogoHelper.ObtenerBandeja(
@@ -517,78 +516,6 @@ namespace ESD.ERP.Web.Areas.MK.Controllers
          {
             Logger.Error(ex);
             return BadRequest("Error al generar archivo Excel: " + ex.Message);
-         }
-      }
-
-      // =========================================================================
-      // FASE 4: CONTROL MATRICIAL DE UNIFORMES Y EPPS
-      // =========================================================================
-
-      [HttpGet("ListarUniformes")]
-      public IActionResult ListarUniformes(string filtro, int? sedeId)
-      {
-         try
-         {
-            int? sedeFiltro = sedeId.HasValue
-               ? (sedeId.Value > 0 ? sedeId.Value : (int?)null)
-               : ObtenerPeriodoEmpresaSedeDTO().EmpresaSedeId;
-            var list = EntregaCatalogoHelper.ListarEntregasUniformes(ConnStr, sedeFiltro, filtro);
-            return Json(new { success = true, data = list });
-         }
-         catch (Exception ex)
-         {
-            return Json(new { success = false, message = ex.Message });
-         }
-      }
-
-      [HttpPost("GuardarUniforme")]
-      public IActionResult GuardarUniforme([FromBody] EntregaUniformeItem item)
-      {
-         try
-         {
-            if (item == null) return Json(new { success = false, message = "Datos del formulario incompletos." });
-            if (string.IsNullOrWhiteSpace(item.ColaboradorNombre)) return Json(new { success = false, message = "Debe indicar el nombre del colaborador." });
-            if (string.IsNullOrWhiteSpace(item.DescripcionArticulo)) return Json(new { success = false, message = "Debe indicar la descripción del uniforme o EPP." });
-
-            int sedeId = ObtenerPeriodoEmpresaSedeDTO().EmpresaSedeId;
-            var res = EntregaCatalogoHelper.GuardarEntregaUniforme(ConnStr, item, ObtenerUsuarioId(), sedeId);
-            return Json(new { success = res.Success, message = res.Message, codigo = res.Codigo });
-         }
-         catch (Exception ex)
-         {
-            return Json(new { success = false, message = ex.Message });
-         }
-      }
-
-      [HttpPost("EliminarUniforme")]
-      public IActionResult EliminarUniforme([FromBody] JsonElement body)
-      {
-         try
-         {
-            int id = 0;
-            if (body.TryGetProperty("id", out var pId) && pId.TryGetInt32(out var idVal)) id = idVal;
-            else if (body.TryGetProperty("entregaUniformeId", out var pUId) && pUId.TryGetInt32(out var uVal)) id = uVal;
-
-            var (success, message) = EntregaCatalogoHelper.EliminarEntregaUniforme(ConnStr, id, ObtenerUsuarioId());
-            return Json(new { success, message });
-         }
-         catch (Exception ex)
-         {
-            return Json(new { success = false, message = ex.Message });
-         }
-      }
-
-      [HttpGet("BuscarColaboradores")]
-      public IActionResult BuscarColaboradores(string term)
-      {
-         try
-         {
-            var list = EntregaCatalogoHelper.BuscarColaboradores(ConnStr, term ?? "");
-            return Json(list);
-         }
-         catch (Exception ex)
-         {
-            return Json(new { error = ex.Message });
          }
       }
 

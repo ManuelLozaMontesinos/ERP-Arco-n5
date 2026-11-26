@@ -19,14 +19,18 @@ namespace ESD.ERP.Web.Infrastructure
       public bool ArchivoExiste { get; set; }
       public DateTime? UltimaModificacion { get; set; }
       public long TamanoBytes { get; set; }
+      /// <summary>Días sin que el archivo cambie a partir de los cuales se avisa que está desactualizado.</summary>
+      public const int DiasArchivoAntiguo = 7;
+      public bool ArchivoAntiguo => ArchivoExiste && UltimaModificacion.HasValue
+         && UltimaModificacion.Value < DateTime.Now.AddDays(-DiasArchivoAntiguo);
    }
 
    public class RelojEstadoSyncInfo
    {
-      public string NombreReloj { get; set; }
-      public string RutaArchivo { get; set; }
-      public bool ArchivoExiste { get; set; }
-      public string UltimaModArchivo { get; set; }
+      public int TotalRelojes { get; set; }
+      public int RelojesAccesibles { get; set; }
+      public string Detalle { get; set; }
+      public List<string> RelojesConAviso { get; set; } = new List<string>();
       public string UltimaMarcaSincronizada { get; set; }
       public int TotalMarcasHoy { get; set; }
    }
@@ -52,6 +56,23 @@ namespace ESD.ERP.Web.Infrastructure
       public int TotalEmpleadosProcesados { get; set; }
       public List<string> EquiposDetectados { get; set; } = new List<string>();
       public List<string> NoEncontrados { get; set; } = new List<string>();
+      public List<RelojSyncDetalle> Relojes { get; set; } = new List<RelojSyncDetalle>();
+   }
+
+   /// <summary>Resultado de la sincronización para un reloj.</summary>
+   public class RelojSyncDetalle
+   {
+      public int RelojId { get; set; }
+      public string Nombre { get; set; }
+      public string RutaArchivo { get; set; }
+      public string UltimaModArchivo { get; set; }
+      public bool ArchivoAntiguo { get; set; }
+      public bool Leido { get; set; }
+      public string Error { get; set; }
+      public int TotalLeidas { get; set; }
+      public int Insertadas { get; set; }
+      public int YaExistian { get; set; }
+      public int MarcasSinEmparejar { get; set; }
    }
 
    public static class RelojMdbSyncHelper
@@ -66,50 +87,101 @@ namespace ESD.ERP.Web.Infrastructure
          public string machineAlias { get; set; }
       }
 
-      public static RelojConfigInfo ObtenerRelojActivo(string connStr, int empresaId)
+      /// <summary>
+      /// Relojes activos de dbo.reloj (Asesor, Surge, Ilo...), primero el central, con el estado de su archivo .mdb.
+      /// </summary>
+      public static List<RelojConfigInfo> ObtenerRelojesActivos(string connStr, int empresaId)
       {
-         var info = new RelojConfigInfo();
+         var relojes = new List<RelojConfigInfo>();
 
          using (var conn = new SqlConnection(connStr))
          {
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"
-               SELECT TOP 1 reloj_id, nombre, ruta_archivo
+               SELECT reloj_id, nombre, ruta_archivo
                FROM dbo.reloj
                WHERE estado = 'A' AND (empresa_id = @empId OR @empId <= 0)
                ORDER BY CASE WHEN es_central = 'S' THEN 0 ELSE 1 END, reloj_id ASC";
             cmd.Parameters.AddWithValue("@empId", empresaId);
 
             using var r = cmd.ExecuteReader();
-            if (r.Read())
+            while (r.Read())
             {
-               info.RelojId = Convert.ToInt32(r["reloj_id"]);
-               info.Nombre = r["nombre"]?.ToString()?.Trim() ?? "RELOJ BIOMÉTRICO";
-               info.RutaArchivo = r["ruta_archivo"]?.ToString()?.Trim() ?? "";
+               relojes.Add(new RelojConfigInfo
+               {
+                  RelojId = Convert.ToInt32(r["reloj_id"]),
+                  Nombre = r["nombre"]?.ToString()?.Trim() ?? "RELOJ BIOMÉTRICO",
+                  RutaArchivo = r["ruta_archivo"]?.ToString()?.Trim() ?? ""
+               });
             }
          }
 
-         if (!string.IsNullOrWhiteSpace(info.RutaArchivo) && File.Exists(info.RutaArchivo))
+         // En paralelo: un equipo apagado puede tardar varios segundos en responder por la red.
+         System.Threading.Tasks.Parallel.ForEach(relojes, info =>
          {
-            var fi = new FileInfo(info.RutaArchivo);
-            info.ArchivoExiste = true;
-            info.UltimaModificacion = fi.LastWriteTime;
-            info.TamanoBytes = fi.Length;
-         }
+            try
+            {
+               if (!string.IsNullOrWhiteSpace(info.RutaArchivo) && File.Exists(info.RutaArchivo))
+               {
+                  var fi = new FileInfo(info.RutaArchivo);
+                  info.ArchivoExiste = true;
+                  info.UltimaModificacion = fi.LastWriteTime;
+                  info.TamanoBytes = fi.Length;
+               }
+            }
+            catch (Exception)
+            {
+               info.ArchivoExiste = false;
+            }
+         });
 
-         return info;
+         return relojes;
+      }
+
+      /// <summary>
+      /// Lee las marcaciones del rango desde el .mdb de un reloj, sobre una copia temporal
+      /// (no bloquea el ATT2000.ldb). Lanza una excepción si no se puede leer.
+      /// </summary>
+      private static List<MdbPunchRow> LeerMarcacionesReloj(RelojConfigInfo reloj, DateTime fechaDesde, DateTime fechaHasta)
+      {
+         if (string.IsNullOrWhiteSpace(reloj.RutaArchivo))
+            throw new InvalidOperationException("No tiene ruta de archivo configurada en dbo.reloj.");
+         if (!File.Exists(reloj.RutaArchivo))
+            throw new FileNotFoundException($"No se encontró o no hay acceso al archivo: {reloj.RutaArchivo}");
+
+         string uniqueTag = Guid.NewGuid().ToString("N");
+         string tempMdbPath = Path.Combine(Path.GetTempPath(), $"erp_arco_att_{uniqueTag}.mdb");
+         string tempJsonPath = Path.Combine(Path.GetTempPath(), $"erp_arco_att_{uniqueTag}.json");
+         try
+         {
+            using (var sourceStream = new FileStream(reloj.RutaArchivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var destStream = new FileStream(tempMdbPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+               sourceStream.CopyTo(destStream);
+            }
+
+            // CHECKINOUT + USERINFO + Machines con PowerShell 32-bit (ODBC Microsoft Access Driver)
+            return ExtraerMarcacionesMdbViaOdbc32(tempMdbPath, tempJsonPath, fechaDesde, fechaHasta);
+         }
+         finally
+         {
+            try { if (File.Exists(tempMdbPath)) File.Delete(tempMdbPath); } catch { }
+            try { if (File.Exists(tempJsonPath)) File.Delete(tempJsonPath); } catch { }
+         }
       }
 
       public static RelojEstadoSyncInfo ObtenerEstadoSync(string connStr, int empresaId)
       {
-         var cfg = ObtenerRelojActivo(connStr, empresaId);
+         var relojes = ObtenerRelojesActivos(connStr, empresaId);
          var estado = new RelojEstadoSyncInfo
          {
-            NombreReloj = cfg.Nombre,
-            RutaArchivo = cfg.RutaArchivo,
-            ArchivoExiste = cfg.ArchivoExiste,
-            UltimaModArchivo = cfg.UltimaModificacion.HasValue ? cfg.UltimaModificacion.Value.ToString("dd/MM/yyyy HH:mm") : "-"
+            TotalRelojes = relojes.Count,
+            RelojesAccesibles = relojes.Count(x => x.ArchivoExiste),
+            Detalle = string.Join("\n", relojes.Select(x => x.ArchivoExiste
+               ? $"{x.Nombre}: archivo del {x.UltimaModificacion:dd/MM/yyyy HH:mm}{(x.ArchivoAntiguo ? " (SIN ACTUALIZAR)" : "")}"
+               : $"{x.Nombre}: NO ACCESIBLE ({x.RutaArchivo})")),
+            RelojesConAviso = relojes.Where(x => !x.ArchivoExiste || x.ArchivoAntiguo).Select(x => x.Nombre).ToList()
          };
 
          using var conn = new SqlConnection(connStr);
@@ -139,26 +211,23 @@ namespace ESD.ERP.Web.Infrastructure
       public static (bool Success, string Message, List<RelojDniNoEmparejadoItem> Items) ConsultarDnisSinEmparejar(string connStr, int empresaId, int diasAtras = 30)
       {
          var items = new List<RelojDniNoEmparejadoItem>();
-         string tempMdbPath = null;
-         string tempJsonPath = null;
 
          try
          {
-            var cfg = ObtenerRelojActivo(connStr, empresaId);
-            if (string.IsNullOrWhiteSpace(cfg.RutaArchivo) || !File.Exists(cfg.RutaArchivo))
-               return (false, "No se encontró o no hay acceso al archivo ATT2000.MDB configurado.", items);
-
-            string uniqueTag = Guid.NewGuid().ToString("N");
-            tempMdbPath = Path.Combine(Path.GetTempPath(), $"erp_arco_dnis_{uniqueTag}.mdb");
-            tempJsonPath = Path.Combine(Path.GetTempPath(), $"erp_arco_dnis_{uniqueTag}.json");
-
-            using (var src = new FileStream(cfg.RutaArchivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var dst = new FileStream(tempMdbPath, FileMode.Create, FileAccess.Write, FileShare.None))
-               src.CopyTo(dst);
-
+            var relojes = ObtenerRelojesActivos(connStr, empresaId);
             DateTime fHasta = DateTime.Today;
             DateTime fDesde = fHasta.AddDays(-Math.Abs(diasAtras));
-            var filasMdb = ExtraerMarcacionesMdbViaOdbc32(tempMdbPath, tempJsonPath, fDesde, fHasta);
+
+            var lecturas = new List<(string Reloj, List<MdbPunchRow> Filas)>();
+            var fallos = new List<string>();
+            foreach (var reloj in relojes)
+            {
+               try { lecturas.Add((reloj.Nombre, LeerMarcacionesReloj(reloj, fDesde, fHasta))); }
+               catch (Exception ex) { fallos.Add($"{reloj.Nombre}: {ex.Message}"); }
+            }
+
+            if (lecturas.Count == 0)
+               return (false, "No se pudo leer ningún reloj. " + string.Join(" | ", fallos), items);
 
             var dniMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             using (var conn = new SqlConnection(connStr))
@@ -183,50 +252,46 @@ namespace ESD.ERP.Web.Infrastructure
                }
             }
 
-            var grouped = new Dictionary<string, (string Nombre, DateTime Ultima, int Cant)>(StringComparer.OrdinalIgnoreCase);
-            foreach (var row in filasMdb)
+            var grouped = new Dictionary<string, (string Nombre, DateTime Ultima, int Cant, HashSet<string> Relojes)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (nombreReloj, filas) in lecturas)
             {
-               int pid = ResolverPersonalId(dniMap, row.ssn, row.badge);
-               if (pid > 0) continue;
-
-               string doc = !string.IsNullOrWhiteSpace(row.ssn) ? row.ssn.Trim() : (row.badge ?? "").Trim();
-               if (string.IsNullOrWhiteSpace(doc)) continue;
-
-               string nom = (row.name ?? "").Trim();
-               DateTime.TryParse(row.checkTime, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt);
-
-               if (grouped.TryGetValue(doc, out var cur))
+               foreach (var row in filas)
                {
+                  if (ResolverPersonalId(dniMap, row.ssn, row.badge) > 0) continue;
+
+                  string doc = !string.IsNullOrWhiteSpace(row.ssn) ? row.ssn.Trim() : (row.badge ?? "").Trim();
+                  if (string.IsNullOrWhiteSpace(doc)) continue;
+
+                  string nom = (row.name ?? "").Trim();
+                  DateTime.TryParse(row.checkTime, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt);
+
+                  if (!grouped.TryGetValue(doc, out var cur))
+                     cur = (nom, dt, 0, new HashSet<string>());
+                  cur.Relojes.Add(nombreReloj);
                   grouped[doc] = (
                      string.IsNullOrWhiteSpace(cur.Nombre) || cur.Nombre == doc ? nom : cur.Nombre,
                      dt > cur.Ultima ? dt : cur.Ultima,
-                     cur.Cant + 1
+                     cur.Cant + 1,
+                     cur.Relojes
                   );
-               }
-               else
-               {
-                  grouped[doc] = (nom, dt, 1);
                }
             }
 
             items = grouped.Select(kv => new RelojDniNoEmparejadoItem
             {
                Documento = kv.Key,
-               NombreReloj = string.IsNullOrWhiteSpace(kv.Value.Nombre) ? "-" : kv.Value.Nombre,
+               NombreReloj = (string.IsNullOrWhiteSpace(kv.Value.Nombre) ? "-" : kv.Value.Nombre)
+                  + $" ({string.Join(", ", kv.Value.Relojes.OrderBy(x => x))})",
                UltimaMarca = kv.Value.Ultima > DateTime.MinValue ? kv.Value.Ultima.ToString("dd/MM/yyyy HH:mm") : "-",
                CantidadMarcas = kv.Value.Cant
             }).OrderByDescending(x => x.CantidadMarcas).ThenBy(x => x.Documento).ToList();
 
-            return (true, $"Consulta completada ({diasAtras} días).", items);
+            string aviso = fallos.Count == 0 ? "" : " No se pudo leer: " + string.Join(" | ", fallos);
+            return (true, $"Consulta completada ({diasAtras} días, {lecturas.Count} de {relojes.Count} relojes)." + aviso, items);
          }
          catch (Exception ex)
          {
             return (false, "Error al consultar DNIs del reloj: " + ex.Message, items);
-         }
-         finally
-         {
-            try { if (!string.IsNullOrEmpty(tempMdbPath) && File.Exists(tempMdbPath)) File.Delete(tempMdbPath); } catch { }
-            try { if (!string.IsNullOrEmpty(tempJsonPath) && File.Exists(tempJsonPath)) File.Delete(tempJsonPath); } catch { }
          }
       }
 
@@ -275,13 +340,18 @@ namespace ESD.ERP.Web.Infrastructure
          }
       }
 
+      /// <summary>
+      /// Importa las marcaciones del rango desde TODOS los relojes activos y recalcula las horas.
+      /// Si un reloj no se puede leer, se informa y se continúa con los demás.
+      /// soloSimular = true hace todo dentro de la transacción y al final la revierte (para pruebas).
+      /// </summary>
       public static RelojMdbSyncResult SincronizarDesdeMdb(
          string connStr,
          int empresaId,
          int usuarioId,
          DateTime fechaDesde,
          DateTime fechaHasta,
-         string rutaOverride = null)
+         bool soloSimular = false)
       {
          var result = new RelojMdbSyncResult
          {
@@ -296,57 +366,67 @@ namespace ESD.ERP.Web.Infrastructure
             return result;
          }
 
-         string tempMdbPath = null;
-         string tempJsonPath = null;
-
          try
          {
-            var relojInfo = ObtenerRelojActivo(connStr, empresaId);
-            int relojId = relojInfo.RelojId > 0 ? relojInfo.RelojId : 1;
-            string rutaMdb = !string.IsNullOrWhiteSpace(rutaOverride) ? rutaOverride.Trim() : relojInfo.RutaArchivo;
-            result.RutaArchivo = rutaMdb;
-
-            if (string.IsNullOrWhiteSpace(rutaMdb))
+            var relojes = ObtenerRelojesActivos(connStr, empresaId);
+            if (relojes.Count == 0)
             {
                result.Success = false;
-               result.Message = "No hay una ruta de archivo ATT2000.MDB configurada en dbo.reloj.";
+               result.Message = "No hay relojes activos configurados en dbo.reloj.";
                return result;
             }
 
-            if (!File.Exists(rutaMdb))
+            // 1. Leer cada reloj antes de abrir la transacción (no bloquear tablas mientras se copia por red).
+            var lecturas = new List<(RelojSyncDetalle Detalle, List<MdbPunchRow> Filas)>();
+            foreach (var reloj in relojes)
+            {
+               var detalle = new RelojSyncDetalle
+               {
+                  RelojId = reloj.RelojId,
+                  Nombre = reloj.Nombre,
+                  RutaArchivo = reloj.RutaArchivo,
+                  UltimaModArchivo = reloj.UltimaModificacion?.ToString("dd/MM/yyyy HH:mm") ?? "-",
+                  ArchivoAntiguo = reloj.ArchivoAntiguo
+               };
+               result.Relojes.Add(detalle);
+
+               try
+               {
+                  var filas = LeerMarcacionesReloj(reloj, result.FechaDesde, result.FechaHasta);
+                  detalle.Leido = true;
+                  detalle.TotalLeidas = filas.Count;
+                  lecturas.Add((detalle, filas));
+               }
+               catch (Exception ex)
+               {
+                  detalle.Error = ex.Message;
+               }
+            }
+
+            if (lecturas.Count == 0)
             {
                result.Success = false;
-               result.Message = $"No se encontró o no hay acceso al archivo del reloj: {rutaMdb}";
+               result.Message = "No se pudo leer ningún reloj. " + string.Join(" | ", result.Relojes.Select(x => $"{x.Nombre}: {x.Error}"));
                return result;
             }
 
-            // 1. Copia temporal en modo compartido (FileShare.ReadWrite) para NO bloquear ATT2000.ldb
-            string uniqueTag = Guid.NewGuid().ToString("N");
-            tempMdbPath = Path.Combine(Path.GetTempPath(), $"erp_arco_att_{uniqueTag}.mdb");
-            tempJsonPath = Path.Combine(Path.GetTempPath(), $"erp_arco_att_{uniqueTag}.json");
+            result.RutaArchivo = string.Join(" ; ", lecturas.Select(x => x.Detalle.RutaArchivo));
+            result.TotalLeidasMdb = lecturas.Sum(x => x.Filas.Count);
+            var noLeidos = result.Relojes.Where(x => !x.Leido).Select(x => x.Nombre).ToList();
+            string avisoFallos = noLeidos.Count == 0 ? "" : $" ATENCIÓN: no se pudo leer {string.Join(", ", noLeidos)}.";
 
-            using (var sourceStream = new FileStream(rutaMdb, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var destStream = new FileStream(tempMdbPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-               sourceStream.CopyTo(destStream);
-            }
-
-            // 2. Leer CHECKINOUT + USERINFO + Machines con PowerShell 32-bit (ODBC Microsoft Access Driver)
-            List<MdbPunchRow> filasMdb = ExtraerMarcacionesMdbViaOdbc32(tempMdbPath, tempJsonPath, result.FechaDesde, result.FechaHasta);
-            result.TotalLeidasMdb = filasMdb.Count;
-
-            if (filasMdb.Count == 0)
+            if (result.TotalLeidasMdb == 0)
             {
                result.Success = true;
-               result.Message = $"Conexión exitosa a {Path.GetFileName(rutaMdb)}, pero no se encontraron marcaciones entre {result.FechaDesde:dd/MM/yyyy} y {result.FechaHasta:dd/MM/yyyy}.";
+               result.Message = $"Se leyeron {lecturas.Count} de {relojes.Count} relojes, pero no hay marcaciones entre {result.FechaDesde:dd/MM/yyyy} y {result.FechaHasta:dd/MM/yyyy}." + avisoFallos;
                return result;
             }
 
-            // 3. Conectar a SQL Server, cruzar por DNI, insertar nuevas marcas en reloj_marca y ejecutar SP
+            // 2. Conectar a SQL Server, cruzar por DNI, insertar nuevas marcas en reloj_marca y ejecutar SP
             using var conn = new SqlConnection(connStr);
             conn.Open();
 
-            // 3a. Mapa DNI -> personal_id (personal activo)
+            // 2a. Mapa DNI -> personal_id (personal activo)
             var dniToPersonalId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             using (var cmdPers = new SqlCommand(@"
                SELECT p.personal_id, pr.num_doc_iden
@@ -369,34 +449,32 @@ namespace ESD.ERP.Web.Infrastructure
                }
             }
 
-            // 3b. Cargar marcas ya existentes en el rango para evitar duplicados rápido y exacto
-            var existentes = new HashSet<string>();
-            using (var cmdEx = new SqlCommand(@"
-               SELECT personal_id, fecha_final
-               FROM dbo.reloj_marca
-               WHERE fecha >= @fDesde AND fecha <= @fHasta AND estado = 'A'", conn))
-            {
-               cmdEx.Parameters.AddWithValue("@fDesde", result.FechaDesde);
-               cmdEx.Parameters.AddWithValue("@fHasta", result.FechaHasta);
-               using var rEx = cmdEx.ExecuteReader();
-               while (rEx.Read())
-               {
-                  int pid = rEx.GetInt32(0);
-                  DateTime ff = rEx.GetDateTime(1);
-                  existentes.Add($"{pid}|{ff:yyyy-MM-dd HH:mm:ss}");
-               }
-            }
-
             var empleadosProcesados = new HashSet<int>();
             var noEncontradosSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var equiposSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            int insertadas = 0;
-            int yaExistian = 0;
 
             using (var tran = conn.BeginTransaction())
             {
                try
                {
+                  // 2b. Marcas ya existentes en el rango (de cualquier reloj) para no duplicar
+                  var existentes = new HashSet<string>();
+                  using (var cmdEx = new SqlCommand(@"
+                     SELECT personal_id, fecha_final
+                     FROM dbo.reloj_marca
+                     WHERE fecha >= @fDesde AND fecha <= @fHasta AND estado = 'A'", conn, tran))
+                  {
+                     cmdEx.Parameters.AddWithValue("@fDesde", result.FechaDesde);
+                     cmdEx.Parameters.AddWithValue("@fHasta", result.FechaHasta);
+                     using var rEx = cmdEx.ExecuteReader();
+                     while (rEx.Read())
+                     {
+                        int pid = rEx.GetInt32(0);
+                        DateTime ff = rEx.GetDateTime(1);
+                        existentes.Add($"{pid}|{ff:yyyy-MM-dd HH:mm:ss}");
+                     }
+                  }
+
                   using var cmdIns = new SqlCommand(@"
                      INSERT INTO dbo.reloj_marca
                         (reloj_marca_id, reloj_id, personal_id, fecha, fecha_orig, fecha_final, observa, estado)
@@ -409,54 +487,72 @@ namespace ESD.ERP.Web.Infrastructure
                   var pFechaFinal = cmdIns.Parameters.Add("@fechaFinal", SqlDbType.DateTime);
                   var pObserva = cmdIns.Parameters.Add("@observa", SqlDbType.VarChar, 100);
 
-                  foreach (var row in filasMdb)
+                  foreach (var (detalle, filasMdb) in lecturas)
                   {
-                     if (!DateTime.TryParseExact(row.checkTime, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime checkDt))
+                     foreach (var row in filasMdb)
                      {
-                        if (!DateTime.TryParse(row.checkTime, CultureInfo.InvariantCulture, DateTimeStyles.None, out checkDt))
+                        if (!DateTime.TryParseExact(row.checkTime, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime checkDt))
+                        {
+                           if (!DateTime.TryParse(row.checkTime, CultureInfo.InvariantCulture, DateTimeStyles.None, out checkDt))
+                              continue;
+                        }
+
+                        string alias = string.IsNullOrWhiteSpace(row.machineAlias)
+                           ? (string.IsNullOrWhiteSpace(row.sensorId) ? "RELOJ" : $"SENSOR {row.sensorId}")
+                           : row.machineAlias.Trim();
+                        equiposSet.Add(alias);
+
+                        int personalId = ResolverPersonalId(dniToPersonalId, row.ssn, row.badge);
+                        if (personalId <= 0)
+                        {
+                           string docMostrar = !string.IsNullOrWhiteSpace(row.ssn) ? row.ssn.Trim() : (row.badge ?? "").Trim();
+                           string nomMostrar = (row.name ?? "").Trim();
+                           noEncontradosSet.Add((string.IsNullOrWhiteSpace(nomMostrar) || nomMostrar == docMostrar
+                              ? $"DNI {docMostrar}"
+                              : $"DNI {docMostrar} - {nomMostrar}") + $" ({detalle.Nombre})");
+                           detalle.MarcasSinEmparejar++;
                            continue;
+                        }
+
+                        empleadosProcesados.Add(personalId);
+
+                        string key = $"{personalId}|{checkDt:yyyy-MM-dd HH:mm:ss}";
+                        if (existentes.Contains(key))
+                        {
+                           detalle.YaExistian++;
+                           continue;
+                        }
+
+                        string obs = $"SYNC MDB - {alias}";
+                        if (obs.Length > 100) obs = obs.Substring(0, 100);
+
+                        pReloj.Value = detalle.RelojId;
+                        pPersonal.Value = personalId;
+                        pFecha.Value = checkDt.Date;
+                        pFechaFinal.Value = checkDt;
+                        pObserva.Value = obs;
+
+                        cmdIns.ExecuteNonQuery();
+                        existentes.Add(key);
+                        detalle.Insertadas++;
                      }
-
-                     string alias = string.IsNullOrWhiteSpace(row.machineAlias)
-                        ? (string.IsNullOrWhiteSpace(row.sensorId) ? "RELOJ" : $"SENSOR {row.sensorId}")
-                        : row.machineAlias.Trim();
-                     equiposSet.Add(alias);
-
-                     int personalId = ResolverPersonalId(dniToPersonalId, row.ssn, row.badge);
-                     if (personalId <= 0)
-                     {
-                        string docMostrar = !string.IsNullOrWhiteSpace(row.ssn) ? row.ssn.Trim() : (row.badge ?? "").Trim();
-                        string nomMostrar = (row.name ?? "").Trim();
-                        noEncontradosSet.Add(string.IsNullOrWhiteSpace(nomMostrar) || nomMostrar == docMostrar
-                           ? $"DNI {docMostrar}"
-                           : $"DNI {docMostrar} - {nomMostrar}");
-                        continue;
-                     }
-
-                     empleadosProcesados.Add(personalId);
-
-                     string key = $"{personalId}|{checkDt:yyyy-MM-dd HH:mm:ss}";
-                     if (existentes.Contains(key))
-                     {
-                        yaExistian++;
-                        continue;
-                     }
-
-                     string obs = $"SYNC MDB - {alias}";
-                     if (obs.Length > 100) obs = obs.Substring(0, 100);
-
-                     pReloj.Value = relojId;
-                     pPersonal.Value = personalId;
-                     pFecha.Value = checkDt.Date;
-                     pFechaFinal.Value = checkDt;
-                     pObserva.Value = obs;
-
-                     cmdIns.ExecuteNonQuery();
-                     existentes.Add(key);
-                     insertadas++;
                   }
 
-                  tran.Commit();
+                  // 3. Recalcular asistencia, tardanzas y horas extras (una sola vez, con todos los relojes ya cargados)
+                  using (var cmdSync = new SqlCommand("dbo.sp_perso_marca_sincronizarMarcacion", conn, tran))
+                  {
+                     cmdSync.CommandType = CommandType.StoredProcedure;
+                     cmdSync.CommandTimeout = 180;
+                     cmdSync.Parameters.AddWithValue("@empresaId", empresaId > 0 ? empresaId : 1);
+                     cmdSync.Parameters.AddWithValue("@personalId", 0);
+                     cmdSync.Parameters.AddWithValue("@fechaDesde", result.FechaDesde);
+                     cmdSync.Parameters.AddWithValue("@fechaHasta", result.FechaHasta.AddHours(23).AddMinutes(59).AddSeconds(59));
+                     cmdSync.Parameters.AddWithValue("@usuarioAccionId", usuarioId > 0 ? usuarioId : 1);
+                     cmdSync.ExecuteNonQuery();
+                  }
+
+                  if (soloSimular) tran.Rollback();
+                  else tran.Commit();
                }
                catch
                {
@@ -465,37 +561,19 @@ namespace ESD.ERP.Web.Infrastructure
                }
             }
 
-            // 4. Recalcular asistencia, tardanzas y horas extras en perso_marca y perso_m_hora
-            using (var cmdSync = new SqlCommand("dbo.sp_perso_marca_sincronizarMarcacion", conn))
-            {
-               cmdSync.CommandType = CommandType.StoredProcedure;
-               cmdSync.CommandTimeout = 180;
-               cmdSync.Parameters.AddWithValue("@empresaId", empresaId > 0 ? empresaId : 1);
-               cmdSync.Parameters.AddWithValue("@personalId", 0);
-               cmdSync.Parameters.AddWithValue("@fechaDesde", result.FechaDesde);
-               cmdSync.Parameters.AddWithValue("@fechaHasta", result.FechaHasta.AddHours(23).AddMinutes(59).AddSeconds(59));
-               cmdSync.Parameters.AddWithValue("@usuarioAccionId", usuarioId > 0 ? usuarioId : 1);
-               cmdSync.ExecuteNonQuery();
-            }
-
-            result.TotalInsertadas = insertadas;
-            result.TotalYaExistian = yaExistian;
+            result.TotalInsertadas = result.Relojes.Sum(x => x.Insertadas);
+            result.TotalYaExistian = result.Relojes.Sum(x => x.YaExistian);
             result.TotalEmpleadosProcesados = empleadosProcesados.Count;
             result.EquiposDetectados = equiposSet.OrderBy(x => x).ToList();
             result.NoEncontrados = noEncontradosSet.OrderBy(x => x).Take(50).ToList();
             result.Success = true;
-            result.Message = $"Sincronización completada ({result.FechaDesde:dd/MM/yyyy} al {result.FechaHasta:dd/MM/yyyy}): " +
-                             $"{insertadas} marcaciones nuevas insertadas, {yaExistian} ya registradas, {empleadosProcesados.Count} empleados procesados.";
+            result.Message = $"Sincronización completada ({result.FechaDesde:dd/MM/yyyy} al {result.FechaHasta:dd/MM/yyyy}, {lecturas.Count} de {relojes.Count} relojes): " +
+                             $"{result.TotalInsertadas} marcaciones nuevas insertadas, {result.TotalYaExistian} ya registradas, {empleadosProcesados.Count} empleados procesados." + avisoFallos;
          }
          catch (Exception ex)
          {
             result.Success = false;
-            result.Message = "Error al sincronizar desde ATT2000.MDB: " + ex.Message;
-         }
-         finally
-         {
-            try { if (!string.IsNullOrEmpty(tempMdbPath) && File.Exists(tempMdbPath)) File.Delete(tempMdbPath); } catch { }
-            try { if (!string.IsNullOrEmpty(tempJsonPath) && File.Exists(tempJsonPath)) File.Delete(tempJsonPath); } catch { }
+            result.Message = "Error al sincronizar desde los relojes: " + ex.Message;
          }
 
          return result;
@@ -533,9 +611,33 @@ namespace ESD.ERP.Web.Infrastructure
 
          string script = $@"
 $ErrorActionPreference = 'Stop'
-$cs = 'Driver={{Microsoft Access Driver (*.mdb, *.accdb)}};Dbq={safeMdb};ReadOnly=1;'
-$conn = New-Object System.Data.Odbc.OdbcConnection($cs)
-$conn.Open()
+$ProgressPreference = 'SilentlyContinue'
+try {{
+$ruta = '{safeMdb}'
+$intentos = @(
+   @{{ Tipo = 'Odbc';  Cs = ""Driver={{Microsoft Access Driver (*.mdb, *.accdb)}};Dbq=$ruta;ReadOnly=1;"" }},
+   @{{ Tipo = 'OleDb'; Cs = ""Provider=Microsoft.Jet.OLEDB.4.0;Data Source=$ruta;Mode=Read;"" }},
+   @{{ Tipo = 'Odbc';  Cs = ""Driver={{Microsoft Access Driver (*.mdb)}};Dbq=$ruta;ReadOnly=1;"" }},
+   @{{ Tipo = 'OleDb'; Cs = ""Provider=Microsoft.ACE.OLEDB.16.0;Data Source=$ruta;Mode=Read;"" }},
+   @{{ Tipo = 'OleDb'; Cs = ""Provider=Microsoft.ACE.OLEDB.12.0;Data Source=$ruta;Mode=Read;"" }}
+)
+$conn = $null
+$fallos = New-Object System.Collections.Generic.List[string]
+foreach ($it in $intentos) {{
+   try {{
+      if ($it.Tipo -eq 'OleDb') {{ $c = New-Object System.Data.OleDb.OleDbConnection($it.Cs) }}
+      else {{ $c = New-Object System.Data.Odbc.OdbcConnection($it.Cs) }}
+      $c.Open()
+      $conn = $c
+      break
+   }} catch {{
+      $desc = ($it.Cs -replace '(Dbq|Data Source)=[^;]*;', '')
+      $fallos.Add(""$($it.Tipo) [$desc]: $($_.Exception.Message)"")
+   }}
+}}
+if ($null -eq $conn) {{
+   throw ('No hay un driver de Access de 32 bits disponible en el servidor. Instale ""Microsoft Access Database Engine 2016 Redistributable"" (AccessDatabaseEngine.exe, version x86 / 32 bits). Intentos: ' + ($fallos -join ' | '))
+}}
 try {{
    $machines = @{{}}
    try {{
@@ -578,6 +680,12 @@ try {{
 }} finally {{
    $conn.Close()
 }}
+}} catch {{
+   $msg = $_.Exception.Message
+   if ($_.Exception.InnerException) {{ $msg = $msg + ' ' + $_.Exception.InnerException.Message }}
+   [Console]::Error.WriteLine($msg)
+   exit 1
+}}
 ";
 
          string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
@@ -602,7 +710,7 @@ try {{
 
          if (proc.ExitCode != 0)
          {
-            throw new InvalidOperationException($"Error leyendo ATT2000.MDB (ODBC 32-bit): {stderr} {stdout}".Trim());
+            throw new InvalidOperationException($"Error leyendo ATT2000.MDB (32-bit): {LimpiarSalidaPowerShell(stderr)} {LimpiarSalidaPowerShell(stdout)}".Trim());
          }
 
          if (!File.Exists(outputJsonPath))
@@ -617,6 +725,23 @@ try {{
 
          var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
          return JsonSerializer.Deserialize<List<MdbPunchRow>>(jsonText, options) ?? new List<MdbPunchRow>();
+      }
+
+      private static string LimpiarSalidaPowerShell(string texto)
+      {
+         if (string.IsNullOrWhiteSpace(texto)) return string.Empty;
+         string t = texto.Trim();
+         if (t.StartsWith("#< CLIXML"))
+         {
+            var partes = System.Text.RegularExpressions.Regex.Matches(t, "<S S=\"Error\">(.*?)</S>", System.Text.RegularExpressions.RegexOptions.Singleline)
+               .Cast<System.Text.RegularExpressions.Match>()
+               .Select(m => m.Groups[1].Value);
+            t = string.Join(" ", partes);
+         }
+         t = System.Net.WebUtility.HtmlDecode(t)
+            .Replace("_x000D_", string.Empty)
+            .Replace("_x000A_", " ");
+         return System.Text.RegularExpressions.Regex.Replace(t, @"\s+", " ").Trim();
       }
    }
 }

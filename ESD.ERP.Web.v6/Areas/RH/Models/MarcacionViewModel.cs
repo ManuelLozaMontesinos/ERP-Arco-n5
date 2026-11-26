@@ -17,6 +17,7 @@ namespace ESD.ERP.Web.Areas.RH.Models
       public string GridColNames { get; set; }
       public string GridColModel { get; set; }
       public string HoraList { get; set; }
+      public System.Collections.Generic.List<ESD.ERP.Web.Infrastructure.SedeLaboralHelper.Sede> SedeList { get; set; }
       public string RelojString { get; set; }
    }
 }

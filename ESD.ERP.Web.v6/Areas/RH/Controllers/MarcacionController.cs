@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 
@@ -21,6 +22,8 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
    [CheckAndHandleFileResult]
    public class MarcacionController : AuthorizedController
    {
+      /// <summary>Código (var_calc) del concepto "Marc. HE": cantidad de marcaciones de horas extra (0, 1 o 2).</summary>
+      public const string CodigoMarcacionesHe = "MARCHE";
       private readonly IPersonalMarcacionProxy personalMarcacionProxy;
       private readonly IHoraRemunerativaProxy horaRemunerativaProxy;
       private readonly IRelojMarcacionProxy relojMarcacionProxy;
@@ -65,11 +68,20 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             }
          };
          cargarGridModel(marcacionViewModel);
+         marcacionViewModel.SedeList = SedeLaboralHelper.Listar(DatabaseConnectionHelper.GetConnectionString());
+
 
          return PartialView(marcacionViewModel);
       }
+      /// <summary>Fecha tal como llega en las filas de la grilla (dd/mm/aaaa), solo para ordenar.</summary>
+      private static DateTime ParseFechaGrilla(string fecha)
+      {
+         if (DateTime.TryParseExact(fecha, new[] { "dd/MM/yyyy", "d/M/yyyy", "d/MM/yyyy", "dd/M/yyyy" },
+               CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime f)) return f;
+         return DateTime.TryParse(fecha, CultureInfo.GetCultureInfo("es-PE"), DateTimeStyles.None, out f) ? f : DateTime.MinValue;
+      }
       [HttpPost("ListarBandeja")]
-      public ActionResult ListarBandeja(string jsonModel, string filtroIncidencia = "")
+      public ActionResult ListarBandeja(string jsonModel, string filtroIncidencia = "", string filtroSede = "")
       {
 
          Logger.InfoStart();
@@ -90,10 +102,15 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             string result = personalMarcacionProxy.ListarMarcacionHoraGrid(model.PersonalMarcacionDTO);
 
             string filtro = (filtroIncidencia ?? "").Trim().ToUpperInvariant();
+
+            // Filtro por sede del empleado: se aplica antes de contar, así los totales son de la sede elegida.
+            int sedeId = SedeLaboralHelper.ParseFiltro(filtroSede);
+            var sedes = sedeId == SedeLaboralHelper.Todas ? null
+               : SedeLaboralHelper.ObtenerPorPersonal(DatabaseConnectionHelper.GetConnectionString());
             using var doc = JsonDocument.Parse(result);
             var root = doc.RootElement;
 
-            var filteredRows = new List<object>();
+            var filas = new List<Dictionary<string, object>>();
             var minutosPorCol = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var empleadosUnicos = new HashSet<string>();
             int totalIncompletas = 0;
@@ -102,6 +119,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             int globalIncompletas = 0;
             int globalSinVerif = 0;
             int globalTardanzas = 0;
+            int globalSinMarcas = 0;
 
             static int ParseHoraAMinutos(string val)
             {
@@ -146,11 +164,17 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
 
             if (root.TryGetProperty("rows", out var rowsEl) && rowsEl.ValueKind == JsonValueKind.Array)
             {
-               int idx = 1;
                foreach (var row in rowsEl.EnumerateArray())
                {
                   if (!row.TryGetProperty("cell", out var cell) || cell.ValueKind != JsonValueKind.Object)
                      continue;
+
+                  if (sedes != null)
+                  {
+                     int.TryParse(GetStr(cell, "PersonalId"), out int pidSede);
+                     int sedeEmpleado = sedes.TryGetValue(pidSede, out var sedeFila) ? sedeFila.SedeLaboralId : SedeLaboralHelper.SinAsignar;
+                     if (sedeEmpleado != sedeId) continue;
+                  }
 
                   string horaMinuto = GetStr(cell, "HoraMinuto").Trim();
                   int cantMarcas = string.IsNullOrWhiteSpace(horaMinuto)
@@ -166,6 +190,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                   if (esIncompleta) globalIncompletas++;
                   if (!esVerif) globalSinVerif++;
                   if (minTard > 0) globalTardanzas++;
+                  if (cantMarcas == 0) globalSinMarcas++;
 
                   bool pasaFiltro = filtro switch
                   {
@@ -174,6 +199,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                      "HEXTRAS" => minHe > 0,
                      "SIN_VERIF" => !esVerif,
                      "FALTA" => esFalta,
+                     "SIN_MARCAS" => cantMarcas == 0,
                      _ => true
                   };
 
@@ -206,19 +232,69 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                      }
                   }
 
-                  filteredRows.Add(new { id = idx++, cell = cellDict });
+                  filas.Add(cellDict);
                }
             }
+
+            // Empleados que NO marcaron en algún día del rango: filas "Sin marcaciones" (solo de consulta, Id = 0).
+            var ausencias = MarcacionAusenciaHelper.Listar(DatabaseConnectionHelper.GetConnectionString(), empresaId,
+               model.PersonalMarcacionDTO.FechaDesde, model.PersonalMarcacionDTO.FechaHasta,
+               model.PersonalMarcacionDTO.PersonalDTO.ProveedorDTO?.RazonSocial, sedeId);
+
+            if (filtro == "" || filtro == "SIN_MARCAS")
+            {
+               if (ausencias.Count > 0)
+               {
+                  var codigosHora = horaRemunerativaProxy.Search(new HoraRemunerativaDTO() { EmpresaId = empresaId })
+                     .Select(x => x.VariableCalculoDTO.Codigo).ToList();
+
+                  foreach (var aus in ausencias)
+                  {
+                     var cellDict = new Dictionary<string, object>
+                     {
+                        ["PersonalMarcacionId"] = 0,
+                        ["PersonalId"] = aus.PersonalId,
+                        ["RazonSocial"] = aus.RazonSocial,
+                        ["Fecha"] = aus.Fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                        ["HoraMinuto"] = "",
+                        ["IgnorarTolerancia"] = "0",
+                        ["EsFalta"] = "0",
+                        ["EsRemunerado"] = "0",
+                        ["Verificado"] = "0",
+                        ["Estado"] = EstadoConstante.ACTIVO
+                     };
+                     foreach (string codigo in codigosHora)
+                     {
+                        cellDict[codigo] = "00.00";
+                        if (!minutosPorCol.ContainsKey(codigo)) minutosPorCol[codigo] = 0;
+                     }
+
+                     empleadosUnicos.Add(aus.PersonalId.ToString());
+                     filas.Add(cellDict);
+                  }
+
+                  // Intercalar en el mismo orden de la grilla: apellidos y nombres, luego fecha.
+                  filas = filas
+                     .OrderBy(c => Convert.ToString(c["RazonSocial"]), StringComparer.Create(CultureInfo.GetCultureInfo("es-PE"), true))
+                     .ThenBy(c => ParseFechaGrilla(Convert.ToString(c["Fecha"])))
+                     .ToList();
+               }
+            }
+
+            var filteredRows = filas.Select((c, i) => (object)new { id = i + 1, cell = c }).ToList();
 
             var userdata = new Dictionary<string, object>
             {
                ["RazonSocial"] = $"TOTALES ({filteredRows.Count} reg. | {empleadosUnicos.Count} emp.)",
                ["Fecha"] = "",
-               ["HoraMinuto"] = totalIncompletas > 0 ? $"Incompletas: {totalIncompletas}" : "Completo"
+               ["HoraMinuto"] = filtro == "SIN_MARCAS" ? "" : (totalIncompletas > 0 ? $"Incompletas: {totalIncompletas}" : "Completo")
             };
             foreach (var kv in minutosPorCol)
             {
-               userdata[kv.Key] = FormatMinutosAHora(kv.Value);
+               // Marc. HE es una cantidad (01.00 = 1 marcación), no horas: el total va como número entero.
+               userdata[kv.Key] = string.Equals(kv.Key, CodigoMarcacionesHe, StringComparison.OrdinalIgnoreCase)
+                  ? (kv.Value / 60).ToString()
+                  : FormatMinutosAHora(kv.Value);
             }
 
             var payload = new
@@ -234,7 +310,8 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                   totalEmpleados = empleadosUnicos.Count,
                   totalIncompletas = globalIncompletas,
                   totalTardanzas = globalTardanzas,
-                  totalSinVerif = globalSinVerif
+                  totalSinVerif = globalSinVerif,
+                  totalSinMarcas = globalSinMarcas + ausencias.Count
                }
             };
 
@@ -306,8 +383,10 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
 
          string colName = ",,Apellidos y Nombres,Fecha,Marcacion,Sin Tol.,Falta,Rem.,Verif.";
 
+         // MARCHE = cantidad de marcaciones de horas extra (0, 1 o 2): se titula "Marc. HE" en la grilla.
          foreach (HoraRemunerativaDTO horaRemunerativaDTO in horaRemunerativaDTOList)
-            colName += string.Concat(SeparadorConstante.COMA, horaRemunerativaDTO.VariableCalculoDTO.Codigo);
+            colName += string.Concat(SeparadorConstante.COMA,
+               horaRemunerativaDTO.VariableCalculoDTO.Codigo == CodigoMarcacionesHe ? "Marc. HE" : horaRemunerativaDTO.VariableCalculoDTO.Codigo);
 
          colName+=",,";
 
@@ -326,6 +405,14 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             + "{\"name\":\"Verificado\",\"width\":\"52\",\"align\":\"center\",\"editable\":true,\"edittype\":\"checkbox\","
             + "\"formatoptions\":{\"disabled\":true},\"editoptions\":{\"value\":\"1:0\"},\"formatter\":\"checkbox\"}";
          foreach (HoraRemunerativaDTO horaRemunerativaDTO in horaRemunerativaDTOList) {
+            if (horaRemunerativaDTO.VariableCalculoDTO.Codigo == CodigoMarcacionesHe)
+            {
+               colModel += ",{\"name\":\"" + CodigoMarcacionesHe
+                  + "\",\"width\":\"60\",\"align\":\"center\",\"editable\":true,"
+                  + "\"editoptions\":{\"maxlength\":1,\"class\":\"form-control-sm\"}"
+                  + "}";
+               continue;
+            }
             colModel += ",{\"name\":\"" + horaRemunerativaDTO.VariableCalculoDTO.Codigo
                + "\",\"width\":\"66\",\"align\":\"right\",\"editable\":true,"
                + "\"editoptions\":{\"maxlength\":6,\"class\":\"form-control-sm\"}"
@@ -409,23 +496,12 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          {
             int empresaId = ObtenerEmpresaId(model?.ViewModelState?.CID);
             string connStr = DatabaseConnectionHelper.GetConnectionString();
-            var relojInfo = RelojMdbSyncHelper.ObtenerRelojActivo(connStr, empresaId);
-
-            ViewBag.NombreRelojMdb = relojInfo.Nombre;
-            ViewBag.RutaRelojMdb = relojInfo.RutaArchivo;
-            ViewBag.ArchivoMdbExiste = relojInfo.ArchivoExiste;
-            ViewBag.UltimaModMdb = relojInfo.UltimaModificacion.HasValue
-               ? relojInfo.UltimaModificacion.Value.ToString("dd/MM/yyyy HH:mm:ss")
-               : "-";
-            ViewBag.TamanoMdbMb = relojInfo.ArchivoExiste
-               ? (relojInfo.TamanoBytes / (1024.0 * 1024.0)).ToString("N2")
-               : "-";
+            ViewBag.Relojes = RelojMdbSyncHelper.ObtenerRelojesActivos(connStr, empresaId);
          }
          catch (Exception e)
          {
             Logger.Error(e);
-            ViewBag.ArchivoMdbExiste = false;
-            ViewBag.RutaRelojMdb = "Error leyendo configuración: " + e.Message;
+            ViewBag.ErrorRelojes = "Error leyendo la configuración de relojes: " + e.Message;
          }
 
          return PartialView(marcacionViewModel);
@@ -474,6 +550,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                totalInsertadas = res.TotalInsertadas,
                totalYaExistian = res.TotalYaExistian,
                totalEmpleados = res.TotalEmpleadosProcesados,
+               relojes = res.Relojes,
                equipos = res.EquiposDetectados,
                noEncontrados = res.NoEncontrados
             });
@@ -634,7 +711,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          return PartialView(marcacionViewModel);
       }
       [HttpGet("ReportToExcel")]
-      public IActionResult ReportToExcel(string cid, string fechaDesde, string fechaHasta, string formato = "DETALLADO")
+      public IActionResult ReportToExcel(string cid, string fechaDesde, string fechaHasta, string formato = "DETALLADO", string sede = "")
       {
          int empresaId = ObtenerEmpresaId(cid);
          DateTime dateFrom = Convert.ToDateTime(fechaDesde);
@@ -646,8 +723,8 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
 
          string connStr = DatabaseConnectionHelper.GetConnectionString();
          byte[] excelBytes = (formato == "RESUMEN_HORAS")
-            ? MarcacionExcelExporter.GenerarResumenHorasEmpleadoExcel(connStr, empresaId, dateFrom, dateTo)
-            : MarcacionExcelExporter.GenerarReporteExcel(connStr, empresaId, dateFrom, dateTo);
+            ? MarcacionExcelExporter.GenerarResumenHorasEmpleadoExcel(connStr, empresaId, dateFrom, dateTo, SedeLaboralHelper.ParseFiltro(sede))
+            : MarcacionExcelExporter.GenerarReporteExcel(connStr, empresaId, dateFrom, dateTo, SedeLaboralHelper.ParseFiltro(sede));
 
          return new FileContentResult(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
          {

@@ -40,8 +40,8 @@
 
       $("#bandejaGrid").jqGrid({
          @GridHelper.DefaultProperties()
-         sortname: 'Fecha',
-         sortorder: 'asc',
+         // Sin sortname: se respeta el orden del servidor (Fecha más próxima, Proveedor, Código).
+         // El usuario puede reordenar con clic en la cabecera.
          url: "@Url.Action("ListarBandeja", "ConsultaLlegada")",
          postData: {
             jsonModel: function () {

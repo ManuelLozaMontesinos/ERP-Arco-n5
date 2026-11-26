@@ -113,6 +113,17 @@
       overflow: hidden;
       border: none;
       transform-origin: bottom right;
+      transition: width 0.22s ease, height 0.22s ease;
+   }
+   #arco-copilot-box.copilot-expanded {
+      width: min(860px, calc(100vw - 32px)) !important;
+      height: min(84vh, calc(100vh - 48px)) !important;
+      max-width: calc(100vw - 24px) !important;
+      max-height: calc(100vh - 32px) !important;
+      right: 20px !important;
+      bottom: 84px !important;
+      left: auto !important;
+      top: auto !important;
    }
    .bowie-anim-in {
       animation: bowie-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -514,6 +525,159 @@
       height: 190px;
       width: 100%;
    }
+   body.dark-mode .chart-title-text {
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode #copilot-attachment-bar {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+   }
+   body.dark-mode #copilot-attach-name {
+      color: #f8fafc !important;
+   }
+   body.dark-mode .copilot-msg-ai h2,
+   body.dark-mode .copilot-msg-ai .text-dark {
+      color: #f1f5f9 !important;
+   }
+   body.dark-mode .copilot-file-card {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+   }
+   body.dark-mode .copilot-file-card .copilot-file-name {
+      color: #f8fafc !important;
+   }
+
+   /* Markdown enriquecido (tablas, listas, citas, codigo y fuentes) */
+   .copilot-md-table-wrap {
+      overflow-x: auto;
+      max-width: 100%;
+      margin: 8px 0;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+   }
+   .copilot-md-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      line-height: 1.35;
+   }
+   .copilot-md-table th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-bottom: 1px solid #cbd5e1;
+      white-space: nowrap;
+      text-align: left;
+   }
+   .copilot-md-table td {
+      padding: 5px 9px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #334155;
+      vertical-align: top;
+   }
+   .copilot-md-table tbody tr:last-child td {
+      border-bottom: none;
+   }
+   .copilot-md-table tbody tr:nth-child(even) {
+      background: #f8fafc;
+   }
+   .copilot-md-list {
+      margin: 4px 0 8px 0;
+      padding-left: 18px;
+   }
+   .copilot-md-list li {
+      margin-bottom: 3px;
+   }
+   .copilot-md-quote {
+      border-left: 3px solid #6366f1;
+      background: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 0 8px 8px 0;
+      margin: 6px 0;
+      font-size: 0.8rem;
+      color: #334155;
+   }
+   .copilot-inline-code {
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.77rem;
+      font-family: Consolas, Monaco, monospace;
+   }
+   .copilot-code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      overflow-x: auto;
+      margin: 6px 0;
+      white-space: pre;
+      font-family: Consolas, Monaco, monospace;
+   }
+   .copilot-md-hr {
+      border: 0;
+      border-top: 1px solid #e2e8f0;
+      margin: 8px 0;
+   }
+   .copilot-sources-bar {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 0.68rem;
+      color: #64748b;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+   }
+   .copilot-source-pill {
+      background: #f1f5f9;
+      color: #475569;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-weight: 600;
+   }
+   body.dark-mode .copilot-md-table-wrap {
+      background: #0f172a;
+      border-color: #334155;
+   }
+   body.dark-mode .copilot-md-table th {
+      background: #1e293b;
+      color: #f8fafc;
+      border-bottom-color: #334155;
+   }
+   body.dark-mode .copilot-md-table td {
+      color: #e2e8f0;
+      border-bottom-color: #1e293b;
+   }
+   body.dark-mode .copilot-md-table tbody tr:nth-child(even) {
+      background: #162032;
+   }
+   body.dark-mode .copilot-md-quote {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-left-color: #818cf8;
+   }
+   body.dark-mode .copilot-inline-code {
+      background: #312e81;
+      color: #e0e7ff;
+   }
+   body.dark-mode .copilot-md-hr,
+   body.dark-mode .copilot-sources-bar {
+      border-color: #334155;
+   }
+   body.dark-mode .copilot-sources-bar {
+      color: #94a3b8;
+   }
+   body.dark-mode .copilot-source-pill {
+      background: #1e293b;
+      color: #cbd5e1;
+   }
 
    /* ========================================================================= */
    /* 7. FOOTER INPUT CAPSULE (DOCK FLOTANTE)                                  */
@@ -532,12 +696,12 @@
 
    .copilot-input-capsule {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       gap: 6px;
       background: #f1f5f9;
       border: 1px solid #e2e8f0;
-      border-radius: 26px;
-      padding: 4px 6px 4px 10px;
+      border-radius: 20px;
+      padding: 6px 8px 6px 10px;
       transition: all 0.2s ease;
    }
    .copilot-input-capsule:focus-within {
@@ -584,13 +748,144 @@
       color: #1e293b;
       outline: none;
       flex: 1;
-      padding: 6px 8px;
+      padding: 4px 6px;
+      resize: none;
+      overflow-y: auto;
+      min-height: 26px;
+      max-height: 112px;
+      line-height: 1.38;
+      font-family: inherit;
    }
    body.dark-mode #copilot-user-input {
       color: #f1f5f9;
    }
    #copilot-user-input::placeholder {
       color: #94a3b8;
+   }
+
+   /* Chips contextuales rapidos, alertas proactivas y barra de acciones por burbuja */
+   .copilot-quick-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 2px 7px 2px;
+      scrollbar-width: thin;
+   }
+   .copilot-chip-btn {
+      flex-shrink: 0;
+      border: 1px solid #dbeafe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 14px;
+      padding: 3px 10px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+   }
+   .copilot-chip-btn:hover {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+   }
+   body.dark-mode .copilot-chip-btn {
+      background: #1e293b;
+      border-color: #334155;
+      color: #93c5fd;
+   }
+   body.dark-mode .copilot-chip-btn:hover {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #3b82f6;
+   }
+   .copilot-alerts-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+   }
+   .copilot-alert-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+   }
+   .copilot-alert-pill:hover {
+      transform: translateY(-1px);
+   }
+   .copilot-alert-pill.sev-danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+   }
+   .copilot-alert-pill.sev-warning {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+   }
+   .copilot-alert-pill.sev-info {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+   }
+   body.dark-mode .copilot-alert-pill.sev-danger {
+      background: rgba(185, 28, 28, 0.22);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.35);
+   }
+   body.dark-mode .copilot-alert-pill.sev-warning {
+      background: rgba(180, 83, 9, 0.22);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.35);
+   }
+   body.dark-mode .copilot-alert-pill.sev-info {
+      background: rgba(29, 78, 216, 0.22);
+      color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.35);
+   }
+   .copilot-msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+   }
+   body.dark-mode .copilot-msg-actions {
+      border-top-color: #334155;
+   }
+   .copilot-msg-action-btn {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 0.69rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+   }
+   .copilot-msg-action-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+   }
+   body.dark-mode .copilot-msg-action-btn {
+      background: #1e293b;
+      border-color: #334155;
+      color: #cbd5e1;
+   }
+   body.dark-mode .copilot-msg-action-btn:hover {
+      background: #334155;
+      color: #f8fafc;
    }
 
    .copilot-btn-send {
@@ -659,6 +954,9 @@
          </div>
       </div>
       <div class="copilot-header-actions">
+         <button type="button" id="copilot-btn-expand" class="copilot-btn-icon-action" onclick="alternarTamanoBowie();" title="Expandir / contraer panel">
+            <i class="fas fa-expand-alt"></i>
+         </button>
          <button type="button" class="copilot-btn-icon-action" onclick="resetearPosicionBowie();" title="Restablecer posición inicial">
             <i class="fas fa-arrows-alt"></i>
          </button>
@@ -695,6 +993,7 @@
             Estoy conectado a <strong>ERP-Arco</strong> para asistirte en tus consultas, guiarte en procesos operativos, consultar m&eacute;tricas al instante, llevarte directo a cualquier pantalla o <strong>generar reportes descargables en Excel, PDF y Word</strong>.
          </p>
          <div class="text-muted font-weight-bold" style="font-size: 0.74rem;">&iquest;En qu&eacute; te puedo ayudar hoy?</div>
+         <div id="copilot-proactive-alerts" class="copilot-alerts-strip mt-2"></div>
       </div>
    </div>
 
@@ -712,26 +1011,55 @@
 
    <!-- Footer con Dock Flotante -->
    <div class="copilot-footer">
+      <div id="copilot-quick-chips" class="copilot-quick-chips"></div>
       <input type="file" id="copilot-file-input" style="display: none;" onchange="manejarArchivoInputCopilot(this.files);" accept="image/*,application/pdf,.xlsx,.xls,.docx,.txt,.csv" />
       <div class="copilot-input-capsule">
          <button type="button" class="copilot-btn-attach" onclick="$('#copilot-file-input').click();" title="Adjuntar foto, captura, PDF, Excel o Word">
             <i class="fas fa-paperclip"></i>
          </button>
-         <input type="text" id="copilot-user-input" placeholder="Pregunta algo o pega una captura con Ctrl+V..." onkeydown="if(event.key==='Enter') enviarMensajeCopilot();" />
+         <textarea id="copilot-user-input" rows="1" placeholder="Pregunta algo o pega una captura con Ctrl+V..."></textarea>
          <button type="button" id="copilot-btn-send" class="copilot-btn-send" onclick="enviarMensajeCopilot();" title="Enviar mensaje">
             <i class="fas fa-paper-plane"></i>
          </button>
       </div>
       <div class="copilot-footer-hints">
-         <span><i class="fas fa-keyboard mr-1"></i> Enter para enviar</span>
-         <span><i class="fas fa-file-image mr-1"></i> Pega capturas con Ctrl+V</span>
+         <span><i class="fas fa-keyboard mr-1"></i> Enter env&iacute;a &middot; Shift+Enter salto</span>
+         <span><i class="fas fa-file-image mr-1"></i> Pega capturas Ctrl+V</span>
       </div>
    </div>
 </div>
 
 <script type="text/javascript">
    var copilotHistorial = [];
+   var copilotSessionMessages = [];
    var copilotAdjuntoActual = null; // { base64: '...', nombre: '...', mime: '...', tamanoFormateado: '...', isImage: bool }
+   var BOWIE_CHAT_SESSION_KEY = 'bowie_chat_session_v1';
+
+   function guardarSesionChatCopilot() {
+      try {
+         var payload = {
+            historial: copilotHistorial.slice(-24),
+            mensajes: copilotSessionMessages.slice(-24)
+         };
+         sessionStorage.setItem(BOWIE_CHAT_SESSION_KEY, JSON.stringify(payload));
+      } catch (e) { }
+   }
+
+   function alternarTamanoBowie() {
+      var box = document.getElementById('arco-copilot-box');
+      if (!box) return;
+      var expandido = box.classList.toggle('copilot-expanded');
+      try { localStorage.setItem('bowie_expanded', expandido ? '1' : '0'); } catch (e) { }
+      var icon = $('#copilot-btn-expand i');
+      if (expandido) {
+         icon.removeClass('fa-expand-alt').addClass('fa-compress-alt');
+         $('#copilot-btn-expand').attr('title', 'Contraer panel');
+      } else {
+         icon.removeClass('fa-compress-alt').addClass('fa-expand-alt');
+         $('#copilot-btn-expand').attr('title', 'Expandir panel');
+         posicionarVentanaSegunBoton();
+      }
+   }
 
    function manejarArchivoInputCopilot(files) {
       if (!files || files.length === 0) return;
@@ -801,9 +1129,129 @@
          }
          box.show().removeClass('bowie-anim-out').addClass('bowie-anim-in').css('display', 'flex');
          actualizarContextoPantalla();
+         cargarAlertasProactivasCopilot();
+         suscribirProgresoSignalRCopilot();
          $('#copilot-user-input').focus();
          var body = document.getElementById('copilot-chat-body');
          if (body) body.scrollTop = body.scrollHeight;
+      }
+   }
+
+   var copilotAlertasCargadas = false;
+   var copilotRequestIdActivo = null;
+
+   function suscribirProgresoSignalRCopilot() {
+      try {
+         if (window.connection && typeof window.connection.on === 'function' && !window.connection._bowieProgressBound) {
+            window.connection.on('bowieProgress', function (reqId, msg) {
+               if (reqId && copilotRequestIdActivo && reqId === copilotRequestIdActivo && msg) {
+                  var el = $('.copilot-thinking-card[data-req-id="' + reqId + '"] .copilot-thinking-text');
+                  if (el.length) el.text(msg);
+               }
+            });
+            window.connection._bowieProgressBound = true;
+         }
+      } catch (e) { }
+   }
+
+   function cargarAlertasProactivasCopilot() {
+      if (copilotAlertasCargadas) return;
+      copilotAlertasCargadas = true;
+      $.ajax({
+         url: '@Url.Action("AlertasProactivas", "AiAssistant", new { area = "" })',
+         type: 'GET',
+         headers: { 'x-app-cid': $('#__cid').val() || '' },
+         success: function (res) {
+            var cont = $('#copilot-proactive-alerts');
+            if (!cont.length) return;
+            cont.empty();
+            if (res && res.success && Array.isArray(res.alertas) && res.alertas.length > 0) {
+               for (var i = 0; i < res.alertas.length; i++) {
+                  var al = res.alertas[i];
+                  var sevClass = al.severidad === 'danger' ? 'sev-danger' : (al.severidad === 'info' ? 'sev-info' : 'sev-warning');
+                  var $pill = $('<button type="button" class="copilot-alert-pill ' + sevClass + '"></button>');
+                  $pill.html('<i class="fas ' + escapeHtmlCopilot(al.icono || 'fa-bell') + '"></i><span>' + escapeHtmlCopilot(al.titulo + ': ' + al.valor) + '</span>');
+                  (function (promptTxt) {
+                     $pill.on('click', function () {
+                        enviarPreguntaRapida(promptTxt);
+                     });
+                  })(al.promptSugerido || al.titulo);
+                  cont.append($pill);
+               }
+            }
+         },
+         error: function () {
+            copilotAlertasCargadas = false;
+         }
+      });
+   }
+
+   function ajustarAlturaInputCopilot() {
+      var el = document.getElementById('copilot-user-input');
+      if (!el) return;
+      el.style.height = 'auto';
+      var maxH = 112;
+      el.style.height = Math.min(el.scrollHeight, maxH) + 'px';
+   }
+
+   function actualizarChipsContextualesCopilot(label) {
+      var cont = $('#copilot-quick-chips');
+      if (!cont.length) return;
+      var t = (label || '').toLowerCase();
+      var chips;
+
+      if (t.indexOf('venta') !== -1 || t.indexOf('comprob') !== -1 || t.indexOf('cotiz') !== -1 || t.indexOf('cobran') !== -1 || t.indexOf('caja') !== -1) {
+         chips = [
+            { label: 'Ventas MoM vs YoY', prompt: 'Analiza las ventas netas de esta sede comparando contra mes anterior y año pasado en tabla.' },
+            { label: 'Cobranzas vencidas', prompt: 'Detalla nuestras cuentas por cobrar a crédito pendientes por antigüedad y top deudores.' },
+            { label: 'Márgenes del mes', prompt: 'Analiza la rentabilidad y márgenes unitarios del mes y nuestro embudo de cotizaciones.' },
+            { label: 'Exportar Ventas Excel', prompt: 'Exporta en Excel el detalle completo de ventas recientes del año actual.' }
+         ];
+      } else if (t.indexOf('invent') !== -1 || t.indexOf('almac') !== -1 || t.indexOf('saldo') !== -1 || t.indexOf('kardex') !== -1 || t.indexOf('product') !== -1 || t.indexOf('merma') !== -1) {
+         chips = [
+            { label: 'Stock crítico', prompt: 'Muéstrame el top 15 de productos comerciales con stock crítico o agotado en tabla.' },
+            { label: 'Valorización y baja rotación', prompt: 'Analiza la valorización de inventario por almacén y los productos sin salida en el último mes.' },
+            { label: 'Mermas y consumos', prompt: 'Detalla las órdenes de producción, guías emitidas, consumos internos y mermas del mes.' },
+            { label: 'Exportar Stock Excel', prompt: 'Exporta a Excel el listado completo de productos con stock crítico.' }
+         ];
+      } else if (t.indexOf('emitid') !== -1 || t.indexOf('sunat') !== -1 || t.indexOf('resumen diario') !== -1) {
+         chips = [
+            { label: 'Estado SUNAT', prompt: 'Analiza el estado SUNAT de comprobantes electrónicos del año actual y lista pendientes o rechazados.' },
+            { label: 'Exportar alertas FE', prompt: 'Exporta en Excel todos los comprobantes electrónicos pendientes o con alerta SUNAT.' },
+            { label: 'Notas de crédito', prompt: 'Detalla el resumen de notas de crédito emitidas y detracciones del año actual.' }
+         ];
+      } else if (t.indexOf('marcaci') !== -1 || t.indexOf('asistenc') !== -1 || t.indexOf('planilla') !== -1 || t.indexOf('personal') !== -1 || t.indexOf('epp') !== -1 || t.indexOf('vacac') !== -1) {
+         chips = [
+            { label: 'Asistencias hoy', prompt: 'Muéstrame el resumen real de asistencias de hoy y colaboradores con marcas incompletas.' },
+            { label: 'Planillas, Préstamos y EPPs', prompt: 'Dame el estado ejecutivo de procesos de planilla, préstamos vencidos y EPPs por renovar.' },
+            { label: 'Marcación por colaborador', prompt: '¿Cómo consulto la marcación puntual de un colaborador?' }
+         ];
+      } else if (t.indexOf('market') !== -1 || t.indexOf('lead') !== -1 || t.indexOf('moodboard') !== -1 || t.indexOf('catalog') !== -1) {
+         chips = [
+            { label: 'Métricas Leads/Moodboard', prompt: 'Analiza el embudo de leads y las visitas Moodboard de la sede activa.' },
+            { label: 'Reglas de catálogos', prompt: 'Explícame las reglas vigentes para entrega de catálogos y niveles de fidelización.' },
+            { label: 'Leads recientes', prompt: 'Muéstrame los prospectos / leads más recientes y su avance.' }
+         ];
+      } else {
+         chips = [
+            { label: 'Resumen gerencial', prompt: 'Dame un análisis ejecutivo completo del estado actual: ventas del mes, márgenes, cobranzas a crédito, SUNAT e inventario crítico.' },
+            { label: 'Cobranzas a crédito', prompt: 'Analiza las cuentas por cobrar pendientes por antigüedad y top clientes deudores.' },
+            { label: 'Márgenes del mes', prompt: 'Analiza los productos con mayor margen bruto y el embudo de cotizaciones del mes.' },
+            { label: 'Estado SUNAT', prompt: 'Verifica el estado SUNAT de comprobantes electrónicos pendientes u observados.' },
+            { label: 'Valorización almacén', prompt: 'Analiza la valorización del inventario por almacén y artículos de baja rotación.' }
+         ];
+      }
+
+      cont.empty();
+      for (var i = 0; i < chips.length; i++) {
+         var ch = chips[i];
+         var $btn = $('<button type="button" class="copilot-chip-btn"></button>').text(ch.label);
+         (function (p) {
+            $btn.on('click', function () {
+               enviarPreguntaRapida(p);
+            });
+         })(ch.prompt);
+         cont.append($btn);
       }
    }
 
@@ -840,6 +1288,7 @@
       if (label !== ultimoContextoPantalla) {
          ultimoContextoPantalla = label;
          $('#copilot-context-path').html('<i class="fas fa-map-marker-alt text-primary"></i> Pantalla: <strong>' + escapeHtmlCopilot(label) + '</strong>');
+         actualizarChipsContextualesCopilot(label);
       }
    }
 
@@ -896,6 +1345,7 @@
       if (!mensaje && !adjuntoParaEnviar) return;
 
       input.val('');
+      ajustarAlturaInputCopilot();
       quitarAdjuntoCopilot();
       var body = $('#copilot-chat-body');
 
@@ -918,9 +1368,12 @@
       body.append('<div class="copilot-msg-user">' + userMsgHtml + '</div>');
       body.scrollTop(body.prop('scrollHeight'));
 
-      // 2. Indicador Moderno de "Pensando..." (Wave Dots)
+      // 2. Indicador Moderno de "Pensando..." (Wave Dots + progreso SignalR)
+      var reqId = 'bw-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+      copilotRequestIdActivo = reqId;
+      suscribirProgresoSignalRCopilot();
       var loadingId = 'copilot-loading-' + Date.now();
-      var loadingHtml = '<div id="' + loadingId + '" class="copilot-thinking-card">' +
+      var loadingHtml = '<div id="' + loadingId + '" data-req-id="' + reqId + '" class="copilot-thinking-card">' +
                         '  <div class="copilot-wave-dots"><span></span><span></span><span></span></div>' +
                         '  <span class="copilot-thinking-text">BOWIE est&aacute; consultando y analizando...</span>' +
                         '</div>';
@@ -932,156 +1385,286 @@
          mensaje: mensaje,
          rutaActual: window.location.pathname,
          moduloActual: obtenerNombrePantallaActual() || document.title,
-         historial: copilotHistorial.slice(-6),
+         historial: copilotHistorial.slice(-14),
+         clientRequestId: reqId,
          archivoAdjuntoBase64: adjuntoParaEnviar ? adjuntoParaEnviar.base64 : null,
          archivoAdjuntoNombre: adjuntoParaEnviar ? adjuntoParaEnviar.nombre : null,
          archivoAdjuntoMime: adjuntoParaEnviar ? adjuntoParaEnviar.mime : null
       };
 
-      // Registrar mensaje de usuario en memoria local
+      // Registrar mensaje de usuario en memoria local y sesion
       var textoHist = mensaje || ('[Archivo adjunto: ' + (adjuntoParaEnviar ? adjuntoParaEnviar.nombre : 'archivo') + ']');
       copilotHistorial.push({ rol: 'user', texto: textoHist });
+      var userHtmlSession = '';
+      if (adjuntoParaEnviar) {
+         if (adjuntoParaEnviar.isImage) {
+            userHtmlSession += '<em style="opacity: 0.9;">[Imagen adjunta: ' + escapeHtmlCopilot(adjuntoParaEnviar.nombre || 'captura') + ']</em><br/>';
+         } else {
+            userHtmlSession += '<div class="small mb-1 font-weight-bold" style="background: rgba(255,255,255,0.25); padding: 3px 8px; border-radius: 6px; display: inline-block;">' +
+                               '<i class="fas fa-paperclip mr-1"></i> ' + escapeHtmlCopilot(adjuntoParaEnviar.nombre) + ' (' + adjuntoParaEnviar.tamanoFormateado + ')</div><br/>';
+         }
+      }
+      userHtmlSession += mensaje ? escapeHtmlCopilot(mensaje) : '<em style="opacity: 0.9;">Analizar archivo adjunto</em>';
+      copilotSessionMessages.push({ role: 'user', html: userHtmlSession });
+      guardarSesionChatCopilot();
 
       // 4. Llamada al Controller
       $.ajax({
          url: '@Url.Action("Preguntar", "AiAssistant", new { area = "" })',
          type: 'POST',
+         headers: { 'x-app-cid': $('#__cid').val() || '' },
          contentType: 'application/json; charset=utf-8',
          data: JSON.stringify(payload),
          success: function (res) {
             $('#' + loadingId).remove();
             if (res && res.success) {
-               // Registrar respuesta del modelo en memoria conversacional
+               // Registrar respuesta del modelo en memoria conversacional y sesion
                copilotHistorial.push({ rol: 'model', texto: res.respuestaMarkdown });
-
-               var parsedHtml = parseMarkdownToHtml(res.respuestaMarkdown);
-               
-               // Si viene accion sugerida de modulo
-               var actionHtml = '';
-               if (res.urlSugerida) {
-                  var safeNombre = (res.nombreModuloSugerido || 'Modulo').replace(/'/g, "\\'");
-                  var safeUrl = res.urlSugerida.replace(/'/g, "\\'");
-                  actionHtml = '<div class="mt-2 pt-2 border-top" style="border-color: rgba(0,0,0,0.06) !important;">' +
-                               '<button type="button" onclick="navegarModuloDesdeCopilot(\'' + safeUrl + '\', \'' + safeNombre + '\');" class="btn btn-xs btn-outline-primary font-weight-bold px-3 py-1.5" style="border-radius: 8px; font-size: 0.76rem; letter-spacing: 0.2px;">' +
-                               '<i class="fas fa-external-link-alt mr-1.5"></i> Abrir ' + escapeHtmlCopilot(res.nombreModuloSugerido || 'Modulo') +
-                               '</button></div>';
-               }
-
-               // Si viene archivo descargable adjunto (Excel, PDF, Word)
-               var fileHtml = '';
-               if (res.archivoDescarga && res.archivoDescarga.fileId) {
-                  var f = res.archivoDescarga;
-                  var fileIcon = 'fa-file-alt';
-                  var fileColor = '#0d6efd';
-                  var bgBadge = '#f0f7ff';
-                  var borderBadge = '#b8d5ff';
-                  var btnColor = 'btn-primary';
-
-                  var tipoUpper = (f.tipo || '').toUpperCase();
-                  if (tipoUpper === 'EXCEL' || tipoUpper === 'XLSX') {
-                     fileIcon = 'fa-file-excel';
-                     fileColor = '#107c41';
-                     bgBadge = '#eaf7ee';
-                     borderBadge = '#bce6c5';
-                     btnColor = 'btn-success';
-                  } else if (tipoUpper === 'PDF') {
-                     fileIcon = 'fa-file-pdf';
-                     fileColor = '#d93025';
-                     bgBadge = '#fdf0ef';
-                     borderBadge = '#f7c3c0';
-                     btnColor = 'btn-danger';
-                  } else if (tipoUpper === 'WORD' || tipoUpper === 'DOCX') {
-                     fileIcon = 'fa-file-word';
-                     fileColor = '#185abd';
-                     bgBadge = '#eff4fc';
-                     borderBadge = '#bed4f7';
-                     btnColor = 'btn-primary';
+               copilotSessionMessages.push({
+                  role: 'ai',
+                  res: {
+                     respuestaMarkdown: res.respuestaMarkdown,
+                     urlSugerida: res.urlSugerida,
+                     nombreModuloSugerido: res.nombreModuloSugerido,
+                     grafico: res.grafico,
+                     archivoDescarga: res.archivoDescarga,
+                     esGeminiActivo: res.esGeminiActivo,
+                     modeloUsado: res.modeloUsado,
+                     fuentesConsultadas: res.fuentesConsultadas
                   }
+               });
+               guardarSesionChatCopilot();
 
-                  var downloadUrl = '@Url.Action("DescargarArchivo", "AiAssistant", new { area = "" })' + '?fileId=' + encodeURIComponent(f.fileId);
-
-                  fileHtml = '<div class="copilot-file-card mt-2 p-2.5 rounded" style="background:' + bgBadge + '; border: 1px solid ' + borderBadge + ';">' +
-                             '  <div class="d-flex align-items-center justify-content-between">' +
-                             '    <div class="d-flex align-items-center" style="gap: 10px; min-width: 0;">' +
-                             '      <div style="font-size: 26px; color: ' + fileColor + '; line-height: 1;">' +
-                             '        <i class="fas ' + fileIcon + '"></i>' +
-                             '      </div>' +
-                             '      <div style="min-width: 0;">' +
-                             '        <div class="font-weight-bold text-truncate" style="font-size: 0.82rem; color: #0f172a;" title="' + escapeHtmlCopilot(f.nombre) + '">' + escapeHtmlCopilot(f.nombre) + '</div>' +
-                             '        <div class="text-muted" style="font-size: 0.7rem;">' + (f.tamanoFormateado || '') + ' &bull; Formato ' + f.tipo + '</div>' +
-                             '      </div>' +
-                             '    </div>' +
-                             '    <a href="' + downloadUrl + '" target="_blank" download class="btn btn-xs ' + btnColor + ' ml-2 px-3 py-1.5 text-white font-weight-bold" style="font-size: 0.75rem; border-radius: 8px; white-space: nowrap; text-decoration: none;">' +
-                             '      <i class="fas fa-download mr-1"></i> Descargar' +
-                             '    </a>' +
-                             '  </div>' +
-                             '</div>';
-               }
-
-               // Si viene un grafico estructurado en res.grafico y no estaba incrustado en el markdown
-               var chartHtml = '';
-               if (res.grafico && parsedHtml.indexOf('copilot-chart-card') === -1) {
-                  var directChartId = 'copilot-chart-' + Math.random().toString(36).substring(2, 10);
-                  copilotPendingCharts.push({
-                     id: directChartId,
-                     config: {
-                        type: res.grafico.tipo,
-                        title: res.grafico.titulo,
-                        labels: res.grafico.etiquetas,
-                        data: res.grafico.valores,
-                        colors: res.grafico.colores,
-                        note: res.grafico.nota
-                     }
-                  });
-
-                  var gTipo = (res.grafico.tipo || 'doughnut').toLowerCase();
-                  var gIcon = (gTipo === 'doughnut' || gTipo === 'pie') ? 'fa-chart-pie' : (gTipo === 'bar' ? 'fa-chart-bar' : 'fa-chart-line');
-                  var gTipoNom = (gTipo === 'doughnut') ? 'Dona' : (gTipo === 'pie' ? 'Torta' : (gTipo === 'bar' ? 'Barras' : 'Tendencia'));
-                  var gTit = escapeHtmlCopilot(res.grafico.titulo || 'Metricas y Estadisticas');
-                  var gNota = res.grafico.nota ? escapeHtmlCopilot(res.grafico.nota) : '';
-
-                  chartHtml = '<div class="copilot-chart-card">' +
-                              '  <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1.5 border-bottom" style="border-color: #edf2f7 !important;">' +
-                              '    <div class="d-flex align-items-center text-truncate mr-2" style="gap: 6px; min-width: 0;">' +
-                              '      <i class="fas ' + gIcon + ' text-primary" style="font-size: 0.9rem;"></i>' +
-                              '      <span class="font-weight-600 text-truncate chart-title-text" style="font-size: 0.8rem; color: #1e293b;" title="' + gTit + '">' + gTit + '</span>' +
-                              '    </div>' +
-                              '    <span class="badge badge-light border text-muted px-2 py-0.5" style="font-size: 0.65rem; border-radius: 10px; text-transform: uppercase;">' + gTipoNom + '</span>' +
-                              '  </div>' +
-                              '  <div class="copilot-chart-container">' +
-                              '    <canvas id="' + directChartId + '"></canvas>' +
-                              '  </div>' +
-                              (gNota ? ('  <div class="text-muted mt-1.5 text-center" style="font-size: 0.69rem; font-style: italic;">' + gNota + '</div>') : '') +
-                              '</div>';
-               }
-
-               var botHeaderHtml = '<div class="d-flex align-items-center mb-1 text-primary font-weight-bold" style="font-size: 0.72rem; gap: 5px;">' +
-                                   '<i class="fas fa-robot text-primary"></i> BOWIE' +
-                                   '</div>';
-
-               body.append('<div class="copilot-msg-ai">' + botHeaderHtml + parsedHtml + chartHtml + actionHtml + fileHtml + '</div>');
-               renderizarGraficosPendientesCopilot();
-               
-
+               renderizarBurbujaAiCopilot(body, res);
             } else {
-               body.append('<div class="copilot-msg-ai text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> ' + (res && res.message ? res.message : 'No se pudo obtener respuesta.') + '</div>');
+               body.append('<div class="copilot-msg-ai text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> ' + escapeHtmlCopilot(res && res.message ? res.message : 'No se pudo obtener respuesta.') + '</div>');
             }
             body.scrollTop(body.prop('scrollHeight'));
          },
          error: function (xhr, status, error) {
             $('#' + loadingId).remove();
-            body.append('<div class="copilot-msg-ai text-danger"><i class="fas fa-times-circle mr-1"></i> Error de conexion con BOWIE: ' + error + '</div>');
+            body.append('<div class="copilot-msg-ai text-danger"><i class="fas fa-times-circle mr-1"></i> Error de conexion con BOWIE: ' + escapeHtmlCopilot(error || status || 'Error') + '</div>');
             body.scrollTop(body.prop('scrollHeight'));
          }
       });
    }
 
+   function renderizarBurbujaAiCopilot(body, res) {
+      var parsedHtml = parseMarkdownToHtml(res.respuestaMarkdown);
+
+      // Si viene accion sugerida de modulo
+      var actionHtml = '';
+      if (res.urlSugerida) {
+         var safeNombre = (res.nombreModuloSugerido || 'Modulo').replace(/'/g, "\\'");
+         var safeUrl = res.urlSugerida.replace(/'/g, "\\'");
+         actionHtml = '<div class="mt-2 pt-2 border-top" style="border-color: rgba(0,0,0,0.06) !important;">' +
+                      '<button type="button" onclick="navegarModuloDesdeCopilot(\'' + safeUrl + '\', \'' + safeNombre + '\');" class="btn btn-xs btn-outline-primary font-weight-bold px-3 py-1.5" style="border-radius: 8px; font-size: 0.76rem; letter-spacing: 0.2px;">' +
+                      '<i class="fas fa-external-link-alt mr-1.5"></i> Abrir ' + escapeHtmlCopilot(res.nombreModuloSugerido || 'Modulo') +
+                      '</button></div>';
+      }
+
+      // Si viene archivo descargable adjunto (Excel, PDF, Word)
+      var fileHtml = '';
+      if (res.archivoDescarga && res.archivoDescarga.fileId) {
+         var f = res.archivoDescarga;
+         var fileIcon = 'fa-file-alt';
+         var fileColor = '#0d6efd';
+         var bgBadge = '#f0f7ff';
+         var borderBadge = '#b8d5ff';
+         var btnColor = 'btn-primary';
+
+         var tipoUpper = (f.tipo || '').toUpperCase();
+         if (tipoUpper === 'EXCEL' || tipoUpper === 'XLSX') {
+            fileIcon = 'fa-file-excel';
+            fileColor = '#107c41';
+            bgBadge = '#eaf7ee';
+            borderBadge = '#bce6c5';
+            btnColor = 'btn-success';
+         } else if (tipoUpper === 'PDF') {
+            fileIcon = 'fa-file-pdf';
+            fileColor = '#d93025';
+            bgBadge = '#fdf0ef';
+            borderBadge = '#f7c3c0';
+            btnColor = 'btn-danger';
+         } else if (tipoUpper === 'WORD' || tipoUpper === 'DOCX') {
+            fileIcon = 'fa-file-word';
+            fileColor = '#185abd';
+            bgBadge = '#eff4fc';
+            borderBadge = '#bed4f7';
+            btnColor = 'btn-primary';
+         }
+
+         var downloadUrl = '@Url.Action("DescargarArchivo", "AiAssistant", new { area = "" })' + '?fileId=' + encodeURIComponent(f.fileId);
+
+         fileHtml = '<div class="copilot-file-card mt-2 p-2.5 rounded" style="background:' + bgBadge + '; border: 1px solid ' + borderBadge + ';">' +
+                    '  <div class="d-flex align-items-center justify-content-between">' +
+                    '    <div class="d-flex align-items-center" style="gap: 10px; min-width: 0;">' +
+                    '      <div style="font-size: 26px; color: ' + fileColor + '; line-height: 1;">' +
+                    '        <i class="fas ' + fileIcon + '"></i>' +
+                    '      </div>' +
+                    '      <div style="min-width: 0;">' +
+                    '        <div class="font-weight-bold text-truncate copilot-file-name" style="font-size: 0.82rem; color: #0f172a;" title="' + escapeHtmlCopilot(f.nombre) + '">' + escapeHtmlCopilot(f.nombre) + '</div>' +
+                    '        <div class="text-muted" style="font-size: 0.7rem;">' + escapeHtmlCopilot(f.tamanoFormateado || '') + ' &bull; Formato ' + escapeHtmlCopilot(f.tipo || '') + '</div>' +
+                    '      </div>' +
+                    '    </div>' +
+                    '    <a href="' + downloadUrl + '" target="_blank" download class="btn btn-xs ' + btnColor + ' ml-2 px-3 py-1.5 text-white font-weight-bold" style="font-size: 0.75rem; border-radius: 8px; white-space: nowrap; text-decoration: none;">' +
+                    '      <i class="fas fa-download mr-1"></i> Descargar' +
+                    '    </a>' +
+                    '  </div>' +
+                    '</div>';
+      }
+
+      // Si viene un grafico estructurado en res.grafico y no estaba incrustado en el markdown
+      var chartHtml = '';
+      if (res.grafico && parsedHtml.indexOf('copilot-chart-card') === -1) {
+         var directChartId = 'copilot-chart-' + Math.random().toString(36).substring(2, 10);
+         copilotPendingCharts.push({
+            id: directChartId,
+            config: {
+               type: res.grafico.tipo,
+               title: res.grafico.titulo,
+               labels: res.grafico.etiquetas,
+               data: res.grafico.valores,
+               colors: res.grafico.colores,
+               note: res.grafico.nota
+            }
+         });
+
+         var gTipo = (res.grafico.tipo || 'doughnut').toLowerCase();
+         var gIcon = (gTipo === 'doughnut' || gTipo === 'pie') ? 'fa-chart-pie' : (gTipo === 'bar' ? 'fa-chart-bar' : 'fa-chart-line');
+         var gTipoNom = (gTipo === 'doughnut') ? 'Dona' : (gTipo === 'pie' ? 'Torta' : (gTipo === 'bar' ? 'Barras' : 'Tendencia'));
+         var gTit = escapeHtmlCopilot(res.grafico.titulo || 'Metricas y Estadisticas');
+         var gNota = res.grafico.nota ? escapeHtmlCopilot(res.grafico.nota) : '';
+
+         chartHtml = '<div class="copilot-chart-card">' +
+                     '  <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1.5 border-bottom" style="border-color: #edf2f7 !important;">' +
+                     '    <div class="d-flex align-items-center text-truncate mr-2" style="gap: 6px; min-width: 0;">' +
+                     '      <i class="fas ' + gIcon + ' text-primary" style="font-size: 0.9rem;"></i>' +
+                     '      <span class="font-weight-600 text-truncate chart-title-text" style="font-size: 0.8rem; color: #1e293b;" title="' + gTit + '">' + gTit + '</span>' +
+                     '    </div>' +
+                     '    <span class="badge badge-light border text-muted px-2 py-0.5" style="font-size: 0.65rem; border-radius: 10px; text-transform: uppercase;">' + gTipoNom + '</span>' +
+                     '  </div>' +
+                     '  <div class="copilot-chart-container">' +
+                     '    <canvas id="' + directChartId + '"></canvas>' +
+                     '  </div>' +
+                     (gNota ? ('  <div class="text-muted mt-1.5 text-center" style="font-size: 0.69rem; font-style: italic;">' + gNota + '</div>') : '') +
+                     '</div>';
+      }
+
+      // Fuentes consultadas y estado del motor
+      var sourcesHtml = '';
+      if (res.fuentesConsultadas && res.fuentesConsultadas.length > 0) {
+         var pills = '';
+         for (var si = 0; si < res.fuentesConsultadas.length; si++) {
+            pills += '<span class="copilot-source-pill">' + escapeHtmlCopilot(res.fuentesConsultadas[si]) + '</span>';
+         }
+         sourcesHtml = '<div class="copilot-sources-bar"><i class="fas fa-database"></i><span>Fuentes verificadas:</span>' + pills + '</div>';
+      }
+
+      var fallbackBadge = '';
+      if (res.esGeminiActivo === false) {
+         fallbackBadge = '<span class="badge badge-warning ml-auto" style="font-size: 0.62rem;" title="Respuesta generada con consultas directas de respaldo">Modo contingencia</span>';
+      } else if (res.modeloUsado) {
+         fallbackBadge = '<span class="text-muted ml-auto font-weight-normal" style="font-size: 0.63rem;" title="Motor activo">' + escapeHtmlCopilot(res.modeloUsado) + '</span>';
+      }
+
+      var botHeaderHtml = '<div class="d-flex align-items-center mb-1 text-primary font-weight-bold" style="font-size: 0.72rem; gap: 5px;">' +
+                          '<i class="fas fa-robot text-primary"></i> BOWIE' + fallbackBadge +
+                          '</div>';
+
+      var $msg = $('<div class="copilot-msg-ai">' + botHeaderHtml + parsedHtml + chartHtml + sourcesHtml + actionHtml + fileHtml + '</div>');
+      var $actionsBar = $('<div class="copilot-msg-actions"></div>');
+
+      var $btnCopy = $('<button type="button" class="copilot-msg-action-btn"><i class="far fa-copy"></i><span>Copiar</span></button>');
+      (function (rawTxt, $b) {
+         $b.on('click', function () {
+            var doneUi = function () {
+               $b.find('span').text('Copiado');
+               setTimeout(function () { $b.find('span').text('Copiar'); }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+               navigator.clipboard.writeText(rawTxt || '').then(doneUi).catch(function () { doneUi(); });
+            } else {
+               var ta = document.createElement('textarea');
+               ta.value = rawTxt || '';
+               document.body.appendChild(ta);
+               ta.select();
+               try { document.execCommand('copy'); } catch (e) { }
+               document.body.removeChild(ta);
+               doneUi();
+            }
+         });
+      })(res.respuestaMarkdown || '', $btnCopy);
+      $actionsBar.append($btnCopy);
+
+      if ($msg.find('.copilot-md-table').length > 0) {
+         var $btnCsv = $('<button type="button" class="copilot-msg-action-btn"><i class="fas fa-file-csv text-success"></i><span>Exportar tabla (.csv)</span></button>');
+         $btnCsv.on('click', function () {
+            var tables = $msg.find('.copilot-md-table');
+            var csvRows = [];
+            var atSign = String.fromCharCode(64);
+            tables.each(function (tIdx, tbl) {
+               if (tIdx > 0) csvRows.push('');
+               $(tbl).find('tr').each(function (_, tr) {
+                  var rowCells = [];
+                  $(tr).find('th, td').each(function (_, cell) {
+                     var txt = $(cell).text().replace(/\s+/g, ' ').trim();
+                     if (txt && (txt.charAt(0) === '=' || txt.charAt(0) === '+' || txt.charAt(0) === atSign)) {
+                        txt = "'" + txt;
+                     }
+                     rowCells.push('"' + txt.replace(/"/g, '""') + '"');
+                  });
+                  csvRows.push(rowCells.join(';'));
+               });
+            });
+            var blob = new Blob(['\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'Bowie_Tabla_' + Date.now() + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+         });
+         $actionsBar.append($btnCsv);
+      }
+
+      $msg.append($actionsBar);
+      body.append($msg);
+      renderizarGraficosPendientesCopilot();
+   }
+
+   function restaurarSesionChatCopilot() {
+      try {
+         var raw = sessionStorage.getItem(BOWIE_CHAT_SESSION_KEY);
+         if (!raw) return;
+         var data = JSON.parse(raw);
+         if (!data) return;
+         if (Array.isArray(data.historial)) copilotHistorial = data.historial;
+         if (Array.isArray(data.mensajes) && data.mensajes.length > 0) {
+            copilotSessionMessages = data.mensajes;
+            var body = $('#copilot-chat-body');
+            for (var i = 0; i < copilotSessionMessages.length; i++) {
+               var m = copilotSessionMessages[i];
+               if (m.role === 'user' && m.html) {
+                  body.append('<div class="copilot-msg-user">' + m.html + '</div>');
+               } else if (m.role === 'ai' && m.res) {
+                  renderizarBurbujaAiCopilot(body, m.res);
+               }
+            }
+            body.scrollTop(body.prop('scrollHeight'));
+         }
+      } catch (e) { }
+   }
+
    function limpiarChatCopilot() {
       copilotHistorial = [];
+      copilotSessionMessages = [];
+      try { sessionStorage.removeItem(BOWIE_CHAT_SESSION_KEY); } catch (e) { }
       quitarAdjuntoCopilot();
       var body = $('#copilot-chat-body');
       body.find('.copilot-msg-user, .copilot-msg-ai, .copilot-thinking-card').remove();
-
    }
 
    function escapeHtmlCopilot(text) {
@@ -1155,7 +1738,7 @@
       'almaceninterno': 'almacenInterno/index',
       'merchandising': 'merchandising/index',
       'saldointerno': 'saldoInterno/index',
-      'reposaldointerno': 'repoSaldoInterno/index',
+      'reposaldointerno': 'repoSaldo/index', // Saldo Unidades de Marketing retirado: va a Inventarios
       'repokardexinterno': 'repoKardexInterno/index',
       'reporteinterno': 'reporteInterno/index',
       'comprobante': 'comprobante/index',
@@ -1206,7 +1789,23 @@
       'pedidocompra': 'pedidoCompra/index',
       'pedidoscompra': 'pedidoCompra/index',
       'docemitido': 'docEmitido/index',
+      'documentosemitidos': 'docEmitido/index',
+      'sunat': 'docEmitido/index',
       'resumendiario': 'resumenDiario/index',
+      'margen': 'repoMargenUnitario/index',
+      'margenes': 'repoMargenUnitario/index',
+      'repomargenunitario': 'repoMargenUnitario/index',
+      'cuentabanco': 'cuentaBanco/index',
+      'bancos': 'cuentaBanco/index',
+      'bancariza': 'bancariza/index',
+      'detraccion': 'detraccion/index',
+      'detracciones': 'detraccion/index',
+      'entregaepp': 'entregaEpp/index',
+      'epp': 'entregaEpp/index',
+      'epps': 'entregaEpp/index',
+      'reposaldoval': 'repoSaldoVal/index',
+      'saldovalorizado': 'repoSaldoVal/index',
+      'calendario': 'calendario/index',
       'usuario': 'usuario/index',
       'usuarios': 'usuario/index',
       'rol': 'rol/index',
@@ -1360,7 +1959,7 @@
          return;
       }
       var s = document.createElement('script');
-      s.src = '/plugins/chart.js/chart.min.js';
+      s.src = '@Url.Content("~/plugins/chart.js/chart.min.js")';
       s.onload = function () {
          callback();
       };
@@ -1370,13 +1969,48 @@
       document.head.appendChild(s);
    }
 
+   function formatInlineMarkdownCopilot(escapedText, inlineCodeStore) {
+      if (!escapedText) return '';
+      var linkStore = [];
+      var out = escapedText.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (match, label, rawUrl) {
+         var decodedUrl = rawUrl.replace(/&amp;/g, '&').trim();
+         if (/^(javascript|vbscript|data):/i.test(decodedUrl)) {
+            return label;
+         }
+         var idx = linkStore.length;
+         var cleanUrlAttr = decodedUrl.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+         var rawLabelDecoded = label.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+         var cleanLabelAttr = rawLabelDecoded.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+         linkStore.push(
+            '<a href="javascript:void(0);" onclick="navegarModuloDesdeCopilot(\'' + cleanUrlAttr + '\', \'' + cleanLabelAttr + '\'); return false;" class="text-primary font-weight-bold" style="text-decoration: underline; cursor: pointer;">' +
+            label + ' <i class="fas fa-external-link-alt fa-xs ml-0.5"></i></a>'
+         );
+         return '%%BOWIE_LINK_' + idx + '%%';
+      });
+
+      out = out.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+      out = out.replace(/(^|[^\*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+
+      out = out.replace(/%%BOWIE_LINK_(\d+)%%/g, function (_, idx) {
+         return linkStore[parseInt(idx, 10)] || '';
+      });
+      if (inlineCodeStore) {
+         out = out.replace(/%%BOWIE_INLINE_(\d+)%%/g, function (_, idx) {
+            return inlineCodeStore[parseInt(idx, 10)] || '';
+         });
+      }
+      return out;
+   }
+
    function parseMarkdownToHtml(md) {
       if (!md) return '';
-      var html = md;
+      var text = String(md).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
       // 1. Extraer bloques de graficos interactivos (```chart ... ``` o ```chartjs ... ``` o ```json-chart ... ```)
+      var chartStore = [];
       var chartBlockRegex = /```(?:chart|chartjs|json-chart)\s*([\s\S]*?)```/gi;
-      html = html.replace(chartBlockRegex, function (match, jsonContent) {
+      text = text.replace(chartBlockRegex, function (match, jsonContent) {
+         var idx = chartStore.length;
          try {
             var rawJson = jsonContent.trim();
             var config = JSON.parse(rawJson);
@@ -1389,42 +2023,203 @@
             var titulo = escapeHtmlCopilot(config.title || config.titulo || 'Metricas y Estadisticas');
             var nota = config.note || config.nota ? escapeHtmlCopilot(config.note || config.nota) : '';
 
-            return '<div class="copilot-chart-card">' +
-                   '  <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1.5 border-bottom" style="border-color: #edf2f7 !important;">' +
-                   '    <div class="d-flex align-items-center text-truncate mr-2" style="gap: 6px; min-width: 0;">' +
-                   '      <i class="fas ' + icon + ' text-primary" style="font-size: 0.9rem;"></i>' +
-                   '      <span class="font-weight-600 text-truncate chart-title-text" style="font-size: 0.8rem; color: #1e293b;" title="' + titulo + '">' + titulo + '</span>' +
-                   '    </div>' +
-                   '    <span class="badge badge-light border text-muted px-2 py-0.5" style="font-size: 0.65rem; border-radius: 10px; text-transform: uppercase;">' + tipoNombre + '</span>' +
-                   '  </div>' +
-                   '  <div class="copilot-chart-container">' +
-                   '    <canvas id="' + chartId + '"></canvas>' +
-                   '  </div>' +
-                   (nota ? ('  <div class="text-muted mt-1.5 text-center" style="font-size: 0.69rem; font-style: italic;">' + nota + '</div>') : '') +
-                   '</div>';
+            chartStore.push(
+               '<div class="copilot-chart-card">' +
+               '  <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1.5 border-bottom" style="border-color: #edf2f7 !important;">' +
+               '    <div class="d-flex align-items-center text-truncate mr-2" style="gap: 6px; min-width: 0;">' +
+               '      <i class="fas ' + icon + ' text-primary" style="font-size: 0.9rem;"></i>' +
+               '      <span class="font-weight-600 text-truncate chart-title-text" style="font-size: 0.8rem; color: #1e293b;" title="' + titulo + '">' + titulo + '</span>' +
+               '    </div>' +
+               '    <span class="badge badge-light border text-muted px-2 py-0.5" style="font-size: 0.65rem; border-radius: 10px; text-transform: uppercase;">' + tipoNombre + '</span>' +
+               '  </div>' +
+               '  <div class="copilot-chart-container">' +
+               '    <canvas id="' + chartId + '"></canvas>' +
+               '  </div>' +
+               (nota ? ('  <div class="text-muted mt-1.5 text-center" style="font-size: 0.69rem; font-style: italic;">' + nota + '</div>') : '') +
+               '</div>'
+            );
          } catch (e) {
             console.warn('Error al procesar bloque de grafico Bowie:', e, jsonContent);
-            return '<pre class="bg-light p-2 rounded small" style="font-size: 0.72rem;">' + escapeHtmlCopilot(jsonContent) + '</pre>';
+            chartStore.push('<pre class="copilot-code-block">' + escapeHtmlCopilot(jsonContent) + '</pre>');
          }
+         return '\n%%BOWIE_CHART_' + idx + '%%\n';
       });
 
-      // 2. Formato Markdown estandar
-      html = html.replace(/^### (.*$)/gim, '<div class="font-weight-bold text-primary mt-2 mb-1" style="border-left: 3px solid #6366f1; padding-left: 8px;">$1</div>');
-      html = html.replace(/^## (.*$)/gim, '<div class="font-weight-bold text-dark mt-2 mb-1" style="font-size: 0.9rem; border-left: 3px solid #2563eb; padding-left: 8px;">$1</div>');
-      // Bold
-      html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      // Italic
-      html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-      // Markdown links [text](url) -> llamadas al router SPA de ERP-Arco
-      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (match, label, url) {
-         var safeLabel = $('<div>').text(label).html();
-         var cleanUrl = url.replace(/'/g, "\\'");
-         var cleanLabel = label.replace(/'/g, "\\'");
-         return '<a href="javascript:void(0);" onclick="navegarModuloDesdeCopilot(\'' + cleanUrl + '\', \'' + cleanLabel + '\'); return false;" class="text-primary font-weight-bold" style="text-decoration: underline; cursor: pointer;">' + safeLabel + ' <i class="fas fa-external-link-alt fa-xs ml-0.5"></i></a>';
+      // 2. Extraer bloques de codigo cercados (```lang ... ```)
+      var codeStore = [];
+      text = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (match, lang, codeBody) {
+         var idx = codeStore.length;
+         codeStore.push('<pre class="copilot-code-block"><code>' + escapeHtmlCopilot(codeBody.replace(/^\n+|\n+$/g, '')) + '</code></pre>');
+         return '\n%%BOWIE_CODE_' + idx + '%%\n';
       });
-      // Line breaks
-      html = html.replace(/\n/g, '<br/>');
-      return html;
+
+      // 3. Escapar HTML crudo del resto del Markdown y proteger codigo inline (`...`)
+      text = escapeHtmlCopilot(text);
+      var inlineCodeStore = [];
+      text = text.replace(/`([^`\n]+)`/g, function (match, innerCode) {
+         var idx = inlineCodeStore.length;
+         inlineCodeStore.push('<code class="copilot-inline-code">' + innerCode + '</code>');
+         return '%%BOWIE_INLINE_' + idx + '%%';
+      });
+
+      // Helpers locales para tablas Markdown
+      function isTableRow(l) {
+         var t = l.trim();
+         return t.indexOf('|') !== -1;
+      }
+      function isTableSep(l) {
+         var t = l.trim().replace(/^\|/, '').replace(/\|$/, '');
+         if (!t || l.indexOf('|') === -1) return false;
+         var parts = t.split('|');
+         for (var j = 0; j < parts.length; j++) {
+            if (!/^\s*:?-{2,}:?\s*$/.test(parts[j])) return false;
+         }
+         return true;
+      }
+      function splitCells(l) {
+         var t = l.trim();
+         if (t.charAt(0) === '|') t = t.substring(1);
+         if (t.length > 0 && t.charAt(t.length - 1) === '|') t = t.substring(0, t.length - 1);
+         return t.split('|').map(function (c) { return c.trim(); });
+      }
+
+      // 4. Parser de bloques linea por linea (tablas, encabezados, listas, citas, separadores, parrafos)
+      var lines = text.split('\n');
+      var blocks = [];
+      var i = 0;
+      while (i < lines.length) {
+         var line = lines[i];
+         var trimmed = line.trim();
+
+         if (!trimmed) {
+            i++;
+            continue;
+         }
+
+         if (/^%%BOWIE_(CHART|CODE)_\d+%%$/.test(trimmed)) {
+            blocks.push(trimmed);
+            i++;
+            continue;
+         }
+
+         // Tabla GFM
+         if (i + 1 < lines.length && isTableRow(line) && isTableSep(lines[i + 1])) {
+            var headers = splitCells(line);
+            i += 2;
+            var tbl = '<div class="copilot-md-table-wrap"><table class="copilot-md-table"><thead><tr>';
+            for (var h = 0; h < headers.length; h++) {
+               tbl += '<th>' + formatInlineMarkdownCopilot(headers[h], inlineCodeStore) + '</th>';
+            }
+            tbl += '</tr></thead><tbody>';
+            while (i < lines.length && lines[i].trim() !== '' && isTableRow(lines[i]) && !isTableSep(lines[i])) {
+               var cells = splitCells(lines[i]);
+               tbl += '<tr>';
+               for (var c = 0; c < headers.length; c++) {
+                  var cellVal = c < cells.length ? cells[c] : '';
+                  tbl += '<td>' + formatInlineMarkdownCopilot(cellVal, inlineCodeStore) + '</td>';
+               }
+               tbl += '</tr>';
+               i++;
+            }
+            tbl += '</tbody></table></div>';
+            blocks.push(tbl);
+            continue;
+         }
+
+         // Separador horizontal
+         if (/^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(trimmed)) {
+            blocks.push('<hr class="copilot-md-hr" />');
+            i++;
+            continue;
+         }
+
+         // Encabezados (#, ##, ###, ####)
+         var h4m = trimmed.match(/^####\s+(.*)$/);
+         if (h4m) {
+            blocks.push('<div class="font-weight-bold mt-2 mb-1" style="font-size: 0.83rem; color: #4338ca;">' + formatInlineMarkdownCopilot(h4m[1], inlineCodeStore) + '</div>');
+            i++;
+            continue;
+         }
+         var h3m = trimmed.match(/^###\s+(.*)$/);
+         if (h3m) {
+            blocks.push('<div class="font-weight-bold text-primary mt-2 mb-1" style="border-left: 3px solid #6366f1; padding-left: 8px;">' + formatInlineMarkdownCopilot(h3m[1], inlineCodeStore) + '</div>');
+            i++;
+            continue;
+         }
+         var h2m = trimmed.match(/^##\s+(.*)$/);
+         if (h2m) {
+            blocks.push('<div class="font-weight-bold text-dark mt-2 mb-1" style="font-size: 0.9rem; border-left: 3px solid #2563eb; padding-left: 8px;">' + formatInlineMarkdownCopilot(h2m[1], inlineCodeStore) + '</div>');
+            i++;
+            continue;
+         }
+         var h1m = trimmed.match(/^#\s+(.*)$/);
+         if (h1m) {
+            blocks.push('<div class="font-weight-bold text-dark mt-2 mb-1" style="font-size: 0.95rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px;">' + formatInlineMarkdownCopilot(h1m[1], inlineCodeStore) + '</div>');
+            i++;
+            continue;
+         }
+
+         // Citas (> ...)
+         if (/^&gt;\s?/.test(trimmed)) {
+            var quoteLines = [];
+            while (i < lines.length && /^&gt;\s?/.test(lines[i].trim())) {
+               quoteLines.push(formatInlineMarkdownCopilot(lines[i].trim().replace(/^&gt;\s?/, ''), inlineCodeStore));
+               i++;
+            }
+            blocks.push('<blockquote class="copilot-md-quote">' + quoteLines.join('<br/>') + '</blockquote>');
+            continue;
+         }
+
+         // Lista no ordenada
+         if (/^[-*•]\s+/.test(trimmed)) {
+            var ulItems = [];
+            while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+               var itemText = lines[i].replace(/^\s*[-*•]\s+/, '');
+               ulItems.push('<li>' + formatInlineMarkdownCopilot(itemText, inlineCodeStore) + '</li>');
+               i++;
+            }
+            blocks.push('<ul class="copilot-md-list">' + ulItems.join('') + '</ul>');
+            continue;
+         }
+
+         // Lista ordenada
+         if (/^\d+[.)]\s+/.test(trimmed)) {
+            var olItems = [];
+            while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+               var oText = lines[i].replace(/^\s*\d+[.)]\s+/, '');
+               olItems.push('<li>' + formatInlineMarkdownCopilot(oText, inlineCodeStore) + '</li>');
+               i++;
+            }
+            blocks.push('<ol class="copilot-md-list">' + olItems.join('') + '</ol>');
+            continue;
+         }
+
+         // Parrafo normal hasta linea en blanco o inicio de bloque estructural
+         var paraLines = [];
+         while (i < lines.length) {
+            var cur = lines[i];
+            var curTrim = cur.trim();
+            if (!curTrim) break;
+            if (/^%%BOWIE_(CHART|CODE)_\d+%%$/.test(curTrim)) break;
+            if (i + 1 < lines.length && isTableRow(cur) && isTableSep(lines[i + 1])) break;
+            if (/^(#{1,4}\s+|&gt;\s?|[-*•]\s+|\d+[.)]\s+)/.test(curTrim)) break;
+            if (/^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(curTrim)) break;
+            paraLines.push(formatInlineMarkdownCopilot(cur, inlineCodeStore));
+            i++;
+         }
+         if (paraLines.length > 0) {
+            blocks.push('<div class="mb-1.5">' + paraLines.join('<br/>') + '</div>');
+         }
+      }
+
+      var resultHtml = blocks.join('');
+      resultHtml = resultHtml.replace(/%%BOWIE_CODE_(\d+)%%/g, function (_, idx) {
+         return codeStore[parseInt(idx, 10)] || '';
+      });
+      resultHtml = resultHtml.replace(/%%BOWIE_CHART_(\d+)%%/g, function (_, idx) {
+         return chartStore[parseInt(idx, 10)] || '';
+      });
+      return resultHtml;
    }
 
    function renderizarGraficosPendientesCopilot() {
@@ -1560,10 +2355,29 @@
       }
    });
 
-   // Sincronizacion en tiempo real de la pantalla / modulo activo
+   // Sincronizacion en tiempo real de la pantalla / modulo activo + restauracion de preferencia/sesion
    $(function () {
       engancharHooksNavegacionCopilot();
       actualizarContextoPantalla();
+      actualizarChipsContextualesCopilot(obtenerNombrePantallaActual() || document.title || 'Inicio');
+      restaurarSesionChatCopilot();
+      suscribirProgresoSignalRCopilot();
+
+      $(document).on('input', '#copilot-user-input', ajustarAlturaInputCopilot);
+      $(document).on('keydown', '#copilot-user-input', function (e) {
+         if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            enviarMensajeCopilot();
+         }
+      });
+      try {
+         if (localStorage.getItem('bowie_expanded') === '1') {
+            var box = document.getElementById('arco-copilot-box');
+            if (box) box.classList.add('copilot-expanded');
+            $('#copilot-btn-expand i').removeClass('fa-expand-alt').addClass('fa-compress-alt');
+            $('#copilot-btn-expand').attr('title', 'Contraer panel');
+         }
+      } catch (e) { }
 
       // Observador de mutaciones en el navbar breadcrumb
       var targetBreadcrumb = document.getElementById('app-navbar-breadcrumb') || document.getElementById('app-breadcrumb-list');
@@ -1582,12 +2396,6 @@
       // Eventos de historial del navegador
       window.addEventListener('popstate', actualizarContextoPantalla);
       window.addEventListener('hashchange', actualizarContextoPantalla);
-
-      // Verificacion periodica continua ultra-ligera (500ms) para garantizar 100% sincronia
-      setInterval(function () {
-         engancharHooksNavegacionCopilot();
-         actualizarContextoPantalla();
-      }, 500);
    });
 
    // Soporte para Drag & Drop de archivos sobre la ventana del asistente

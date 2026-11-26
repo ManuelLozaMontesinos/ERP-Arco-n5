@@ -105,6 +105,10 @@
     .draggable-event:active {
         cursor: grabbing;
     }
+    /* Etiqueta vacía: solo se edita con clic, no se arrastra */
+    .draggable-event.etiqueta-vacia:active {
+        cursor: pointer;
+    }
 
     /* Color picker radio pills */
     .color-pill {
@@ -346,6 +350,7 @@
                     bool esSoloLectura = ViewBag.EsSoloLectura == true || ViewBag.TienePermisoEscritura == false;
                     var areasUsuario = ViewBag.Areas as List<ESD.ERP.Web.Controllers.CalendarioController.AreaItemModel> ?? new List<ESD.ERP.Web.Controllers.CalendarioController.AreaItemModel>();
                     bool tieneMultiplesAreas = esAdmin || areasUsuario.Count > 1;
+                    bool sinCalendario = !esAdmin && areasUsuario.Count == 0;
                 }
 
                 @if (tieneMultiplesAreas)
@@ -364,7 +369,7 @@
                         </select>
                     </div>
                 }
-                else
+                else if (!sinCalendario)
                 {
                     <!-- Control bloqueado para usuarios con una sola Área asignada -->
                     <div id="contenedor-filtro-area" class="d-inline-flex align-items-center bg-white px-2 py-1 border rounded shadow-sm mt-1 mt-sm-0 flex-nowrap" style="white-space: nowrap;" title="Solo tienes una sola Área asignada (control bloqueado)">
@@ -382,7 +387,7 @@
                             }
                             else
                             {
-                                <option value="@(ViewBag.AreaSeleccionadaId ?? 2)" selected="selected">@(ViewBag.AreaSeleccionadaNombre ?? "Ventas")</option>
+                                <option value="0" selected="selected">Sin calendario asignado</option>
                             }
                         </select>
                         <span class="badge badge-light border text-muted ml-1 px-1 py-1" title="Área fija asignada"><i class="fas fa-lock"></i></span>
@@ -416,6 +421,26 @@
 <!-- Main content -->
 <section class="content">
     <div class="container-fluid">
+        @if (sinCalendario)
+        {
+            <!-- Usuario sin calendario de área asignado: no se muestra ningún calendario (antes salía "Ventas" por defecto). -->
+            <div class="row justify-content-center">
+                <div class="col-xl-6 col-lg-8">
+                    <div class="card card-outline card-warning shadow-sm mt-3">
+                        <div class="card-body text-center py-5">
+                            <i class="far fa-calendar-times text-warning mb-3" style="font-size: 3rem;"></i>
+                            <h4 class="font-weight-bold mb-2">No tienes un calendario asignado</h4>
+                            <p class="text-muted mb-0">
+                                Para ver y registrar eventos necesitas estar asignado al calendario de un área.
+                                Solicítalo a un administrador del sistema.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
         <div class="row">
             <!-- Sidebar: Eventos Arrastrables personalizables -->
             <div class="col-lg-3 col-md-4">
@@ -437,7 +462,7 @@
                         
                         <div id="external-events">
                             <!-- Slot 0: Azul -->
-                            <div class="draggable-event badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
+                            <div class="draggable-event etiqueta-vacia badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
                                  data-slot="0" data-color="#0d6efd" data-custom-text=""
                                  style="background-color: #0d6efd; color:#fff; font-size: 0.88rem; border-radius: 6px;"
                                  title="Clic para editar texto o arrastra al calendario">
@@ -449,7 +474,7 @@
                             </div>
 
                             <!-- Slot 1: Verde -->
-                            <div class="draggable-event badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
+                            <div class="draggable-event etiqueta-vacia badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
                                  data-slot="1" data-color="#198754" data-custom-text=""
                                  style="background-color: #198754; color:#fff; font-size: 0.88rem; border-radius: 6px;"
                                  title="Clic para editar texto o arrastra al calendario">
@@ -461,7 +486,7 @@
                             </div>
 
                             <!-- Slot 2: Amarillo -->
-                            <div class="draggable-event badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
+                            <div class="draggable-event etiqueta-vacia badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
                                  data-slot="2" data-color="#ffc107" data-custom-text=""
                                  style="background-color: #ffc107; color:#212529; font-size: 0.88rem; border-radius: 6px;"
                                  title="Clic para editar texto o arrastra al calendario">
@@ -473,7 +498,7 @@
                             </div>
 
                             <!-- Slot 3: Celeste -->
-                            <div class="draggable-event badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
+                            <div class="draggable-event etiqueta-vacia badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
                                  data-slot="3" data-color="#0dcaf0" data-custom-text=""
                                  style="background-color: #0dcaf0; color:#fff; font-size: 0.88rem; border-radius: 6px;"
                                  title="Clic para editar texto o arrastra al calendario">
@@ -485,7 +510,7 @@
                             </div>
 
                             <!-- Slot 4: Rojo -->
-                            <div class="draggable-event badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
+                            <div class="draggable-event etiqueta-vacia badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
                                  data-slot="4" data-color="#dc3545" data-custom-text=""
                                  style="background-color: #dc3545; color:#fff; font-size: 0.88rem; border-radius: 6px;"
                                  title="Clic para editar texto o arrastra al calendario">
@@ -497,7 +522,7 @@
                             </div>
 
                             <!-- Slot 5: Morado -->
-                            <div class="draggable-event badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
+                            <div class="draggable-event etiqueta-vacia badge p-2 mb-2 d-flex align-items-center justify-content-between text-left" 
                                  data-slot="5" data-color="#6f42c1" data-custom-text=""
                                  style="background-color: #6f42c1; color:#fff; font-size: 0.88rem; border-radius: 6px;"
                                  title="Clic para editar texto o arrastra al calendario">
@@ -558,6 +583,7 @@
                 </div>
             </div>
         </div>
+        }
     </div>
 </section>
 
@@ -1072,8 +1098,8 @@
                     return parsed;
                 }
             }
-            var fallback = parseInt('@(ViewBag.AreaSeleccionadaId ?? 2)');
-            return (!isNaN(fallback) && fallback > 0) ? fallback : 2;
+            var fallback = parseInt('@(ViewBag.AreaSeleccionadaId ?? 0)');
+            return (!isNaN(fallback) && fallback > 0) ? fallback : 0;
         }
 
         // Helper para obtener el nombre del Área actual
@@ -1170,10 +1196,10 @@
                 var $texto = $(this).find('.etiqueta-texto');
 
                 if (tituloFinal !== '') {
-                    $(this).attr('data-custom-text', tituloFinal);
+                    $(this).attr('data-custom-text', tituloFinal).removeClass('etiqueta-vacia').attr('title', 'Clic para editar texto o arrastra al calendario');
                     $texto.text(tituloFinal).removeClass('font-italic opacity-75').addClass('font-weight-bold');
                 } else {
-                    $(this).attr('data-custom-text', '');
+                    $(this).attr('data-custom-text', '').addClass('etiqueta-vacia').attr('title', 'Etiqueta vacía: haz clic para ponerle un nombre antes de arrastrarla');
                     $texto.text('(Vacío - Clic para editar)').addClass('font-italic opacity-75').removeClass('font-weight-bold');
                 }
 
@@ -1255,13 +1281,21 @@
             }, 350);
         });
 
-        // Guardar cambios de etiqueta
+        // Guardar cambios de etiqueta ("Limpiar" es la única forma de dejarla vacía)
+        var vaciandoEtiqueta = false;
         $('#btn-guardar-etiqueta').off('click').on('click', function() {
             if (esSoloLectura) return;
             var areaId = obtenerAreaIdActual();
             var slot = parseInt($('#etiqueta-slot-index').val()) || 0;
             var texto = $('#etiqueta-input-texto').val().trim();
             var color = $('input[name="etiqueta-color"]:checked').val() || '#0d6efd';
+
+            if (!texto && !vaciandoEtiqueta) {
+                if (window.alertify) alertify.warning('Escribe un nombre para la etiqueta. Para dejarla vacía usa el botón Limpiar.');
+                $('#etiqueta-input-texto').focus();
+                return;
+            }
+            vaciandoEtiqueta = false;
 
             etiquetasPersonalizadas[slot] = {
                 titulo: texto,
@@ -1303,6 +1337,7 @@
         $('#btn-limpiar-etiqueta').off('click').on('click', function() {
             $('#etiqueta-input-texto').val('');
             actualizarPreviewEtiqueta();
+            vaciandoEtiqueta = true;
             $('#btn-guardar-etiqueta').trigger('click');
         });
 
@@ -1311,7 +1346,8 @@
         // -------------------------------------------------------------
         if (!esSoloLectura && externalEl && window.FullCalendar && FullCalendar.Draggable) {
             new FullCalendar.Draggable(externalEl, {
-                itemSelector: '.draggable-event',
+                // Solo se arrastran etiquetas con nombre; las vacías solo se pueden editar con clic.
+                itemSelector: '.draggable-event:not(.etiqueta-vacia)',
                 eventData: function(eventEl) {
                     var customText = eventEl.getAttribute('data-custom-text') || '';
                     var color = eventEl.getAttribute('data-color') || '#0d6efd';
@@ -1409,11 +1445,10 @@
                 var fechaInicio = droppedEvent.startStr;
                 var areaId = obtenerAreaIdActual();
 
-                // Si la etiqueta estaba vacía, abrimos el modal para que el usuario ingrese el título
+                // Respaldo: una etiqueta vacía no crea eventos (ya no se puede arrastrar).
                 if (!titulo) {
                     info.revert();
-                    abrirModalNuevoEventoConColor(fechaInicio, color);
-                    if (window.alertify) alertify.message('Ingresa el título para el nuevo evento');
+                    if (window.alertify) alertify.warning('Ponle un nombre a la etiqueta antes de arrastrarla al calendario.');
                     return;
                 }
 

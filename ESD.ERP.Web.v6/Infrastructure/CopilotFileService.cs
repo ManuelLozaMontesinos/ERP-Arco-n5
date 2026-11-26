@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security;
 using System.Text;
+using Newtonsoft.Json;
 using iText.Kernel.Colors;
 using iText.Kernel.Geom;
 using iText.Kernel.Pdf;
@@ -25,13 +26,26 @@ namespace ESD.ERP.Web.Infrastructure
         public string Extension { get; set; }
         public string TipoDoc { get; set; } // "EXCEL", "PDF", "WORD"
         public string TipoMime { get; set; }
+        public int SolicitanteUsuarioId { get; set; }
         public byte[] Bytes { get; set; }
         public DateTime FechaCreacion { get; set; } = DateTime.Now;
+    }
+
+    internal class CopilotArchivoMetadata
+    {
+        public string FileId { get; set; }
+        public string NombreArchivo { get; set; }
+        public string Extension { get; set; }
+        public string TipoDoc { get; set; }
+        public string TipoMime { get; set; }
+        public int SolicitanteUsuarioId { get; set; }
+        public DateTime FechaCreacion { get; set; }
     }
 
     public static class CopilotFileService
     {
         private static readonly ConcurrentDictionary<string, CopilotArchivoItem> _archivos = new();
+        private static readonly string _tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ErpArcoBowieFiles");
 
         static CopilotFileService()
         {
@@ -40,14 +54,47 @@ namespace ESD.ERP.Web.Infrastructure
 
         public static CopilotArchivoItem ObtenerArchivo(string fileId)
         {
-            if (string.IsNullOrWhiteSpace(fileId)) return null;
+            if (string.IsNullOrWhiteSpace(fileId) || !Guid.TryParseExact(fileId.Trim(), "N", out _))
+            {
+                return null;
+            }
 
+            string cleanId = fileId.Trim().ToLowerInvariant();
             LimpiarArchivosExpirados();
 
-            if (_archivos.TryGetValue(fileId, out var item))
+            if (_archivos.TryGetValue(cleanId, out var item))
             {
                 return item;
             }
+
+            // Respaldo en disco para sobrevivir reciclados del AppPool de IIS dentro de la ventana de 2 horas
+            try
+            {
+                string metaPath = System.IO.Path.Combine(_tempDir, $"{cleanId}.json");
+                string binPath = System.IO.Path.Combine(_tempDir, $"{cleanId}.bin");
+                if (File.Exists(metaPath) && File.Exists(binPath))
+                {
+                    var meta = JsonConvert.DeserializeObject<CopilotArchivoMetadata>(File.ReadAllText(metaPath, Encoding.UTF8));
+                    if (meta != null && meta.FechaCreacion >= DateTime.Now.AddHours(-2))
+                    {
+                        var restored = new CopilotArchivoItem
+                        {
+                            FileId = meta.FileId,
+                            NombreArchivo = meta.NombreArchivo,
+                            Extension = meta.Extension,
+                            TipoDoc = meta.TipoDoc,
+                            TipoMime = meta.TipoMime,
+                            SolicitanteUsuarioId = meta.SolicitanteUsuarioId,
+                            FechaCreacion = meta.FechaCreacion,
+                            Bytes = File.ReadAllBytes(binPath)
+                        };
+                        _archivos[cleanId] = restored;
+                        return restored;
+                    }
+                }
+            }
+            catch { }
+
             return null;
         }
 
@@ -63,6 +110,21 @@ namespace ESD.ERP.Web.Infrastructure
                         _archivos.TryRemove(kvp.Key, out _);
                     }
                 }
+
+                if (Directory.Exists(_tempDir))
+                {
+                    foreach (var file in Directory.GetFiles(_tempDir))
+                    {
+                        try
+                        {
+                            if (File.GetLastWriteTime(file) < limite)
+                            {
+                                File.Delete(file);
+                            }
+                        }
+                        catch { }
+                    }
+                }
             }
             catch { }
         }
@@ -75,7 +137,8 @@ namespace ESD.ERP.Web.Infrastructure
             List<string> columnas,
             List<List<string>> filas,
             string contenidoTexto,
-            string usuarioNombre)
+            string usuarioNombre,
+            int solicitanteUsuarioId = 0)
         {
             string tipo = (tipoFormato ?? "EXCEL").Trim().ToUpperInvariant();
             byte[] bytes;
@@ -112,6 +175,7 @@ namespace ESD.ERP.Web.Infrastructure
                 : safeNombre + extension;
 
             string fileId = Guid.NewGuid().ToString("N");
+            DateTime ahora = DateTime.Now;
 
             var item = new CopilotArchivoItem
             {
@@ -120,11 +184,31 @@ namespace ESD.ERP.Web.Infrastructure
                 Extension = extension,
                 TipoDoc = tipo,
                 TipoMime = mimeType,
+                SolicitanteUsuarioId = solicitanteUsuarioId,
                 Bytes = bytes,
-                FechaCreacion = DateTime.Now
+                FechaCreacion = ahora
             };
 
             _archivos[fileId] = item;
+
+            // Respaldo en disco temporal para sobrevivir reciclados de AppPool
+            try
+            {
+                Directory.CreateDirectory(_tempDir);
+                File.WriteAllBytes(System.IO.Path.Combine(_tempDir, $"{fileId}.bin"), bytes);
+                var meta = new CopilotArchivoMetadata
+                {
+                    FileId = fileId,
+                    NombreArchivo = nombreCompleto,
+                    Extension = extension,
+                    TipoDoc = tipo,
+                    TipoMime = mimeType,
+                    SolicitanteUsuarioId = solicitanteUsuarioId,
+                    FechaCreacion = ahora
+                };
+                File.WriteAllText(System.IO.Path.Combine(_tempDir, $"{fileId}.json"), JsonConvert.SerializeObject(meta), Encoding.UTF8);
+            }
+            catch { }
 
             return new CopilotArchivoDescarga
             {
@@ -134,7 +218,7 @@ namespace ESD.ERP.Web.Infrastructure
                 Tipo = tipo,
                 TamanoBytes = bytes.Length,
                 TamanoFormateado = FormatearTamano(bytes.Length),
-                UrlDescarga = $"/AiAssistant/DescargarArchivo?fileId={fileId}"
+                UrlDescarga = $"AiAssistant/DescargarArchivo?fileId={fileId}"
             };
         }
 
@@ -214,22 +298,40 @@ namespace ESD.ERP.Web.Infrastructure
                     for (int c = 0; c < colCount; c++)
                     {
                         var cell = ws.Cells[r, c + 1];
-                        string val = (c < fila.Count) ? fila[c] : "";
-                        cell.Value = val;
+                        string val = (c < fila.Count && fila[c] != null) ? fila[c] : "";
+                        string colHeader = (columnas != null && c < columnas.Count && columnas[c] != null) ? columnas[c].ToLowerInvariant() : "";
+                        string valTrim = val.Trim();
+                        bool colEsNumerica = colHeader.Contains("monto") || colHeader.Contains("total") || colHeader.Contains("saldo")
+                            || colHeader.Contains("precio") || colHeader.Contains("costo") || colHeader.Contains("margen")
+                            || colHeader.Contains("igv") || colHeader.Contains("bruto") || colHeader.Contains("neto")
+                            || colHeader.Contains("venta") || colHeader.Contains("stock") || colHeader.Contains("cantidad")
+                            || colHeader.Contains("ticket") || colHeader.Contains("hora") || colHeader.Contains("dia")
+                            || colHeader.Contains("%") || colHeader.Contains("pct") || colHeader.Contains("pen") || colHeader.Contains("usd");
+
+                        bool pareceCodigo = string.IsNullOrEmpty(valTrim)
+                            || ((valTrim.StartsWith("0") && valTrim.Length > 1 && !valTrim.StartsWith("0.")) && !colEsNumerica)
+                            || (valTrim.Length >= 8 && !valTrim.Contains(".") && !colEsNumerica && (colHeader.Contains("ruc") || colHeader.Contains("dni") || colHeader.Contains("doc") || colHeader.Contains("cod") || colHeader.Contains("serie") || colHeader.Contains("num")));
+
+                        if (!pareceCodigo && (colEsNumerica || valTrim.Contains("."))
+                            && decimal.TryParse(valTrim.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal numVal))
+                        {
+                            cell.Value = numVal;
+                            cell.Style.Numberformat.Format = colHeader.Contains("%") || colHeader.Contains("pct") ? "0.00" : "#,##0.00";
+                            cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                        }
+                        else
+                        {
+                            cell.Value = val;
+                            if (c == 0 && (val == idx.ToString() || val.Length <= 4))
+                            {
+                                cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                            }
+                        }
+
                         cell.Style.Font.Size = 9;
                         cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                         cell.Style.Fill.BackgroundColor.SetColor(rowBg);
                         cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, borderGray);
-
-                        // Si parece número o monto, alinear a la derecha
-                        if (decimal.TryParse(val.Replace(",", "").Trim(), out _) && !val.StartsWith("0") && val.Length < 10)
-                        {
-                            cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                        }
-                        else if (c == 0 && (val == idx.ToString() || val.Length <= 4))
-                        {
-                            cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                        }
                     }
                     idx++;
                 }

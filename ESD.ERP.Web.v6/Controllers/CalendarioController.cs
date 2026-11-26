@@ -48,8 +48,9 @@ namespace ESD.ERP.Web.Controllers
          List<AreaItemModel> areas = ObtenerAreasUsuarioInterno(usuarioId, esAdmin);
          ViewBag.Areas = areas;
          ViewBag.TieneMultiplesAreas = esAdmin || (areas != null && areas.Count > 1);
-         ViewBag.AreaSeleccionadaId = areas.Count > 0 ? areas[0].AreaId : 2;
-         ViewBag.AreaSeleccionadaNombre = areas.Count > 0 ? areas[0].Nombre : "Ventas";
+         // Sin área asignada no hay calendario por defecto (antes caía en "Ventas", id 2).
+         ViewBag.AreaSeleccionadaId = areas.Count > 0 ? areas[0].AreaId : 0;
+         ViewBag.AreaSeleccionadaNombre = areas.Count > 0 ? areas[0].Nombre : "";
          bool isAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest"
                     || !string.IsNullOrEmpty(Request.Headers["x-app-cid"])
                     || string.Equals(Request.Method, "POST", StringComparison.OrdinalIgnoreCase);
@@ -78,52 +79,9 @@ namespace ESD.ERP.Web.Controllers
 
          try
          {
-            using (var conn = new SqlConnection(GetDbConnectionString()))
+            foreach (var a in CalendarioAreaHelper.ObtenerAreasUsuario(GetDbConnectionString(), usuarioId, esAdmin))
             {
-               conn.Open();
-               using (var cmd = conn.CreateCommand())
-               {
-                  if (esAdmin)
-                  {
-                     cmd.CommandText = @"
-                        SELECT area_id, nombre, descripcion, color 
-                        FROM dbo.calendario_area 
-                        WHERE estado = 'A' 
-                        ORDER BY orden ASC, nombre ASC";
-                  }
-                  else
-                  {
-                     cmd.CommandText = @"
-                        IF EXISTS (SELECT 1 FROM dbo.calendario_usuario_area WHERE usuario_id = @usuarioId)
-                           AND NOT EXISTS (SELECT 1 FROM dbo.calendario_usuario_area WHERE usuario_id = @usuarioId AND es_principal = 1)
-                        BEGIN
-                            UPDATE TOP (1) dbo.calendario_usuario_area 
-                            SET es_principal = 1 
-                            WHERE usuario_id = @usuarioId;
-                        END
-
-                        SELECT a.area_id, a.nombre, a.descripcion, a.color 
-                        FROM dbo.calendario_area a
-                        INNER JOIN dbo.calendario_usuario_area cua ON a.area_id = cua.area_id
-                        WHERE cua.usuario_id = @usuarioId AND a.estado = 'A'
-                        ORDER BY cua.es_principal DESC, a.orden ASC, a.nombre ASC";
-                     cmd.Parameters.AddWithValue("@usuarioId", usuarioId);
-                  }
-
-                  using (var reader = cmd.ExecuteReader())
-                  {
-                     while (reader.Read())
-                     {
-                        areas.Add(new AreaItemModel
-                        {
-                           AreaId = Convert.ToInt32(reader["area_id"]),
-                           Nombre = reader["nombre"].ToString(),
-                           Descripcion = reader["descripcion"] != DBNull.Value ? reader["descripcion"].ToString() : "",
-                           Color = reader["color"] != DBNull.Value ? reader["color"].ToString() : "#0d6efd"
-                        });
-                     }
-                  }
-               }
+               areas.Add(new AreaItemModel { AreaId = a.AreaId, Nombre = a.Nombre, Descripcion = a.Descripcion, Color = a.Color });
             }
          }
          catch (Exception ex)
@@ -614,7 +572,7 @@ namespace ESD.ERP.Web.Controllers
          {
             if (areasPermitidas.Count == 0)
             {
-               return Json(new { success = false, message = "No tienes un área asignada.", areaId = 2, data = list });
+               return Json(new { success = false, message = "No tienes un área asignada.", areaId = 0, data = list });
             }
             areaIdFinal = (areaId.HasValue && areaId.Value > 0 && areasPermitidas.Any(a => a.AreaId == areaId.Value))
                ? areaId.Value

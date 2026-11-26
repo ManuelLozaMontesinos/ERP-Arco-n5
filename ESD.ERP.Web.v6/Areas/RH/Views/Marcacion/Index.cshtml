@@ -69,6 +69,18 @@
                         <option value="HEXTRAS">Con Horas Extras</option>
                         <option value="SIN_VERIF">Sin Verificar</option>
                         <option value="FALTA">Faltas</option>
+                        <option value="SIN_MARCAS">Sin marcaciones (no vino)</option>
+                     </select>
+                  </div>
+                  <label class="col-lg-1 col-md-2 col-form-label col-form-label-sm text-lg-right font-weight-bold mt-1">Sede</label>
+                  <div class="col-lg-2 col-md-4 mt-1">
+                     <select id="FiltroSede" class="form-control form-control-sm">
+                        <option value="">-- Todas --</option>
+                        @foreach (var sede in Model.SedeList)
+                        {
+                           <option value="@sede.SedeLaboralId">@sede.Nombre</option>
+                        }
+                        <option value="@SedeLaboralHelper.SinAsignar">@SedeLaboralHelper.NombreSinAsignar</option>
                      </select>
                   </div>
                </div>
@@ -154,6 +166,7 @@
             case '_selM':
                cm.formatter = function (cellvalue, options, rowObject) {
                   if (options.rowId === '' || options.rowId === 'footer') return '';
+                  if (rowObject && esFilaSinRegistro(rowObject.PersonalMarcacionId)) return '';
                   return '<button class="btn btn-xs btn-outline-secondary" title="Ver / Editar Marcaciones del Reloj" name="marcacionButton" onclick="mostrarMarcacion(' + options.rowId + ');"><span class=\'fas fa-user-clock\'/></button>';
                };
                break;
@@ -161,7 +174,10 @@
             case 'HoraMinuto':
                cm.formatter = function (cellvalue, options, rowObject) {
                   var txt = (cellvalue || '').trim();
-                  if (!txt) return '<span class="text-muted">-</span>';
+                  if (!txt) {
+                     if (!options.rowId || options.rowId === 'footer') return '';
+                     return '<span class="badge badge-secondary" style="font-size:11px; font-weight:600; padding:2px 6px;"><i class="fas fa-user-slash mr-1"></i>Sin marcaciones</span>';
+                  }
                   if (txt.indexOf('Incompletas:') === 0 || txt === 'Completo') {
                      return '<span class="text-primary">' + $('<div>').text(txt).html() + '</span>';
                   }
@@ -222,6 +238,24 @@
                }
                break;
 
+            case 'MARCHE':
+               // Marc. HE: cantidad de marcaciones de horas extra (0, 1 o 2). La BD la guarda como 01.00; se muestra entera.
+               cm.formatter = function (cellvalue, options, rowObject) {
+                  var n = parseInt((cellvalue === undefined || cellvalue === null ? '' : cellvalue).toString(), 10);
+                  if (isNaN(n) || n <= 0) return '<span class="text-muted">0</span>';
+                  return '<span class="badge badge-primary" style="font-size:11px; min-width:18px;" title="Madrugada (entrada 05:00 - 05:30) y/o noche (salida 20:30 o después)">' + n + '</span>';
+               };
+               cm.unformat = function (cellvalue) {
+                  var n = parseInt((cellvalue || '').toString().trim(), 10);
+                  return isNaN(n) ? '0' : n.toString();
+               };
+               if (cm.editoptions) {
+                  cm.editoptions.dataInit = function (elem) {
+                     $(elem).inputmask({ regex: '[0-2]', placeholder: '' });
+                  };
+               }
+               break;
+
             case 'HEN':
             case 'HE15':
             case 'HE20':
@@ -264,6 +298,9 @@
             },
             filtroIncidencia: function () {
                return $('#FiltroIncidencia').val() || '';
+            },
+            filtroSede: function () {
+               return $('#FiltroSede').val() || '';
             }
          },
          colNames: $('#gridColName').val().split(','),
@@ -300,6 +337,9 @@
                }
                if (r.totalTardanzas > 0) {
                   htmlBadges += '<span class="badge badge-danger" style="cursor:pointer;" onclick="$(\'#FiltroIncidencia\').val(\'TARDANZA\').trigger(\'change\')" title="Clic para filtrar tardanzas"><i class="fas fa-clock mr-1"></i>Tardanzas: ' + r.totalTardanzas + '</span>';
+               }
+               if (r.totalSinMarcas > 0) {
+                  htmlBadges += '<span class="badge badge-secondary" style="cursor:pointer;" onclick="$(\'#FiltroIncidencia\').val(\'SIN_MARCAS\').trigger(\'change\')" title="Clic para ver quiénes no marcaron"><i class="fas fa-user-slash mr-1"></i>Sin marcación: ' + r.totalSinMarcas + '</span>';
                }
                if (r.totalSinVerif > 0) {
                   htmlBadges += '<span class="badge badge-info" style="cursor:pointer;" onclick="$(\'#FiltroIncidencia\').val(\'SIN_VERIF\').trigger(\'change\')" title="Clic para filtrar sin verificar">Sin verif.: ' + r.totalSinVerif + '</span>';
@@ -418,18 +458,15 @@
          var $badge = $('#rhSyncEstadoBadge');
          if (res && res.success && res.data) {
             var d = res.data;
-            if (d.archivoExiste) {
-               var txt = d.ultimaMarcaSincronizada
-                  ? ('Última marca MDB: ' + d.ultimaMarcaSincronizada + ' | Hoy: ' + (d.totalMarcasHoy || 0))
-                  : ('MDB listo (' + d.ultimaModArchivo + ')');
-               $badge.removeClass('badge-secondary badge-danger').addClass('badge-success')
-                  .attr('title', 'Archivo: ' + (d.rutaArchivo || ''))
-                  .html('<i class="fas fa-fingerprint mr-1"></i>' + txt);
-            } else {
-               $badge.removeClass('badge-secondary badge-success').addClass('badge-danger')
-                  .attr('title', 'No accesible: ' + (d.rutaArchivo || ''))
-                  .html('<i class="fas fa-exclamation-triangle mr-1"></i>ATT2000.MDB no accesible');
-            }
+            var conAviso = d.relojesConAviso || [];
+            var txt = 'Relojes: ' + d.relojesAccesibles + '/' + d.totalRelojes
+               + (d.ultimaMarcaSincronizada ? ' | Última marca: ' + d.ultimaMarcaSincronizada + ' | Hoy: ' + (d.totalMarcasHoy || 0) : '')
+               + (conAviso.length ? ' | Revisar: ' + conAviso.join(', ') : '');
+            // Rojo: ninguno accesible. Amarillo: alguno no accesible o con el archivo sin actualizar. Verde: todo bien.
+            var clase = d.relojesAccesibles === 0 ? 'badge-danger' : (conAviso.length ? 'badge-warning' : 'badge-success');
+            $badge.removeClass('badge-secondary badge-success badge-warning badge-danger').addClass(clase)
+               .attr('title', d.detalle || '')
+               .html('<i class="fas ' + (conAviso.length ? 'fa-exclamation-triangle' : 'fa-fingerprint') + ' mr-1"></i>' + $('<div>').text(txt).html());
          }
       });
    }
@@ -549,6 +586,7 @@
       $("#FechaHasta").val('@DateTime.Today.ToString("dd/MM/yyyy")');
       $("#RazonSocial").val('');
       $("#FiltroIncidencia").val('');
+      $("#FiltroSede").val('');
       $('#bandejaGrid').appGrid('reloadJSON');
    }
    $(function () {
@@ -573,7 +611,7 @@
             $('#bandejaGrid').appGrid('reloadJSON');
          }, 350);
       });
-      $("#FiltroIncidencia").on('change', function () {
+      $("#FiltroIncidencia, #FiltroSede").on('change', function () {
          $('#bandejaGrid').appGrid('reloadJSON');
       });
    });
@@ -635,8 +673,28 @@
                   '<div><strong>Ya registradas (omitidas):</strong> ' + (res.totalYaExistian || 0) + '</div>' +
                   '<div><strong>Empleados procesados:</strong> ' + (res.totalEmpleados || 0) + '</div>';
 
+               var hayAviso = false;
+               if (res.relojes && res.relojes.length > 0) {
+                  htmlResumen += '<table class="table table-sm table-bordered mt-2 mb-1"><thead><tr><th>Reloj</th><th>Leídas</th><th>Nuevas</th><th>Ya estaban</th></tr></thead><tbody>';
+                  res.relojes.forEach(function (x) {
+                     var nombre = $('<div>').text(x.nombre).html();
+                     if (!x.leido) {
+                        hayAviso = true;
+                        htmlResumen += '<tr><td>' + nombre + '</td><td colspan="3" class="text-danger"><i class="fas fa-times-circle mr-1"></i>No se pudo leer: '
+                           + $('<div>').text(x.error || '').html() + '</td></tr>';
+                        return;
+                     }
+                     if (x.archivoAntiguo) {
+                        hayAviso = true;
+                        nombre += '<div class="text-warning"><i class="fas fa-clock mr-1"></i>Archivo sin actualizar desde ' + $('<div>').text(x.ultimaModArchivo).html() + '</div>';
+                     }
+                     htmlResumen += '<tr><td>' + nombre + '</td><td>' + x.totalLeidas + '</td><td>' + x.insertadas + '</td><td>' + x.yaExistian + '</td></tr>';
+                  });
+                  htmlResumen += '</tbody></table>';
+               }
+
                if (res.equipos && res.equipos.length > 0) {
-                  htmlResumen += '<div><strong>Relojes detectados:</strong> ' + res.equipos.join(', ') + '</div>';
+                  htmlResumen += '<div><strong>Equipos detectados:</strong> ' + $('<div>').text(res.equipos.join(', ')).html() + '</div>';
                }
 
                if (res.noEncontrados && res.noEncontrados.length > 0) {
@@ -650,8 +708,9 @@
 
                if (window.Swal) {
                   Swal.fire({
-                     icon: 'success',
-                     title: 'Sincronización completada',
+                     icon: hayAviso ? 'warning' : 'success',
+                     title: hayAviso ? 'Sincronización completada con avisos' : 'Sincronización completada',
+                     width: 620,
                      html: htmlResumen,
                      confirmButtonText: 'Aceptar'
                   });
@@ -749,7 +808,8 @@
       var fechaD = $('#mp-FechaDesde').val() || $('#FechaDesde').val();
       var fechaH = $('#mp-FechaHasta').val() || $('#FechaHasta').val();
       var formato = $('#mp-TipoFormato').val() || 'DETALLADO';
-      var reportParam = "fechaDesde=" + fechaD + "&fechaHasta=" + fechaH + "&formato=" + encodeURIComponent(formato);
+      var reportParam = "fechaDesde=" + fechaD + "&fechaHasta=" + fechaH + "&formato=" + encodeURIComponent(formato)
+         + "&sede=" + encodeURIComponent($('#FiltroSede').val() || '');   // el Excel respeta el filtro de sede de la pantalla
 
       $(this).getReport({
          buttonId: 'dataxls',
@@ -885,8 +945,17 @@
       });
 
    };
+   // Filas "Sin marcaciones" (PersonalMarcacionId = 0): se calculan al consultar, no existen en la base.
+   function esFilaSinRegistro(id) {
+      return id === 0 || id === '0';
+   }
    function editaMarcacionInGrid() {
       var rowId = $("#bandejaGrid").appGrid("getSelectedRowId");
+      var fila = $('#bandejaGrid').appGrid('getRow', rowId);
+      if (fila && esFilaSinRegistro(fila.PersonalMarcacionId)) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, 'Este día no tiene marcaciones, por eso no hay un registro que editar. Para registrar una falta o agregar al empleado, usa el botón Nuevo.');
+         return;
+      }
       $('#bandejaGrid').jqGrid('editRow', rowId);
 
       $("#marcacionMenuBar").appMenu('saveMenu');

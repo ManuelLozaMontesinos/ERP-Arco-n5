@@ -209,6 +209,8 @@
                                              col-label-position="col-lg-2"></esd-dropdownlist>
                            <esd-dropdownlist id="RegimenLaboralId" for="@Model.RegimenLaboralList" col-position="col-lg-2" label="Regimen Laboral"
                                              col-label-position="col-lg-2"></esd-dropdownlist>
+                           <esd-dropdownlist id="SedeLaboralId" for="@Model.SedeLaboralList" col-position="col-lg-2" label="Sede"
+                                             col-label-position="col-lg-2"></esd-dropdownlist>
                         </div>
                         <div class="form-group row">
                            <esd-buttontextbox id="CargoPersonal" button-style="List" value="@Model.PersonalDTO.CargoPersonalDTO?.Nombre" col-position="col-lg-2" label="Cargo"
@@ -1576,6 +1578,7 @@
             { name: "PersonalDTO.BancoCTSId", value: $('#BancoCTSId').val(), type: 'int' },
             { name: "PersonalDTO.NumeroCuentaCTS", value: $('#NumeroCuentaCTS').val() },
             { name: "PersonalDTO.CentroCostoId", value: $('#CentroCostoId').val(), type: 'int' },
+            { name: "SedeLaboralId", value: $('#SedeLaboralId').val(), type: 'int' },
             { name: "PersonalDTO.FechaIngreso", value: $('#FechaIngreso').val(), type: 'date' },
             { name: "PersonalDTO.FechaAlta", value: $('#FechaAlta').val(), type: 'date' },
             { name: "PersonalDTO.ConvenioDobleTributacionId", value: $('#ConvenioDobleTributacionId').val(), type: 'int' },

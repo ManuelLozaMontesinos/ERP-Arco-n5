@@ -1453,6 +1453,11 @@ namespace ESD.ERP.Web.Areas.VT.Controllers
             Estado = EstadoConstante.ACTIVO
          });
 
+         // Solo almacenes de Venta (S) y No Venta (N); los Internos (I) no se muestran en saldos.
+         almacenDTOList = almacenDTOList
+            .Where(x => !string.Equals((x.EsVenta ?? string.Empty).Trim(), AlmacenEsVentaConstante.INTERNO, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
          string colName = ",,Código,Descripción,,,,,,,,,U.M.,,,,P.U.,,,Saldo,Reserva";
 
          foreach (AlmacenDTO almacenDTO in almacenDTOList)

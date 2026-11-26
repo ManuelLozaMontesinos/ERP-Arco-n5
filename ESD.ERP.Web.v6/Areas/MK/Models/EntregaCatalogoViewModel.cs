@@ -21,7 +21,6 @@ namespace ESD.ERP.Web.Areas.MK.Models
          PerfilCliente = new ClientePerfilFidelizacionDTO();
          Dashboard = new DashboardGerencialDTO();
          ClientesEnEsperaList = new List<ClienteEnEsperaDTO>();
-         UniformesList = new List<EntregaUniformeItem>();
          CatalogosDisponiblesList = new List<CatalogoDisponibleDTO>();
       }
 
@@ -51,10 +50,9 @@ namespace ESD.ERP.Web.Areas.MK.Models
       public ClientePerfilFidelizacionDTO PerfilCliente { get; set; }
       public List<EntregaCatalogoReglaItem> ReglasFidelizacionList { get; set; }
 
-      // Fases 3 y 4: Clientes en Espera, Dashboard BI y Uniformes
+      // Fases 3 y 4: Clientes en Espera, Dashboard BI
       public DashboardGerencialDTO Dashboard { get; set; }
       public List<ClienteEnEsperaDTO> ClientesEnEsperaList { get; set; }
-      public List<EntregaUniformeItem> UniformesList { get; set; }
 
       // Vendedora / Responsable
       public int? VendedorId { get; set; }
@@ -242,37 +240,5 @@ namespace ESD.ERP.Web.Areas.MK.Models
       public string SemaforoBadge { get; set; } // "badge-danger", "badge-warning", "badge-success"
       public string SemaforoTexto { get; set; } // "AGOTADO", "CRÍTICO", "ÓPTIMO"
       public int SugerenciaLote { get; set; }
-   }
-
-   // ==========================================
-   // FASE 4: CONTROL DE UNIFORMES Y EPPS
-   // ==========================================
-
-   public class EntregaUniformeItem
-   {
-      public int EntregaUniformeId { get; set; }
-      public string Codigo { get; set; }
-      public int? MovAlmacenId { get; set; }
-      public string MovAlmacenCodigo { get; set; }
-      public int EmpresaSedeId { get; set; }
-      public string SedeNombre { get; set; }
-      public int? PersonalId { get; set; }
-      public string ColaboradorNombre { get; set; }
-      public string ColaboradorDoc { get; set; }
-      public string Cargo { get; set; }
-      public string TipoArticulo { get; set; }
-      public string DescripcionArticulo { get; set; }
-      public string Talla { get; set; }
-      public int Cantidad { get; set; }
-      public string FechaEntrega { get; set; }
-      public string FechaRenovacion { get; set; }
-      public string FechaEntregaIso { get; set; }
-      public string FechaRenovacionIso { get; set; }
-      public int EstadoEntregaId { get; set; }
-      public string EstadoEntregaNombre { get; set; }
-      public string EstadoBadge { get; set; }
-      public int DiasParaRenovacion { get; set; }
-      public bool RequiereRenovacion { get; set; }
-      public string Observaciones { get; set; }
    }
 }
