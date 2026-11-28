@@ -16,11 +16,12 @@
       $("#bandejaGrid").jqGrid({
          @GridHelper.DefaultProperties()
          url: "@Url.Action("ListarBandeja", "CargoPersonal")",
-         colNames: ['', 'Codigo', 'Nombre', ''],
+         colNames: ['', 'Codigo', 'Nombre', 'Area', ''],
          colModel: [
             { name: 'CargoPersonalId', hidden: true },
             { name: "Codigo", width: 80 },
             { name: "Nombre", width: 300 },
+            { name: "AreaNombre", width: 200 },
             { name: 'Estado', hidden: true },
          ],
          pager: "#bandejaPager",

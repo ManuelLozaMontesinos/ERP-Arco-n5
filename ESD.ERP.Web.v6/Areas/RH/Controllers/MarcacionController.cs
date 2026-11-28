@@ -124,7 +124,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             static int ParseHoraAMinutos(string val)
             {
                if (string.IsNullOrWhiteSpace(val)) return 0;
-               val = val.Trim().Replace(":", ".");
+               val = val.Trim().Replace(":", ".").Replace(",", "."); // el servidor puede devolver "00,06"
                var parts = val.Split('.');
                if (!int.TryParse(parts[0], out int h)) return 0;
                int m = 0;
@@ -184,7 +184,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                   bool esFalta = EsFlagActivo(GetStr(cell, "EsFalta"));
                   bool esVerif = EsFlagActivo(GetStr(cell, "Verificado"));
                   bool esIncompleta = !esFalta && !esVerif && (cantMarcas == 1 || (cantMarcas > 0 && cantMarcas % 2 != 0));
-                  int minTard = ParseHoraAMinutos(GetStr(cell, "HTARD"));
+                  int minTard = ParseHoraAMinutos(GetStr(cell, "HTARDA"));
                   int minHe = ParseHoraAMinutos(GetStr(cell, "HEN")) + ParseHoraAMinutos(GetStr(cell, "HE15")) + ParseHoraAMinutos(GetStr(cell, "HE20"));
 
                   if (esIncompleta) globalIncompletas++;
@@ -265,8 +265,10 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                      };
                      foreach (string codigo in codigosHora)
                      {
-                        cellDict[codigo] = "00.00";
-                        if (!minutosPorCol.ContainsKey(codigo)) minutosPorCol[codigo] = 0;
+                        // No asistió: HFALTA 08.30; el resto de conceptos en cero.
+                        bool esHFalta = string.Equals(codigo, "HFALTA", StringComparison.OrdinalIgnoreCase);
+                        cellDict[codigo] = esHFalta ? "08.30" : "00.00";
+                        minutosPorCol[codigo] = (minutosPorCol.TryGetValue(codigo, out var suma) ? suma : 0) + (esHFalta ? 510 : 0);
                      }
 
                      empleadosUnicos.Add(aus.PersonalId.ToString());

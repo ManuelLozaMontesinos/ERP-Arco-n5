@@ -7,6 +7,7 @@ using ESD.ERP.Web.Areas.RH.Models;
 using ESD.ERP.Web.Infrastructure;
 using ESD.ERP.WebApiProxy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,13 +20,18 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
    public class CargoPersonalController : AuthorizedController
    {
       private readonly ICargoPersonalProxy cargoPersonalProxy;
+      private readonly IConfiguration configuration;
 
       public CargoPersonalController(
-         ICargoPersonalProxy cargoPersonalProxy
+         ICargoPersonalProxy cargoPersonalProxy,
+         IConfiguration configuration
          )
       {
          this.cargoPersonalProxy = cargoPersonalProxy;
+         this.configuration = configuration;
       }
+
+      private string ConnStr => DatabaseConnectionHelper.GetConnectionString(configuration);
 
       [Route("[action]")]
       public IActionResult Index()
@@ -51,6 +57,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
          try
          {
             List<CargoPersonalDTO> cargoPersonalDTOList = cargoPersonalProxy.Search(model.CargoPersonalDTO);
+            var mapaArea = AreaHelper.MapaCargoArea(ConnStr);
 
             int index = 1;
             var jsonData = new
@@ -67,6 +74,7 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                             f.CargoPersonalId,
                             f.Codigo,
                             f.Nombre,
+                            AreaNombre = mapaArea.ContainsKey(f.CargoPersonalId) ? mapaArea[f.CargoPersonalId].AreaNombre : "",
                             f.Estado
                          }
                       }
@@ -144,7 +152,14 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
             cargoPersonalDTO = cargoPersonalProxy.GetById(new CargoPersonalDTO() { CargoPersonalId = id });
          }
 
+         if (model.EditAction != ViewModelEditAction.New)
+         {
+            var mapaArea = AreaHelper.MapaCargoArea(ConnStr);
+            cargoPersonalDTO.AreaId = mapaArea.TryGetValue(id, out var ar) ? ar.AreaId : null;
+         }
+
          model.CargoPersonalDTO = cargoPersonalDTO;
+         model.AreaList = AreaHelper.ListarParaCombo(ConnStr, cargoPersonalDTO.AreaId);
       }
       [HttpPost("Grabar")]
       public ActionResult Grabar([FromBody] CargoPersonalViewModel model)
@@ -155,6 +170,21 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
 
          try
          {
+            int areaId = model.CargoPersonalDTO.AreaId ?? 0;
+            string errorArea = null;
+            if (areaId <= 0)
+               errorArea = "Seleccione el Área del Cargo.";
+            else if (!AreaHelper.AreaActivaExiste(ConnStr, areaId))
+               errorArea = "El Área seleccionada no existe o está anulada.";
+
+            if (errorArea != null)
+            {
+               resultResponse.Success = false;
+               resultResponse.Message = errorArea;
+               Logger.InfoFinish();
+               return Json(resultResponse, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+            }
+
             CargoPersonalDTO cargoPersonalDTO = cargarCargoPersonalDTO(model);
 
             int newId = model.CargoPersonalDTO.Id;
@@ -171,6 +201,8 @@ namespace ESD.ERP.Web.Areas.RH.Controllers
                   messageResourceKey = "RH_cargo_actualizado";
                   break;
             }
+
+            AreaHelper.AsignarAreaACargo(ConnStr, newId, areaId, ObtenerUsuarioId());
 
             cargoPersonalDTO = cargoPersonalProxy.GetById(new CargoPersonalDTO() { CargoPersonalId = newId });
 

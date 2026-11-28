@@ -15,6 +15,9 @@
                   <esd-textbox for="@Model.CargoPersonalDTO.Nombre" col-position="col-lg-8" label="Nombre"
                                col-label-position="col-lg-2" max-length="100"></esd-textbox>
                </div>
+               <div class="form-group row">
+                  <esd-dropdownlist id="AreaId" for="@Model.AreaList" col-position="col-lg-4" label="Area" col-label-position="col-lg-2"></esd-dropdownlist>
+               </div>
             </div>
          </div>
       </div>
@@ -47,10 +50,16 @@
       if (!$('#Nombre').validateString('@SR.GetString("GEN_nombre_requerido")'))
          return false;
 
+      if ($.isEmpty($('#AreaId').val())) {
+         msgAlert(msgAlertTypeConstant.INFORMATION, 'Seleccione el Área del Cargo.');
+         return false;
+      }
+
       $(this).saveView({
          viewModel: [
             { name: "CargoPersonalDTO.CargoPersonalId", value: $('#CargoPersonalId').val(), type: 'int' },
-            { name: "CargoPersonalDTO.Nombre", value: $('#Nombre').val() }
+            { name: "CargoPersonalDTO.Nombre", value: $('#Nombre').val() },
+            { name: "CargoPersonalDTO.AreaId", value: $('#AreaId').val() || '0', type: 'int' }
          ],
          buttonId: '@MenuItemKey.SAVE',
          urlAction: '@Url.Action("Grabar", "CargoPersonal")',

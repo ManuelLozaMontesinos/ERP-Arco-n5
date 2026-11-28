@@ -28,7 +28,7 @@ namespace ESD.ERP.Web.Infrastructure
       public static int ParseHoraAMinutos(string val)
       {
          if (string.IsNullOrWhiteSpace(val)) return 0;
-         val = val.Trim().Replace(":", ".");
+         val = val.Trim().Replace(":", ".").Replace(",", "."); // FORMAT puede devolver coma segun el idioma del servidor
          var parts = val.Split('.');
          if (!int.TryParse(parts[0], out int h)) return 0;
          int m = 0;
@@ -125,25 +125,17 @@ namespace ESD.ERP.Web.Infrastructure
          public int MinHrefri { get; set; }
          /// <summary>Marc. HE: cantidad de marcaciones de horas extra del día (0, 1 o 2).</summary>
          public int CantMarcHe { get; set; }
+         /// <summary>HFALTA: 08:30 si no asistió, 0 si asistió.</summary>
+         public int MinHfalta { get; set; }
          /// <summary>Día sin marcaciones y sin registro en perso_marca (fila calculada al exportar).</summary>
          public bool SinRegistro { get; set; }
       }
 
       /// <summary>
-      /// Reparte el tiempo extra del día entre HEN y HE15 (regla vigente desde 26-11-2026):
-      /// hasta 2 h (120 min) todo va a HEN; si pasa de 2 h, HEN queda en 0 y todo el tiempo va a HE15.
-      /// </summary>
-      public static (int MinHen, int MinHe15) RepartirHenHe15(int minExtra)
-      {
-         if (minExtra <= 0) return (0, 0);
-         return minExtra > 120 ? (0, minExtra) : (minExtra, 0);
-      }
-
-      /// <summary>
       /// Clasifica un token horario individual ("HH:mm") y devuelve su color representativo y categoría:
-      ///  - Naranja: Horas Extra Madrugada (05:00 a 07:30 / 07:35)
-      ///  - Verde: Horario Normal / Break (07:36 a 17:30)
-      ///  - Morado: Horas Extra Noche (17:31 a 22:00 / 23:00)
+      ///  - Naranja: Horas Extra Madrugada (05:00 a 07:45)
+      ///  - Verde: Horario Normal / Break (07:46 a 17:39)
+      ///  - Morado: Horas Extra Noche (17:40 a 23:00)
       /// </summary>
       public static (Color ColorTexto, string Categoria) ObtenerColorMarca(string token)
       {
@@ -154,129 +146,63 @@ namespace ESD.ERP.Web.Infrastructure
 
          int min = (h * 60) + m;
 
-         // 1. Horas Extra Madrugada: 05:00 am (300 min) a 07:30 am (450 min) - tolerancia hasta 07:35 (455 min)
-         if (min >= 300 && min <= 455)
+         if (min >= 300 && min <= 465)
          {
             return (ColorTranslator.FromHtml("#EA580C"), "Madrugada"); // Naranja
          }
 
-         // 3. Horas Extra Noche: 17:31 pm (1051 min) a 22:00 pm (1320 min) - hasta 23:00 (1380 min)
-         if (min >= 1051 && min <= 1380)
+         if (min >= 1060 && min <= 1380)
          {
             return (ColorTranslator.FromHtml("#7C3AED"), "Noche"); // Morado
          }
 
-         // 2. Horario Normal (incluye break): 07:36 am a 17:30 pm
          return (ColorTranslator.FromHtml("#16A34A"), "Normal"); // Verde
       }
 
       /// <summary>
-      /// Desglosa los minutos de horas extra entre Madrugada (05:00 a 07:30 am) y Noche (17:31 a 22:00 pm).
-      /// Reglas de negocio:
-      ///  - Madrugada: Se computa entre las 05:00 am (300 min) y tope máximo hasta las 07:30 am (450 min).
-      ///  - Noche: Se computa después de las 17:30 pm (1050 min lun-vie) o 13:30 pm (810 min sáb) hasta las 22:00 pm (1320 min).
-      ///    Tolerancia: Salidas ordinarias de hasta 30 min tras la jornada (<= 18:00 lun-vie o <= 14:00 sáb)
-      ///    no generan horas extras; superado ese umbral, se liquida el tiempo completo adicional.
+      /// Separa las horas extra ya calculadas del día (HEN + HE15, tal como se ven en la grilla) en
+      /// madrugada y tarde-noche, para las columnas H.EXT MAD / H.EXT.NOCHE del resumen.
+      /// El cálculo lo hace solo el SP sp_perso_marca_sincronizarMarcacion; aquí no se recalcula HEN/HE15.
+      /// La madrugada se obtiene de las marcas con la misma regla del SP (entrada antes de 07:30, desde
+      /// 05:00, hasta la marca de salida de madrugada + 15 min, con tope 07:45) y nunca supera HE15; el resto es noche.
       /// </summary>
-      public static (int MinMadrugada, int MinNoche) CalcularHe15MadrugadaYNoche(MarcacionFilaExcel fila)
+      public static (int MinMadrugada, int MinNoche) SepararMadrugadaYNoche(MarcacionFilaExcel fila)
       {
-         if (fila == null || string.IsNullOrWhiteSpace(fila.Marcacion))
-            return (0, 0);
+         if (fila == null) return (0, 0);
+         int total = fila.MinHen + fila.MinHe15;
+         if (total <= 0) return (0, 0);
 
-         var tokens = fila.Marcacion.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-         var marcasEnMinutos = new List<int>();
-         foreach (var t in tokens)
+         var marcas = new List<int>();
+         foreach (var t in (fila.Marcacion ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
          {
             var parts = t.Trim().Split(':');
             if (parts.Length == 2 && int.TryParse(parts[0], out int h) && int.TryParse(parts[1], out int m))
-            {
-               marcasEnMinutos.Add(h * 60 + m);
-            }
+               marcas.Add(h * 60 + m);
          }
-         if (marcasEnMinutos.Count == 0) return (0, fila.MinHe15);
 
-         marcasEnMinutos.Sort();
-
-         int minInicioMad = 300; // 05:00 am
-         int minFinMad = 450;    // 07:30 am (tope máximo de horas extra en madrugada)
-         int ultimoMin = marcasEnMinutos.Count > 0 ? marcasEnMinutos.Last() : 0;
-         bool esSabadoDiaCompleto = (fila.Fecha.DayOfWeek == DayOfWeek.Saturday && ultimoMin >= 990); // Salida 16:30 en adelante
-         int horaSalidaJornada = (fila.Fecha.DayOfWeek == DayOfWeek.Saturday && !esSabadoDiaCompleto) ? 810 : 1050; // 13:30 si es medio día, 17:30 lun-vie o sábado completo
-         int minFinNoche = 1320; // 22:00 pm (10:00 pm)
-
-         // 1. Marcas en ventana de madrugada (04:30 a 07:40)
-         var marcasMad = marcasEnMinutos.Where(m => m >= 270 && m <= 460).ToList();
-         int madMinutos = 0;
-         if (marcasMad.Count >= 2)
+         int madrugada = 0;
+         int tardeNoche = 0;
+         if (marcas.Count > 1)
          {
-            int inMad = Math.Max(minInicioMad, marcasMad.First());
-            int outMad = Math.Min(minFinMad, marcasMad.Last());
-            if (outMad > inMad) madMinutos = outMad - inMad;
-         }
-         else if (marcasMad.Count == 1)
-         {
-            int m = marcasMad[0];
-            if (m >= minInicioMad && m < minFinMad)
+            marcas.Sort();
+            int entrada = marcas[0];
+            int salida = marcas[marcas.Count - 1];
+            if (entrada < 450) // antes de las 07:30
             {
-               madMinutos = minFinMad - m;
+               int finMarcado = marcas.FirstOrDefault(x => x >= entrada + 30 && x < 480);
+               int fin = Math.Min(465, finMarcado > 0 ? finMarcado + 15 : salida); // salida de madrugada + 15, tope 07:45
+               madrugada = Math.Max(0, fin - Math.Max(300, entrada));
             }
-         }
-
-         // 2. Marcas en ventana de noche (después de 17:30 / 13:30 hasta 22:00)
-         // Opción A: Liquidación estricta desde 17:31 (sin tolerancia de 30 min)
-         var marcasNoc = marcasEnMinutos.Where(m => m > horaSalidaJornada).ToList();
-         int nocheMinutos = 0;
-         if (marcasNoc.Count >= 2)
-         {
-            int inNoc = Math.Max(horaSalidaJornada, marcasNoc.First());
-            int outNoc = Math.Min(minFinNoche, marcasNoc.Last());
-            int diff = outNoc - inNoc;
-            if (diff > 0)
-            {
-               nocheMinutos = diff;
-            }
-         }
-         else if (marcasNoc.Count == 1)
-         {
-            int outNoc = Math.Min(minFinNoche, marcasNoc[0]);
-            int diff = outNoc - horaSalidaJornada;
-            if (diff > 0)
-            {
-               nocheMinutos = diff;
-            }
+            int finJornada = 1050; // la tarde-noche cuenta desde las 17:30 todos los días
+            tardeNoche = Math.Max(0, salida - finJornada);
          }
 
-         // Si se identificaron minutos específicos en los tramos
-         if (madMinutos > 0 || nocheMinutos > 0)
-         {
-            return (madMinutos, nocheMinutos);
-         }
+         // HE15 redondeado a 03:00 sin tarde-noche larga: esos minutos de redondeo son de la madrugada.
+         if (madrugada > 0 && fila.MinHe15 == 180 && tardeNoche <= 120)
+            madrugada = fila.MinHe15;
 
-         // Fallback si la fila traía MinHe15 en BD pero con marcas continuas
-         if (fila.MinHe15 > 0)
-         {
-            int minIngreso = marcasEnMinutos.First();
-            int minSalida = marcasEnMinutos.Last();
-            int madEst = (minIngreso < 480) ? Math.Max(0, minFinMad - Math.Max(minInicioMad, minIngreso)) : 0;
-            int nocheEst = (minSalida > horaSalidaJornada + 30) ? Math.Max(0, Math.Min(minFinNoche, minSalida) - horaSalidaJornada) : 0;
-
-            if (madEst > 0 && nocheEst > 0)
-            {
-               int madAsignado = Math.Min(madEst, fila.MinHe15);
-               int nocheAsignado = fila.MinHe15 - madAsignado;
-               return (madAsignado, nocheAsignado);
-            }
-            else if (madEst > 0)
-            {
-               return (fila.MinHe15, 0);
-            }
-            else if (nocheEst > 0)
-            {
-               return (0, fila.MinHe15);
-            }
-         }
-
-         return (0, 0);
+         madrugada = Math.Min(madrugada, fila.MinHe15);
+         return (madrugada, total - madrugada);
       }
 
       public static byte[] GenerarResumenHorasEmpleadoExcel(string connStr, int empresaId, DateTime fechaDesde, DateTime fechaHasta, int sedeId = SedeLaboralHelper.Todas)
@@ -383,22 +309,12 @@ namespace ESD.ERP.Web.Infrastructure
                   hnDia = 510;
                empHn += hnDia;
 
-               var (mad, noc) = CalcularHe15MadrugadaYNoche(dia);
+               var (mad, noc) = SepararMadrugadaYNoche(dia);
                empHeMad += mad;
                empHeNoche += noc;
 
-               int extraDia = mad + noc;
-               if (extraDia > 0)
-               {
-                  var (henDia, he15Dia) = RepartirHenHe15(extraDia);
-                  empHen += henDia;
-                  empHe15 += he15Dia;
-               }
-               else
-               {
-                  empHen += dia.MinHen;
-                  empHe15 += dia.MinHe15;
-               }
+               empHen += dia.MinHen;   // tal como lo calculó el SP (igual que la grilla)
+               empHe15 += dia.MinHe15;
             }
 
             int empHe20 = g.Sum(x => x.MinHe20);
@@ -573,29 +489,29 @@ namespace ESD.ERP.Web.Infrastructure
 
          // Banner Superior (Centrado continuo sin celdas combinadas para permitir ordenamiento y filtrado)
          ws1.Cells["A1"].Value = "REPORTE DETALLADO DE ASISTENCIAS Y MARCACIONES BIOMÉTRICAS";
-         ws1.Cells["A1:T1"].Style.Font.Size = 13;
-         ws1.Cells["A1:T1"].Style.Font.Bold = true;
-         ws1.Cells["A1:T1"].Style.Font.Color.SetColor(Color.White);
-         ws1.Cells["A1:T1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws1.Cells["A1:T1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
-         ws1.Cells["A1:T1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws1.Cells["A1:T1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws1.Cells["A1:U1"].Style.Font.Size = 13;
+         ws1.Cells["A1:U1"].Style.Font.Bold = true;
+         ws1.Cells["A1:U1"].Style.Font.Color.SetColor(Color.White);
+         ws1.Cells["A1:U1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws1.Cells["A1:U1"].Style.Fill.BackgroundColor.SetColor(navyHeader);
+         ws1.Cells["A1:U1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws1.Cells["A1:U1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws1.Row(1).Height = 24;
 
          ws1.Cells["A2"].Value = $"Periodo: {fechaDesde:dd/MM/yyyy} al {fechaHasta:dd/MM/yyyy}   |   Generado el: {DateTime.Now:dd/MM/yyyy HH:mm:ss}   |   Total Registros: {filas.Count}";
-         ws1.Cells["A2:T2"].Style.Font.Size = 9;
-         ws1.Cells["A2:T2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
-         ws1.Cells["A2:T2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-         ws1.Cells["A2:T2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
-         ws1.Cells["A2:T2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
-         ws1.Cells["A2:T2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+         ws1.Cells["A2:U2"].Style.Font.Size = 9;
+         ws1.Cells["A2:U2"].Style.Font.Color.SetColor(ColorTranslator.FromHtml("#CBD5E1"));
+         ws1.Cells["A2:U2"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+         ws1.Cells["A2:U2"].Style.Fill.BackgroundColor.SetColor(navySubHeader);
+         ws1.Cells["A2:U2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.CenterContinuous;
+         ws1.Cells["A2:U2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
          ws1.Row(2).Height = 18;
 
          // Encabezados de Columna
          string[] cabeceras1 = {
             "N°", "Tipo Doc.", "N° Documento", "Apellidos y Nombres", "Sede", "Cargo",
             "Fecha", "Día", "Marcaciones del Reloj", "Estado Marca", "Falta", "Remun.", "Verif.",
-            "HN", "HEN", "HE15", "HE20", "HTARD", "HREFRI", "Marc. HE"
+            "HN", "HEN", "HE15", "HE20", "HTARD", "HREFRI", "Marc. HE", "HFALTA"
          };
 
          int r = 4;
@@ -707,14 +623,6 @@ namespace ESD.ERP.Web.Infrastructure
                f.MinHn = 510;
             }
 
-            var (madDia, nocDia) = CalcularHe15MadrugadaYNoche(f);
-            int totalExtraDia = madDia + nocDia;
-            if (totalExtraDia > 0)
-            {
-               var (henDia, he15Dia) = RepartirHenHe15(totalExtraDia);
-               f.MinHen = henDia;
-               f.MinHe15 = he15Dia;
-            }
 
             sumMinHn += f.MinHn;
             sumMinHen += f.MinHen;
@@ -730,9 +638,10 @@ namespace ESD.ERP.Web.Infrastructure
             SetHoraCell(ws1.Cells[r, 18], f.MinHtard, f.MinHtard > 0 ? (Color?)tardanzaTxt : null, f.MinHtard > 0);
             SetHoraCell(ws1.Cells[r, 19], f.MinHrefri, null, false);
             SetCantidadCell(ws1.Cells[r, 20], f.CantMarcHe, heMarcTxt);
+            SetHoraCell(ws1.Cells[r, 21], f.MinHfalta, f.MinHfalta > 0 ? (Color?)tardanzaTxt : null, f.MinHfalta > 0);
 
             // Bordes y fondo
-            for (int c = 1; c <= 20; c++)
+            for (int c = 1; c <= 21; c++)
             {
                var cell = ws1.Cells[r, c];
                cell.Style.Font.Size = 9;
@@ -779,17 +688,20 @@ namespace ESD.ERP.Web.Infrastructure
             else if (c == 18 && sumMinHtard > 0) cell.Style.Font.Color.SetColor(tardanzaTxt);
          }
          SetTotalCantidadCell(ws1.Cells[r, 20], "T", filaIni1, filaFin1, totalBg, heMarcTxt);
+         SetTotalCantidadCell(ws1.Cells[r, 21], "U", filaIni1, filaFin1, totalBg, tardanzaTxt);
+         ws1.Cells[r, 21].Style.Numberformat.Format = "[hh]:mm";
+         ws1.Cells[r, 21].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
          ws1.Row(r).Height = 20;
 
          // Auto-filtro y anchos
          if (r > 4)
          {
-            ws1.Cells[4, 1, r - 1, 20].AutoFilter = true;
-            ws1.Cells[4, 1, r - 1, 20].AutoFitColumns();
+            ws1.Cells[4, 1, r - 1, 21].AutoFilter = true;
+            ws1.Cells[4, 1, r - 1, 21].AutoFitColumns();
          }
          else
          {
-            ws1.Cells[4, 1, 4, 20].AutoFitColumns();
+            ws1.Cells[4, 1, 4, 21].AutoFitColumns();
          }
 
          ws1.Column(1).Width = 7;  // N° (compacto)
@@ -889,19 +801,8 @@ namespace ESD.ERP.Web.Infrastructure
                   hnDia = 510;
                empHn += hnDia;
 
-               var (mad, noc) = CalcularHe15MadrugadaYNoche(dia);
-               int extraDia = mad + noc;
-               if (extraDia > 0)
-               {
-                  var (henDia, he15Dia) = RepartirHenHe15(extraDia);
-                  empHen += henDia;
-                  empHe15 += he15Dia;
-               }
-               else
-               {
-                  empHen += dia.MinHen;
-                  empHe15 += dia.MinHe15;
-               }
+               empHen += dia.MinHen;   // tal como lo calculó el SP (igual que la grilla)
+               empHe15 += dia.MinHe15;
             }
             int empHe20 = g.Sum(x => x.MinHe20);
             int empHtard = g.Sum(x => x.MinHtard);
@@ -1187,7 +1088,8 @@ namespace ESD.ERP.Web.Infrastructure
                Cargo = a.Cargo,
                Fecha = a.Fecha,
                DiaSemana = string.IsNullOrEmpty(dia) ? "" : char.ToUpper(dia[0]) + dia.Substring(1),
-               SinRegistro = true
+               SinRegistro = true,
+               MinHfalta = 510   // no asistió: 08:30
             });
          }
 
@@ -1225,7 +1127,8 @@ namespace ESD.ERP.Web.Infrastructure
                ISNULL(piv.HE20, '00.00') AS he20,
                ISNULL(piv.HTARDA, '00.00') AS htard,
                ISNULL(piv.HREFRI, '00.00') AS hrefri,
-               ISNULL(piv.MARCHE, 0) AS marche
+               ISNULL(piv.MARCHE, 0) AS marche,
+               ISNULL(piv.HFALTA, '00.00') AS hfalta
             FROM dbo.perso_marca pm
             INNER JOIN dbo.personal p ON pm.personal_id = p.personal_id
             INNER JOIN dbo.proveedor pr ON p.proveedor_id = pr.proveedor_id
@@ -1241,7 +1144,8 @@ namespace ESD.ERP.Web.Infrastructure
                       FORMAT(ISNULL([HE20], 0), '00.00') AS HE20,
                       FORMAT(ISNULL([HTARDA], 0), '00.00') AS HTARDA,
                       FORMAT(ISNULL([HREFRI], 0), '00.00') AS HREFRI,
-                      CONVERT(INT, ISNULL([MARCHE], 0)) AS MARCHE
+                      CONVERT(INT, ISNULL([MARCHE], 0)) AS MARCHE,
+                      FORMAT(ISNULL([HFALTA], 0), '00.00') AS HFALTA
                FROM (
                   SELECT pmh.perso_marca_id, pmh.cantidad, vc.var_calc
                   FROM dbo.perso_m_hora pmh
@@ -1249,7 +1153,7 @@ namespace ESD.ERP.Web.Infrastructure
                   INNER JOIN dbo.var_calc vc ON hr.var_calc_id = vc.var_calc_id
                ) src
                PIVOT (
-                  SUM(cantidad) FOR var_calc IN ([HN], [HEN], [HE15], [HE20], [HTARDA], [HREFRI], [MARCHE])
+                  SUM(cantidad) FOR var_calc IN ([HN], [HEN], [HE15], [HE20], [HTARDA], [HREFRI], [MARCHE], [HFALTA])
                ) pvt
             ) piv ON pm.perso_marca_id = piv.perso_marca_id
             WHERE pm.fecha >= @fDesde AND pm.fecha <= @fHasta
@@ -1303,7 +1207,8 @@ namespace ESD.ERP.Web.Infrastructure
                MinHe20 = ParseHoraAMinutos(r.IsDBNull(14) ? "00.00" : r.GetString(14)),
                MinHtard = ParseHoraAMinutos(r.IsDBNull(15) ? "00.00" : r.GetString(15)),
                MinHrefri = ParseHoraAMinutos(r.IsDBNull(16) ? "00.00" : r.GetString(16)),
-               CantMarcHe = r.IsDBNull(17) ? 0 : Convert.ToInt32(r.GetValue(17))
+               CantMarcHe = r.IsDBNull(17) ? 0 : Convert.ToInt32(r.GetValue(17)),
+               MinHfalta = ParseHoraAMinutos(r.IsDBNull(18) ? "00.00" : r.GetString(18))
             });
          }
 

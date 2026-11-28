@@ -1,0 +1,92 @@
+﻿@using ESD.Core.Web;
+@using ESD.ERP.Web.Infrastructure;
+@model ESD.ERP.Web.Areas.RH.Models.AreaViewModel
+<esd-menubar id="menuBar" Title="@Model.Title" menu-style="SaveExit" onclick="menuBarOnClick"></esd-menubar>
+<section id="app-content" class="content">
+   <div class="card">
+      <div class="card-body">
+         <div class="row">
+            <div class="col-12">
+               <div class="form-group row">
+                  <esd-textbox for="@Model.AreaDTO.Codigo" col-position="col-lg-2" label="Codigo"
+                               col-label-position="col-lg-2" enable="false"></esd-textbox>
+               </div>
+               <div class="form-group row">
+                  <esd-textbox for="@Model.AreaDTO.Nombre" col-position="col-lg-8" label="Nombre"
+                               col-label-position="col-lg-2" max-length="100"></esd-textbox>
+               </div>
+               <div class="form-group row">
+                  <esd-textbox for="@Model.AreaDTO.Sigla" col-position="col-lg-2" label="Sigla"
+                               col-label-position="col-lg-2" max-length="20"></esd-textbox>
+               </div>
+               <div class="form-group row">
+                  <esd-textbox for="@Model.AreaDTO.Descripcion" col-position="col-lg-8" label="Descripcion"
+                               col-label-position="col-lg-2" max-length="250"></esd-textbox>
+               </div>
+               @if (!Model.IsNew)
+               {
+                  <div class="form-group row">
+                     <label class="col-lg-2 col-form-label" for="CargosActivos">Cargos activos</label>
+                     <div class="col-lg-2">
+                        <input type="text" id="CargosActivos" class="form-control form-control-sm" value="@Model.CargosActivos" readonly />
+                     </div>
+                  </div>
+               }
+            </div>
+         </div>
+      </div>
+      <esd-viewmodelstate for="@Model.ViewModelState.Value"></esd-viewmodelstate>
+      <esd-hidden for="@Model.AreaDTO.AreaId"></esd-hidden>
+   </div>
+</section>
+<script type="text/javascript">
+
+   $(document).ready(function () {
+
+   });
+   function menuBarOnClick(key) {
+
+      switch (key) {
+         case '@MenuItemKey.SAVE':
+            grabarDatos();
+            break;
+
+         case '@MenuItemKey.EXIT':
+            $(this).getView({
+               urlAction: '@Url.Action("Index", "AreaRh")'
+            });
+            break;
+
+      }
+   };
+   function grabarDatos() {
+
+      if (!$('#Nombre').validateString('@SR.GetString("GEN_nombre_requerido")'))
+         return false;
+
+      $(this).saveView({
+         viewModel: [
+            { name: "AreaDTO.AreaId", value: $('#AreaId').val(), type: 'int' },
+            { name: "AreaDTO.Nombre", value: $('#Nombre').val() },
+            { name: "AreaDTO.Sigla", value: $('#Sigla').val() },
+            { name: "AreaDTO.Descripcion", value: $('#Descripcion').val() }
+         ],
+         buttonId: '@MenuItemKey.SAVE',
+         urlAction: '@Url.Action("Grabar", "AreaRh")',
+         onSuccess: function (response) {
+
+            if (response.success) {
+               msgAlert(msgAlertTypeConstant.SUCCESS, response.message);
+
+               $("#AreaId").val(response.data.Id);
+               $("#Codigo").val(response.data.Codigo);
+               ViewModelState.setValue('EditAction', @((int)ViewModelEditAction.Edit))
+
+            } else {
+               msgAlert(msgAlertTypeConstant.INFORMATION, response.message);
+            }
+            $("#menuBar").appMenu('disabledButton', { buttonId: '@MenuItemKey.SAVE', disabled: false });
+         }
+      });
+   };
+</script>
